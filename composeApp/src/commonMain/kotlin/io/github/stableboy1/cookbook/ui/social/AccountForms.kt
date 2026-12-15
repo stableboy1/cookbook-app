@@ -208,7 +208,11 @@ private fun PasswordField(value: String, supporting: StringResource?, onDone: ()
         value = value,
         onValueChange = onChange,
         label = { Text(stringResource(Res.string.account_password)) },
-        supportingText = supporting?.let { { Text(stringResource(it)) } },
+        supportingText = if (supporting != null) {
+            { Text(stringResource(supporting)) }
+        } else {
+            null
+        },
         singleLine = true,
         visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
         trailingIcon = {

@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 
+@OptIn(FlowPreview::class)
 /** Shared by the Friends and Profile screens: runs server calls and reports what happened. */
 class SocialViewModel(private val social: SocialService, private val photos: PhotoStorage) : ViewModel() {
     val account = social.account
@@ -60,7 +61,6 @@ class SocialViewModel(private val social: SocialService, private val photos: Pho
         private set
 
     init {
-        @OptIn(FlowPreview::class)
         viewModelScope.launch {
             queryFlow.debounce(350).collect { q ->
                 results = runCatching { social.search(q) }.getOrElse { emptyList() }
