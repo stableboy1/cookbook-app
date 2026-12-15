@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A cream bowl with steam on green. Content stays inside the 66dp safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Bowl -->
+    <path
+        android:fillColor="#F6F0E4"
+        android:pathData="M30,55 L78,55 C78,68 67,76 54,76 C41,76 30,68 30,55 Z" />
+    <!-- Rim -->
+    <path
+        android:fillColor="#F6F0E4"
+        android:pathData="M28,52 L80,52 A2,2 0 0 1 80,56 L28,56 A2,2 0 0 1 28,52 Z" />
+    <!-- Foot -->
+    <path
+        android:fillColor="#F6F0E4"
+        android:pathData="M46,75 L62,75 L62,79 L46,79 Z" />
+    <!-- Steam -->
+    <path
+        android:strokeColor="#F6F0E4"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000"
+        android:pathData="M44,46 C40,42 48,38 44,33" />
+    <path
+        android:strokeColor="#F6F0E4"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000"
+        android:pathData="M54,46 C50,41 58,37 54,31" />
+    <path
+        android:strokeColor="#F6F0E4"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000"
+        android:pathData="M64,46 C60,42 68,38 64,33" />
+</vector>

@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Cookbook</string>
+
+    <!-- Common actions -->
+    <string name="back">Back</string>
+    <string name="next">Next</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="close">Close</string>
+    <string name="edit">Edit</string>
+    <string name="delete">Delete</string>
+    <string name="remove">Remove</string>
+    <string name="menu">Menu</string>
+
+    <!-- Home -->
+    <string name="add_recipe">Add recipe</string>
+    <string name="show_as_list">Show as list</string>
+    <string name="show_as_grid">Show as grid</string>
+    <string name="search_placeholder">Search recipes or ingredients</string>
+    <string name="search_clear">Clear search</string>
+    <string name="filter_favorites">Favorites</string>
+    <string name="favorite">Favorite</string>
+    <string name="home_empty_title">Your cookbook is empty</string>
+    <string name="home_empty_body">Tap “Add recipe” to save your first one.</string>
+    <string name="home_no_results">No recipes match.</string>
+    <string name="clear_filter">Clear search and filter</string>
+    <string name="menu_manage_tags">Manage tags</string>
+    <string name="menu_backup">Backup and restore</string>
+    <string name="coming_soon">Coming soon</string>
+
+    <!-- Detail -->
+    <string name="section_ingredients">Ingredients</string>
+    <string name="section_steps">Steps</string>
+    <string name="favorite_add">Add to favorites</string>
+    <string name="favorite_remove">Remove from favorites</string>
+    <string name="delete_confirm_title">Delete recipe?</string>
+    <string name="delete_confirm_body">“%1$s” and its photo will be deleted. This can’t be undone.</string>
+
+    <!-- Add / edit -->
+    <string name="new_recipe">New recipe</string>
+    <string name="edit_recipe">Edit recipe</string>
+    <string name="step_label_basics">Photo, title</string>
+    <string name="step_label_ingredients">Ingredients</string>
+    <string name="step_label_steps">Steps</string>
+    <string name="step_label_tags">Tags</string>
+    <string name="photo_take">Take picture</string>
+    <string name="photo_from_gallery">Gallery</string>
+    <string name="photo_remove">Remove photo</string>
+    <string name="photo_error">Couldn’t get that photo. Please try again.</string>
+    <string name="title">Title</string>
+    <string name="title_required">Add a title to save the recipe</string>
+    <string name="ingredients_hint">Amount and unit are optional, e.g. “1/2”, “a pinch”, “200 g”.</string>
+    <string name="ingredient_quantity">Qty</string>
+    <string name="ingredient_unit">Unit</string>
+    <string name="ingredient_name">Ingredient</string>
+    <string name="add_ingredient">Add ingredient</string>
+    <string name="step_placeholder">Describe this step</string>
+    <string name="add_step">Add step</string>
+    <string name="tags_hint">Tags help you find recipes later, e.g. Dinner, Vegetarian, Quick.</string>
+    <string name="tag_input_label">Add a tag</string>
+    <string name="add_tag">Add tag</string>
+    <string name="tags_suggestions">Your tags</string>
+    <string name="save_error">Couldn’t save the recipe. Please try again.</string>
+    <string name="discard_title">Discard changes?</string>
+    <string name="discard_body">What you entered here won’t be saved.</string>
+    <string name="discard">Discard</string>
+    <string name="keep_editing">Keep editing</string>
+</resources>

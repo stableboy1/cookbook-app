@@ -1,0 +1,399 @@
+package io.github.stableboy1.cookbook.ui.home
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ViewList
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.stableboy1.cookbook.data.RecipeSummary
+import io.github.stableboy1.cookbook.data.Tag
+import io.github.stableboy1.cookbook.data.ViewMode
+import io.github.stableboy1.cookbook.resources.Res
+import io.github.stableboy1.cookbook.resources.add_recipe
+import io.github.stableboy1.cookbook.resources.app_name
+import io.github.stableboy1.cookbook.resources.clear_filter
+import io.github.stableboy1.cookbook.resources.coming_soon
+import io.github.stableboy1.cookbook.resources.favorite
+import io.github.stableboy1.cookbook.resources.filter_favorites
+import io.github.stableboy1.cookbook.resources.home_empty_body
+import io.github.stableboy1.cookbook.resources.home_empty_title
+import io.github.stableboy1.cookbook.resources.home_no_results
+import io.github.stableboy1.cookbook.resources.menu
+import io.github.stableboy1.cookbook.resources.menu_backup
+import io.github.stableboy1.cookbook.resources.menu_manage_tags
+import io.github.stableboy1.cookbook.resources.search_clear
+import io.github.stableboy1.cookbook.resources.search_placeholder
+import io.github.stableboy1.cookbook.resources.show_as_grid
+import io.github.stableboy1.cookbook.resources.show_as_list
+import io.github.stableboy1.cookbook.ui.components.RecipeImage
+import org.jetbrains.compose.resources.stringResource
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun HomeScreen(
+    viewModel: HomeViewModel,
+    onAddRecipe: () -> Unit,
+    onOpenRecipe: (Long) -> Unit,
+) {
+    val recipes by viewModel.recipes.collectAsStateWithLifecycle()
+    val tags by viewModel.tags.collectAsStateWithLifecycle()
+    val viewMode by viewModel.viewMode.collectAsStateWithLifecycle()
+    val filter = viewModel.filter
+
+    // If the selected tag no longer exists (its last recipe was deleted), drop the filter.
+    LaunchedEffect(tags, filter) {
+        if (filter is HomeFilter.ByTag && tags.none { it.id == filter.tagId }) viewModel.clearFilter()
+    }
+
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(stringResource(Res.string.app_name), style = MaterialTheme.typography.headlineMedium)
+                },
+                actions = {
+                    if (viewMode != null) {
+                        val isGrid = viewMode == ViewMode.GRID
+                        IconButton(onClick = viewModel::toggleViewMode) {
+                            Icon(
+                                imageVector = if (isGrid) Icons.AutoMirrored.Filled.ViewList else Icons.Filled.GridView,
+                                contentDescription = stringResource(if (isGrid) Res.string.show_as_list else Res.string.show_as_grid),
+                            )
+                        }
+                    }
+                    OverflowMenu()
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+            )
+        },
+        bottomBar = {
+            Surface(color = MaterialTheme.colorScheme.background) {
+                Button(
+                    onClick = onAddRecipe,
+                    shape = MaterialTheme.shapes.large,
+                    contentPadding = PaddingValues(horizontal = 24.dp),
+                    modifier = Modifier
+                        .navigationBarsPadding()
+                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                        .fillMaxWidth()
+                        .height(60.dp),
+                ) {
+                    Icon(Icons.Filled.Add, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(Res.string.add_recipe), style = MaterialTheme.typography.titleSmall)
+                }
+            }
+        },
+    ) { padding ->
+        Column(Modifier.padding(padding).fillMaxSize()) {
+            SearchField(query = viewModel.query, onQueryChange = viewModel::onQueryChange)
+            FilterChips(tags = tags, selected = filter, onTap = viewModel::onFilterTap)
+            val list = recipes
+            when {
+                list == null || viewMode == null -> Unit
+                list.isEmpty() && viewModel.query.isBlank() && filter == HomeFilter.None -> EmptyState()
+                list.isEmpty() -> NoResults(onClear = {
+                    viewModel.onQueryChange("")
+                    viewModel.clearFilter()
+                })
+                viewMode == ViewMode.GRID -> RecipeGrid(list, onOpenRecipe)
+                else -> RecipeList(list, onOpenRecipe)
+            }
+        }
+    }
+}
+
+@Composable
+private fun OverflowMenu() {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }) {
+            Icon(Icons.Filled.MoreVert, contentDescription = stringResource(Res.string.menu))
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            listOf(Res.string.menu_manage_tags, Res.string.menu_backup).forEach { label ->
+                DropdownMenuItem(
+                    enabled = false,
+                    text = {
+                        Column {
+                            Text(stringResource(label))
+                            Text(stringResource(Res.string.coming_soon), style = MaterialTheme.typography.bodySmall)
+                        }
+                    },
+                    onClick = { open = false },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
+    val focusManager = LocalFocusManager.current
+    OutlinedTextField(
+        value = query,
+        onValueChange = onQueryChange,
+        singleLine = true,
+        placeholder = { Text(stringResource(Res.string.search_placeholder)) },
+        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+        trailingIcon = {
+            if (query.isNotEmpty()) {
+                IconButton(onClick = { onQueryChange("") }) {
+                    Icon(Icons.Filled.Close, contentDescription = stringResource(Res.string.search_clear))
+                }
+            }
+        },
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
+        shape = CircleShape,
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+    )
+}
+
+@Composable
+private fun FilterChips(tags: List<Tag>, selected: HomeFilter, onTap: (HomeFilter) -> Unit) {
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        item(key = "favorites") {
+            val isSelected = selected == HomeFilter.Favorites
+            FilterChip(
+                selected = isSelected,
+                onClick = { onTap(HomeFilter.Favorites) },
+                label = { Text(stringResource(Res.string.filter_favorites)) },
+                leadingIcon = {
+                    Icon(Icons.Filled.Favorite, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize))
+                },
+                colors = chipColors(),
+                modifier = Modifier.height(40.dp),
+            )
+        }
+        items(tags, key = { it.id }) { tag ->
+            val filter = HomeFilter.ByTag(tag.id)
+            FilterChip(
+                selected = selected == filter,
+                onClick = { onTap(filter) },
+                label = { Text(tag.name) },
+                colors = chipColors(),
+                modifier = Modifier.height(40.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun chipColors() = FilterChipDefaults.filterChipColors(
+    containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+    selectedContainerColor = MaterialTheme.colorScheme.primary,
+    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+    selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary,
+    iconColor = MaterialTheme.colorScheme.primary,
+)
+
+@Composable
+private fun RecipeGrid(recipes: List<RecipeSummary>, onOpen: (Long) -> Unit) {
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(minSize = 156.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.fillMaxSize(),
+    ) {
+        items(recipes, key = { it.id }) { recipe ->
+            Card(
+                onClick = { onOpen(recipe.id) },
+                shape = MaterialTheme.shapes.medium,
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+            ) {
+                Box {
+                    RecipeImage(
+                        photoPath = recipe.photoPath,
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+                    )
+                    if (recipe.isFavorite) FavoriteBadge(Modifier.align(Alignment.TopEnd).padding(8.dp))
+                }
+                Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+                    Text(
+                        recipe.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (recipe.tags.isNotEmpty()) {
+                        Text(
+                            recipe.tags.joinToString(" · "),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecipeList(recipes: List<RecipeSummary>, onOpen: (Long) -> Unit) {
+    LazyColumn(
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = Modifier.fillMaxSize(),
+    ) {
+        items(recipes, key = { it.id }) { recipe ->
+            Card(
+                onClick = { onOpen(recipe.id) },
+                shape = MaterialTheme.shapes.medium,
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    RecipeImage(
+                        photoPath = recipe.photoPath,
+                        contentDescription = null,
+                        modifier = Modifier.size(84.dp),
+                    )
+                    Text(
+                        recipe.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f).padding(horizontal = 16.dp),
+                    )
+                    if (recipe.isFavorite) {
+                        Icon(
+                            Icons.Filled.Favorite,
+                            contentDescription = stringResource(Res.string.favorite),
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(end = 16.dp).size(20.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FavoriteBadge(modifier: Modifier = Modifier) {
+    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerLowest, modifier = modifier) {
+        Icon(
+            Icons.Filled.Favorite,
+            contentDescription = stringResource(Res.string.favorite),
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(6.dp).size(16.dp),
+        )
+    }
+}
+
+@Composable
+private fun EmptyState() {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+        modifier = Modifier.fillMaxSize().padding(32.dp),
+    ) {
+        Text(
+            stringResource(Res.string.home_empty_title),
+            style = MaterialTheme.typography.headlineSmall,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            stringResource(Res.string.home_empty_body),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun NoResults(onClear: () -> Unit) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.fillMaxWidth().padding(32.dp),
+    ) {
+        Text(
+            stringResource(Res.string.home_no_results),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        TextButton(onClick = onClear, modifier = Modifier.padding(top = 8.dp).height(48.dp)) {
+            Text(stringResource(Res.string.clear_filter))
+        }
+    }
+}

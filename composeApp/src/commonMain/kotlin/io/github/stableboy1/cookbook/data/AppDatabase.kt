@@ -1,0 +1,44 @@
+package io.github.stableboy1.cookbook.data
+
+import androidx.room.ConstructedBy
+import androidx.room.Database
+import androidx.room.RoomDatabase
+import androidx.room.RoomDatabaseConstructor
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+
+/**
+ * Schema changes need a version bump plus a migration, so recipes survive app updates.
+ * Exported schemas live in composeApp/schemas.
+ */
+@Database(
+    entities = [
+        RecipeEntity::class,
+        IngredientEntity::class,
+        StepEntity::class,
+        TagEntity::class,
+        RecipeTagCrossRef::class,
+        SettingEntity::class,
+    ],
+    version = 1,
+    exportSchema = true,
+)
+@ConstructedBy(AppDatabaseConstructor::class)
+abstract class AppDatabase : RoomDatabase() {
+    abstract fun recipeDao(): RecipeDao
+}
+
+// The Room compiler generates the `actual` implementations.
+@Suppress("KotlinNoActualForExpect", "NO_ACTUAL_FOR_EXPECT")
+expect object AppDatabaseConstructor : RoomDatabaseConstructor<AppDatabase> {
+    override fun initialize(): AppDatabase
+}
+
+const val DATABASE_NAME = "cookbook.db"
+
+fun buildDatabase(builder: RoomDatabase.Builder<AppDatabase>): AppDatabase =
+    builder
+        .setDriver(BundledSQLiteDriver())
+        .setQueryCoroutineContext(Dispatchers.IO)
+        .build()

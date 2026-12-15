@@ -1,0 +1,250 @@
+package io.github.stableboy1.cookbook.ui.edit
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import io.github.stableboy1.cookbook.data.Ingredient
+import io.github.stableboy1.cookbook.data.RecipeDraft
+import io.github.stableboy1.cookbook.data.RecipeRepository
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.DelicateCoroutinesApi
+import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+data class IngredientRow(val key: Long, val quantity: String = "", val unit: String = "", val name: String = "")
+
+data class StepRow(val key: Long, val text: String = "")
+
+class EditViewModel(
+    private val repository: RecipeRepository,
+    private val recipeId: Long,
+) : ViewModel() {
+
+    val isNew = recipeId == 0L
+
+    var loading by mutableStateOf(!isNew)
+        private set
+    var missing by mutableStateOf(false)
+        private set
+    var step by mutableIntStateOf(0)
+        private set
+    var title by mutableStateOf("")
+        private set
+    var titleError by mutableStateOf(false)
+        private set
+    var photoPath by mutableStateOf<String?>(null)
+        private set
+    var tagInput by mutableStateOf("")
+        private set
+    var hasChanges by mutableStateOf(false)
+        private set
+    var saving by mutableStateOf(false)
+        private set
+
+    /** Key of a newly added row that should get keyboard focus. */
+    var focusRowKey by mutableStateOf<Long?>(null)
+        private set
+
+    val ingredients = mutableStateListOf<IngredientRow>()
+    val steps = mutableStateListOf<StepRow>()
+    val tags = mutableStateListOf<String>()
+
+    val knownTags: StateFlow<List<String>> =
+        repository.observeAllTagNames().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    private var nextKey = 1L
+    private var originalPhoto: String? = null
+    private val newPhotos = mutableListOf<String>()
+    private var saved = false
+
+    init {
+        if (isNew) {
+            addEmptyRows()
+        } else {
+            viewModelScope.launch {
+                val recipe = repository.getRecipe(recipeId)
+                if (recipe == null) {
+                    missing = true
+                } else {
+                    title = recipe.title
+                    photoPath = recipe.photoPath
+                    originalPhoto = recipe.photoPath
+                    ingredients.addAll(recipe.ingredients.map { IngredientRow(newKey(), it.quantity, it.unit, it.name) })
+                    steps.addAll(recipe.steps.map { StepRow(newKey(), it) })
+                    tags.addAll(recipe.tags)
+                    addEmptyRows()
+                }
+                loading = false
+            }
+        }
+    }
+
+    private fun newKey() = nextKey++
+
+    private fun addEmptyRows() {
+        if (ingredients.isEmpty()) ingredients.add(IngredientRow(newKey()))
+        if (steps.isEmpty()) steps.add(StepRow(newKey()))
+    }
+
+    private fun changed() {
+        hasChanges = true
+    }
+
+    fun goToStep(index: Int) {
+        step = index.coerceIn(0, LAST_STEP)
+    }
+
+    fun updateTitle(value: String) {
+        title = value
+        if (value.isNotBlank()) titleError = false
+        changed()
+    }
+
+    fun onPhotoPicked(path: String) {
+        newPhotos.add(path)
+        val previous = photoPath
+        photoPath = path
+        if (previous != null && previous != originalPhoto) deleteFile(previous)
+        changed()
+    }
+
+    fun removePhoto() {
+        val previous = photoPath ?: return
+        photoPath = null
+        if (previous != originalPhoto) deleteFile(previous)
+        changed()
+    }
+
+    fun updateIngredient(row: IngredientRow) {
+        val index = ingredients.indexOfFirst { it.key == row.key }
+        if (index >= 0) {
+            ingredients[index] = row
+            changed()
+        }
+    }
+
+    fun addIngredient() {
+        val row = IngredientRow(newKey())
+        ingredients.add(row)
+        focusRowKey = row.key
+    }
+
+    fun removeIngredient(key: Long) {
+        ingredients.removeAll { it.key == key }
+        if (ingredients.isEmpty()) ingredients.add(IngredientRow(newKey()))
+        changed()
+    }
+
+    fun updateStep(row: StepRow) {
+        val index = steps.indexOfFirst { it.key == row.key }
+        if (index >= 0) {
+            steps[index] = row
+            changed()
+        }
+    }
+
+    fun addStep() {
+        val row = StepRow(newKey())
+        steps.add(row)
+        focusRowKey = row.key
+    }
+
+    fun removeStep(key: Long) {
+        steps.removeAll { it.key == key }
+        if (steps.isEmpty()) steps.add(StepRow(newKey()))
+        changed()
+    }
+
+    fun onFocusHandled() {
+        focusRowKey = null
+    }
+
+    fun updateTagInput(value: String) {
+        // A typed comma also completes a tag.
+        if (value.contains(',')) {
+            value.split(',').dropLast(1).forEach { addTag(it) }
+            tagInput = value.substringAfterLast(',')
+        } else {
+            tagInput = value
+        }
+    }
+
+    fun addTag(name: String) {
+        val clean = name.trim().replace(Regex("\\s+"), " ")
+        if (clean.isEmpty()) return
+        if (tags.none { it.equals(clean, ignoreCase = true) }) {
+            // Reuse the spelling of an existing tag ("dinner" -> "Dinner").
+            val existing = knownTags.value.firstOrNull { it.equals(clean, ignoreCase = true) }
+            tags.add(existing ?: clean)
+            changed()
+        }
+        if (tagInput.trim().equals(clean, ignoreCase = true)) tagInput = ""
+    }
+
+    fun removeTag(name: String) {
+        tags.remove(name)
+        changed()
+    }
+
+    fun save(onSaved: (Long) -> Unit, onError: () -> Unit) {
+        if (saving || loading) return
+        if (title.isBlank()) {
+            titleError = true
+            step = 0
+            return
+        }
+        // A tag still being typed counts too.
+        if (tagInput.isNotBlank()) addTag(tagInput)
+        saving = true
+        viewModelScope.launch {
+            try {
+                val id = repository.saveRecipe(
+                    RecipeDraft(
+                        id = recipeId,
+                        title = title,
+                        photoPath = photoPath,
+                        ingredients = ingredients.map { Ingredient(it.quantity, it.unit, it.name) },
+                        steps = steps.map { it.text },
+                        tags = tags.toList(),
+                    ),
+                )
+                saved = true
+                newPhotos.filter { it != photoPath }.forEach { repository.deletePhoto(it) }
+                originalPhoto?.let { if (it != photoPath) repository.deletePhoto(it) }
+                onSaved(id)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                saving = false
+                onError()
+            }
+        }
+    }
+
+    private fun deleteFile(path: String) {
+        newPhotos.remove(path)
+        viewModelScope.launch { repository.deletePhoto(path) }
+    }
+
+    @OptIn(DelicateCoroutinesApi::class)
+    override fun onCleared() {
+        // Closed without saving: remove photos taken for this unsaved edit.
+        if (!saved) {
+            val leftovers = newPhotos.filter { it != originalPhoto }
+            if (leftovers.isNotEmpty()) {
+                GlobalScope.launch { leftovers.forEach { repository.deletePhoto(it) } }
+            }
+        }
+    }
+
+    companion object {
+        const val LAST_STEP = 3
+    }
+}
