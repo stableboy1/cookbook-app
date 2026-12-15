@@ -207,12 +207,12 @@ private fun FriendsContent(viewModel: SocialViewModel, me: Profile, backup: Back
         // Search by username.
         OutlinedTextField(
             value = viewModel.query,
-            onValueChange = viewModel::setQuery,
+            onValueChange = viewModel::search,
             placeholder = { Text(stringResource(Res.string.friends_search)) },
             leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
             trailingIcon = if (viewModel.query.isNotEmpty()) {
                 {
-                    IconButton(onClick = { viewModel.setQuery("") }) {
+                    IconButton(onClick = { viewModel.search("") }) {
                         Icon(Icons.Filled.Close, contentDescription = stringResource(Res.string.search_clear))
                     }
                 }

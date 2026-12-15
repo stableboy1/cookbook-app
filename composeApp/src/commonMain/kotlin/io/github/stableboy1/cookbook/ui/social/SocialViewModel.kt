@@ -68,7 +68,7 @@ class SocialViewModel(private val social: SocialService, private val photos: Pho
         }
     }
 
-    fun setQuery(value: String) {
+    fun search(value: String) {
         query = value
         queryFlow.value = value
         if (value.trim().length < 2) results = emptyList()
