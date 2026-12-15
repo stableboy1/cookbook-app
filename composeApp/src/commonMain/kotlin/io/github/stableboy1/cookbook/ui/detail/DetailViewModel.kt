@@ -30,6 +30,23 @@ class DetailViewModel(
         viewModelScope.launch { repository.setFavorite(recipe.id, !recipe.isFavorite) }
     }
 
+    /** How many recipes use each tag, for the "delete everywhere" warning. */
+    val tagUsage: StateFlow<Map<String, Int>> = repository.observeTagUsage()
+        .map { list -> list.associate { it.name.lowercase() to it.recipeCount } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    fun removeTag(name: String) {
+        viewModelScope.launch { repository.removeTagFromRecipe(recipeId, name) }
+    }
+
+    fun undoRemoveTag(name: String) {
+        viewModelScope.launch { repository.addTagToRecipe(recipeId, name) }
+    }
+
+    fun deleteTagEverywhere(name: String) {
+        viewModelScope.launch { repository.deleteTagByName(name) }
+    }
+
     fun delete(onDeleted: () -> Unit) {
         viewModelScope.launch {
             repository.deleteRecipe(recipeId)

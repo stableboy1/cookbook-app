@@ -213,6 +213,20 @@ adb shell input keyevent 111
 sleep 1
 shot add-step2-free-text
 
+# Paste a list: each line becomes its own ingredient.
+tap "Paste a list"
+tap "Ingredients, one per line"
+type_text "2 eggs"
+adb shell input keyevent 66
+type_text "300 ml milk"
+adb shell input keyevent 111
+sleep 1
+shot paste-dialog
+tap "Add"
+wait_for "2 eggs"
+wait_for "300 ml milk"
+shot add-step2-pasted
+
 tap "Next"
 tap "Describe this step"
 type_text "Mix everything"
@@ -249,6 +263,23 @@ tap "Save"
 wait_for "Add to favorites"
 check_alive
 shot detail
+
+# Keep screen on while a recipe is open (best effort check).
+if adb shell dumpsys window windows 2>/dev/null | grep -q "KEEP_SCREEN_ON"; then
+  echo "Keep-screen-on is active on the recipe page."
+else
+  echo "WARNING: could not confirm keep-screen-on from dumpsys."
+fi
+
+# Remove a tag from this recipe, then undo.
+tap "Options for tag Breakfast"
+shot tag-menu
+tap "Remove from this recipe"
+wait_for "Undo"
+shot tag-removed
+tap "Undo"
+sleep 2
+wait_for "Options for tag Breakfast"
 
 tap "Add to favorites"
 wait_for "Remove from favorites"
@@ -320,5 +351,43 @@ else
   echo "WARNING: could not find the save button in the system picker; skipped export test."
   adb shell input keyevent 4
 fi
+
+# Milestone 2: combined tag filters, sorting, manage tags, dark mode.
+launch
+wait_for "Seppe’s cookbook"
+tap "Breakfast"
+wait_for "Clear tags"
+shot filter-one-tag
+POS="$(find_node "Vegetarian")"
+if [ -n "$POS" ]; then
+  # shellcheck disable=SC2086
+  adb shell input tap $POS
+  sleep 1
+  shot filter-two-tags
+fi
+tap "Clear tags"
+sleep 1
+shot filters-cleared
+
+open_menu_item "Newest first"
+shot sort-newest-first
+open_menu_item "Favorites first"
+
+open_menu_item "Manage tags"
+wait_for "Breakfast"
+check_alive
+shot manage-tags
+tap "Back"
+
+open_menu_item "Dark mode"
+wait_for "Seppe’s cookbook"
+check_alive
+shot home-dark
+tap "Test pancakes"
+wait_for "Edit"
+shot detail-dark
+tap "Back"
+open_menu_item "Dark mode"   # back to light for the next run
+check_alive
 
 echo "Smoke test passed."

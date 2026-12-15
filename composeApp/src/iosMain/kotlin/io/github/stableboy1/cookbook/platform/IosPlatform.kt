@@ -1,10 +1,12 @@
 package io.github.stableboy1.cookbook.platform
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import io.github.stableboy1.cookbook.data.BackupService
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.Foundation.NSFileManager
+import platform.UIKit.UIApplication
 
 class IosPhotoStorage : PhotoStorage {
     @OptIn(ExperimentalForeignApi::class)
@@ -33,5 +35,13 @@ actual fun rememberBackupLauncher(service: BackupService, onResult: (BackupResul
     object : BackupLauncher {
         override fun exportRecipes() = onResult(BackupResult.ExportFailed)
         override fun importRecipes() = onResult(BackupResult.ImportFailed)
+    }
+}
+
+@Composable
+actual fun KeepScreenOn() {
+    DisposableEffect(Unit) {
+        UIApplication.sharedApplication.idleTimerDisabled = true
+        onDispose { UIApplication.sharedApplication.idleTimerDisabled = false }
     }
 }

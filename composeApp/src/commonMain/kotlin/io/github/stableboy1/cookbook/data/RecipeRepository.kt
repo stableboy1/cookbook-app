@@ -46,12 +46,21 @@ data class RecipeDraft(
 
 enum class ViewMode { GRID, LIST }
 
+/** Home screen order. Favorites first is the default. */
+enum class RecipeSort { FAVORITES_FIRST, NEWEST_FIRST, A_TO_Z }
+
 class RecipeRepository(
     private val dao: RecipeDao,
     private val photoStorage: PhotoStorage,
 ) {
-    fun observeRecipes(query: String, favoritesOnly: Boolean, tagId: Long?): Flow<List<RecipeSummary>> =
-        dao.observeRecipes(likePattern(query), favoritesOnly, tagId ?: 0L).map { rows ->
+    /** Recipes matching [query] that have all [tagIds] (and are favorites, if [favoritesOnly]). */
+    fun observeRecipes(
+        query: String,
+        favoritesOnly: Boolean,
+        tagIds: Set<Long>,
+        sort: RecipeSort,
+    ): Flow<List<RecipeSummary>> =
+        dao.observeRecipes(likePattern(query), favoritesOnly, tagIds.toList(), tagIds.size, sort.ordinal).map { rows ->
             rows.map { row ->
                 RecipeSummary(
                     id = row.recipe.id,
@@ -72,6 +81,32 @@ class RecipeRepository(
     suspend fun getAllTitles(): List<String> = dao.getAllTitles()
 
     fun observeUsedTags(): Flow<List<Tag>> = dao.observeUsedTags().map { tags -> tags.map { Tag(it.id, it.name) } }
+
+    fun observeTagUsage(): Flow<List<TagUsage>> = dao.observeTagUsage()
+
+    /** Removes the tag from one recipe only. The tag stays available as a suggestion. */
+    suspend fun removeTagFromRecipe(recipeId: Long, tagName: String) {
+        val tag = dao.findTag(tagName) ?: return
+        dao.deleteTagRef(recipeId, tag.id)
+    }
+
+    suspend fun addTagToRecipe(recipeId: Long, tagName: String) {
+        val clean = normalizeTags(listOf(tagName)).firstOrNull() ?: return
+        dao.addTagToRecipe(recipeId, clean)
+    }
+
+    /** Deletes a tag everywhere: it disappears from every recipe and from the suggestions. */
+    suspend fun deleteTag(tagId: Long) = dao.deleteTag(tagId)
+
+    suspend fun deleteTagByName(tagName: String) {
+        dao.findTag(tagName)?.let { dao.deleteTag(it.id) }
+    }
+
+    /** Renames a tag; renaming to the name of another tag merges the two. */
+    suspend fun renameTag(tagId: Long, newName: String) {
+        val clean = normalizeTags(listOf(newName)).firstOrNull() ?: return
+        dao.renameTag(tagId, clean)
+    }
 
     fun observeAllTagNames(): Flow<List<String>> = dao.observeAllTags().map { tags -> tags.map { it.name } }
 
@@ -118,6 +153,17 @@ class RecipeRepository(
 
     suspend fun setViewMode(mode: ViewMode) = dao.putSetting(SettingEntity(KEY_VIEW_MODE, mode.name))
 
+    fun observeSort(): Flow<RecipeSort> = dao.observeSetting(KEY_SORT).map { value ->
+        RecipeSort.entries.firstOrNull { it.name == value } ?: RecipeSort.FAVORITES_FIRST
+    }
+
+    suspend fun setSort(sort: RecipeSort) = dao.putSetting(SettingEntity(KEY_SORT, sort.name))
+
+    /** Light is the default. */
+    fun observeDarkMode(): Flow<Boolean> = dao.observeSetting(KEY_DARK_MODE).map { it == "true" }
+
+    suspend fun setDarkMode(dark: Boolean) = dao.putSetting(SettingEntity(KEY_DARK_MODE, dark.toString()))
+
     private fun RecipeFull.toRecipe() = Recipe(
         id = recipe.id,
         title = recipe.title,
@@ -131,6 +177,8 @@ class RecipeRepository(
 
     companion object {
         private const val KEY_VIEW_MODE = "view_mode"
+        private const val KEY_SORT = "sort"
+        private const val KEY_DARK_MODE = "dark_mode"
 
         /** Trims, collapses spaces and removes duplicates (case-insensitive), keeping the first spelling. */
         fun normalizeTags(tags: List<String>): List<String> =

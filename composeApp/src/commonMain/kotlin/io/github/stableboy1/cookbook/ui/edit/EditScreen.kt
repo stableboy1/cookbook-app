@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material3.AlertDialog
@@ -44,6 +45,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
@@ -53,9 +56,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -75,6 +75,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalDensity
@@ -92,6 +93,14 @@ import io.github.stableboy1.cookbook.resources.add_ingredient
 import io.github.stableboy1.cookbook.resources.add_step
 import io.github.stableboy1.cookbook.resources.add_tag
 import io.github.stableboy1.cookbook.resources.back
+import io.github.stableboy1.cookbook.resources.basics_hint
+import io.github.stableboy1.cookbook.resources.cancel
+import io.github.stableboy1.cookbook.resources.paste_add
+import io.github.stableboy1.cookbook.resources.paste_field
+import io.github.stableboy1.cookbook.resources.paste_hint
+import io.github.stableboy1.cookbook.resources.paste_list
+import io.github.stableboy1.cookbook.resources.paste_title
+import io.github.stableboy1.cookbook.resources.steps_hint
 import io.github.stableboy1.cookbook.resources.close
 import io.github.stableboy1.cookbook.resources.discard
 import io.github.stableboy1.cookbook.resources.discard_body
@@ -130,6 +139,7 @@ import io.github.stableboy1.cookbook.resources.tags_suggestions
 import io.github.stableboy1.cookbook.resources.title
 import io.github.stableboy1.cookbook.resources.title_required
 import io.github.stableboy1.cookbook.ui.components.RecipeImage
+import io.github.stableboy1.cookbook.ui.theme.LocalAccent
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
@@ -283,7 +293,7 @@ private fun StepIndicator(current: Int, onSelect: (Int) -> Unit) {
                 Text(
                     stringResource(label),
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (active) LocalAccent.current else MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(top = 4.dp),
@@ -334,8 +344,36 @@ private fun fieldColors() = OutlinedTextFieldDefaults.colors(
     focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
     unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
     errorContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-    unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+    unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f),
 )
+
+/** Short grey line at the top of each step, like the tags step. */
+@Composable
+private fun StepHint(text: String) {
+    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+/** Rounded "add" action, styled like the tag suggestion chips. */
+@Composable
+private fun PillButton(
+    text: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    OutlinedButton(
+        onClick = onClick,
+        shape = CircleShape,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)),
+        colors = ButtonDefaults.outlinedButtonColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+        contentPadding = PaddingValues(horizontal = 16.dp),
+        modifier = modifier.height(52.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = LocalAccent.current, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(text, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
 
 @Composable
 private fun BasicsStep(viewModel: EditViewModel, onTakePicture: () -> Unit, onPickFromGallery: () -> Unit) {
@@ -344,6 +382,7 @@ private fun BasicsStep(viewModel: EditViewModel, onTakePicture: () -> Unit, onPi
         verticalArrangement = Arrangement.spacedBy(16.dp),
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
     ) {
+        StepHint(stringResource(Res.string.basics_hint))
         Box(
             Modifier
                 .fillMaxWidth()
@@ -390,6 +429,7 @@ private fun BasicsStep(viewModel: EditViewModel, onTakePicture: () -> Unit, onPi
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
             colors = fieldColors(),
+            shape = MaterialTheme.shapes.medium,
             modifier = Modifier.fillMaxWidth(),
         )
     }
@@ -410,27 +450,33 @@ private fun FocusWhenRequested(viewModel: EditViewModel, key: Long, requester: F
 @Composable
 private fun IngredientsStep(viewModel: EditViewModel) {
     val free = viewModel.freeTextIngredients
+    var pasting by rememberSaveable { mutableStateOf(false) }
+    if (pasting) {
+        PasteDialog(
+            onAdd = { text ->
+                pasting = false
+                viewModel.pasteIngredients(text)
+            },
+            onDismiss = { pasting = false },
+        )
+    }
     Column(
         verticalArrangement = Arrangement.spacedBy(10.dp),
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
     ) {
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            SegmentedButton(
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ModeChip(
+                label = stringResource(Res.string.ingredients_mode_structured),
                 selected = !free,
                 onClick = { viewModel.updateFreeTextIngredients(false) },
-                shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-            ) { Text(stringResource(Res.string.ingredients_mode_structured), maxLines = 1) }
-            SegmentedButton(
+            )
+            ModeChip(
+                label = stringResource(Res.string.ingredients_mode_free),
                 selected = free,
                 onClick = { viewModel.updateFreeTextIngredients(true) },
-                shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-            ) { Text(stringResource(Res.string.ingredients_mode_free), maxLines = 1) }
+            )
         }
-        Text(
-            stringResource(if (free) Res.string.ingredients_free_hint else Res.string.ingredients_hint),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        StepHint(stringResource(if (free) Res.string.ingredients_free_hint else Res.string.ingredients_hint))
         viewModel.ingredients.forEachIndexed { index, row ->
             val firstField = remember(row.key) { FocusRequester() }
             val nameField = remember(row.key) { FocusRequester() }
@@ -443,7 +489,9 @@ private fun IngredientsStep(viewModel: EditViewModel) {
                 if (free) {
                     OutlinedTextField(
                         value = row.name,
-                        onValueChange = { viewModel.updateIngredient(row.copy(name = it)) },
+                        onValueChange = {
+                            if ('\n' in it) viewModel.pasteIntoRow(row.key, it) else viewModel.updateIngredient(row.copy(name = it))
+                        },
                         placeholder = { Text(stringResource(Res.string.ingredient_free_placeholder), maxLines = 1) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(
@@ -452,6 +500,7 @@ private fun IngredientsStep(viewModel: EditViewModel) {
                         ),
                         keyboardActions = KeyboardActions(onNext = { onNameNext() }),
                         colors = fieldColors(),
+                        shape = MaterialTheme.shapes.medium,
                         modifier = Modifier.weight(1f).focusRequester(firstField),
                     )
                 } else {
@@ -463,6 +512,7 @@ private fun IngredientsStep(viewModel: EditViewModel) {
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                         keyboardActions = KeyboardActions(onNext = { runCatching { nameField.requestFocus() } }),
                         colors = fieldColors(),
+                        shape = MaterialTheme.shapes.medium,
                         modifier = Modifier.width(72.dp).focusRequester(firstField),
                     )
                     UnitPicker(
@@ -472,7 +522,9 @@ private fun IngredientsStep(viewModel: EditViewModel) {
                     )
                     OutlinedTextField(
                         value = row.name,
-                        onValueChange = { viewModel.updateIngredient(row.copy(name = it)) },
+                        onValueChange = {
+                            if ('\n' in it) viewModel.pasteIntoRow(row.key, it) else viewModel.updateIngredient(row.copy(name = it))
+                        },
                         placeholder = { Text(stringResource(Res.string.ingredient_name), maxLines = 1) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(
@@ -481,6 +533,7 @@ private fun IngredientsStep(viewModel: EditViewModel) {
                         ),
                         keyboardActions = KeyboardActions(onNext = { onNameNext() }),
                         colors = fieldColors(),
+                        shape = MaterialTheme.shapes.medium,
                         modifier = Modifier.weight(1f).focusRequester(nameField),
                     )
                 }
@@ -489,10 +542,19 @@ private fun IngredientsStep(viewModel: EditViewModel) {
                 }
             }
         }
-        OutlinedButton(onClick = viewModel::addIngredient, modifier = Modifier.fillMaxWidth().height(52.dp)) {
-            Icon(Icons.Filled.Add, contentDescription = null)
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(Res.string.add_ingredient))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PillButton(
+                text = stringResource(Res.string.add_ingredient),
+                icon = Icons.Filled.Add,
+                onClick = viewModel::addIngredient,
+                modifier = Modifier.weight(1f),
+            )
+            PillButton(
+                text = stringResource(Res.string.paste_list),
+                icon = Icons.Filled.ContentPaste,
+                onClick = { pasting = true },
+                modifier = Modifier.weight(1f),
+            )
         }
         Spacer(Modifier.height(24.dp))
     }
@@ -505,7 +567,7 @@ private fun UnitPicker(unit: String, onUnit: (String) -> Unit, modifier: Modifie
     Box(modifier) {
         OutlinedButton(
             onClick = { open = true },
-            shape = OutlinedTextFieldDefaults.shape,
+            shape = MaterialTheme.shapes.medium,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
             colors = ButtonDefaults.outlinedButtonColors(
                 containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
@@ -551,11 +613,7 @@ private fun ExtraInfoStep(viewModel: EditViewModel) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
     ) {
-        Text(
-            stringResource(Res.string.extra_info_hint),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        StepHint(stringResource(Res.string.extra_info_hint))
         OutlinedTextField(
             value = viewModel.notes,
             onValueChange = viewModel::updateNotes,
@@ -563,6 +621,7 @@ private fun ExtraInfoStep(viewModel: EditViewModel) {
             minLines = 6,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             colors = fieldColors(),
+            shape = MaterialTheme.shapes.medium,
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(Modifier.height(24.dp))
@@ -576,6 +635,7 @@ private fun StepsStep(viewModel: EditViewModel) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
     ) {
+        StepHint(stringResource(Res.string.steps_hint))
         viewModel.steps.forEachIndexed { index, row ->
             val requester = remember(row.key) { FocusRequester() }
             FocusWhenRequested(viewModel, row.key, requester)
@@ -614,6 +674,7 @@ private fun StepsStep(viewModel: EditViewModel) {
                     ),
                     keyboardActions = KeyboardActions(onNext = { onNext() }),
                     colors = fieldColors(),
+                    shape = MaterialTheme.shapes.medium,
                     modifier = Modifier.weight(1f).focusRequester(requester),
                 )
                 IconButton(
@@ -624,11 +685,12 @@ private fun StepsStep(viewModel: EditViewModel) {
                 }
             }
         }
-        OutlinedButton(onClick = viewModel::addStep, modifier = Modifier.fillMaxWidth().height(52.dp)) {
-            Icon(Icons.Filled.Add, contentDescription = null)
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(Res.string.add_step))
-        }
+        PillButton(
+            text = stringResource(Res.string.add_step),
+            icon = Icons.Filled.Add,
+            onClick = viewModel::addStep,
+            modifier = Modifier.fillMaxWidth(),
+        )
         Spacer(Modifier.height(24.dp))
     }
 }
@@ -646,11 +708,7 @@ private fun TagsStep(viewModel: EditViewModel) {
         verticalArrangement = Arrangement.spacedBy(16.dp),
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
     ) {
-        Text(
-            stringResource(Res.string.tags_hint),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        StepHint(stringResource(Res.string.tags_hint))
         if (viewModel.tags.isNotEmpty()) {
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -691,6 +749,7 @@ private fun TagsStep(viewModel: EditViewModel) {
                 }
             },
             colors = fieldColors(),
+            shape = MaterialTheme.shapes.medium,
             modifier = Modifier.fillMaxWidth(),
         )
         if (suggestions.isNotEmpty()) {
@@ -717,4 +776,61 @@ private fun TagsStep(viewModel: EditViewModel) {
             }
         }
     }
+}
+
+/** Pill chip for the "Amount + unit" / "Free text" choice, like the selected tag chips. */
+@Composable
+private fun ModeChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = { Text(label) },
+        leadingIcon = if (selected) {
+            { Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
+        } else {
+            null
+        },
+        shape = CircleShape,
+        colors = FilterChipDefaults.filterChipColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+            selectedContainerColor = MaterialTheme.colorScheme.primary,
+            selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+            selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary,
+        ),
+        modifier = Modifier.height(40.dp),
+    )
+}
+
+/** Paste a whole ingredient list at once; each line becomes a row. */
+@Composable
+private fun PasteDialog(onAdd: (String) -> Unit, onDismiss: () -> Unit) {
+    var text by rememberSaveable { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(Res.string.paste_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                StepHint(stringResource(Res.string.paste_hint))
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    placeholder = { Text(stringResource(Res.string.paste_field)) },
+                    minLines = 6,
+                    maxLines = 12,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                    colors = fieldColors(),
+                    shape = MaterialTheme.shapes.medium,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onAdd(text) }, enabled = text.isNotBlank()) {
+                Text(stringResource(Res.string.paste_add))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) }
+        },
+    )
 }

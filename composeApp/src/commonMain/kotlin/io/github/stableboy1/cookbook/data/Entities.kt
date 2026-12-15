@@ -121,3 +121,10 @@ data class RecipeFull(
     )
     val tags: List<TagEntity>,
 )
+
+/** A tag and how many recipes use it (query result, not a table). */
+data class TagUsage(
+    val id: Long,
+    val name: String,
+    val recipeCount: Int,
+)

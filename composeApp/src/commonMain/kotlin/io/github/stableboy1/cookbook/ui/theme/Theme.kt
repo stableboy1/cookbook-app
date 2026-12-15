@@ -4,8 +4,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -64,6 +67,42 @@ private val LightColors = lightColorScheme(
     outlineVariant = Color(0xFFDCD2C0),
 )
 
+/** Dark mode: warm charcoal instead of black, cream text, the same green a little brighter. */
+private val DarkColors = darkColorScheme(
+    // Bright enough for green text buttons on charcoal, dark enough for cream text on filled buttons.
+    primary = Color(0xFF4F8A60),
+    onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = Color(0xFF2C3F31),
+    onPrimaryContainer = Color(0xFFBFE0C5),
+    secondary = Color(0xFFCFC2AC),
+    onSecondary = Color(0xFF2A2318),
+    secondaryContainer = Color(0xFF3A342A),
+    onSecondaryContainer = Color(0xFFEDE3D0),
+    tertiary = Color(0xFFE0B183),
+    onTertiary = Color(0xFF3A2410),
+    background = Color(0xFF1B1A17),
+    onBackground = Color(0xFFEEE7DA),
+    surface = Color(0xFF1B1A17),
+    onSurface = Color(0xFFEEE7DA),
+    surfaceVariant = Color(0xFF34312B),
+    onSurfaceVariant = Color(0xFFADA494),
+    surfaceTint = Color(0xFF4F8A60),
+    surfaceBright = Color(0xFF3A3731),
+    surfaceDim = Color(0xFF1B1A17),
+    surfaceContainerLowest = Color(0xFF262420),
+    surfaceContainerLow = Color(0xFF22201C),
+    surfaceContainer = Color(0xFF2A2824),
+    surfaceContainerHigh = Color(0xFF34312B),
+    surfaceContainerHighest = Color(0xFF3E3A33),
+    outline = Color(0xFF7A7264),
+    outlineVariant = Color(0xFF3F3B34),
+    error = Color(0xFFF2B8B5),
+    onError = Color(0xFF601410),
+)
+
+/** Green for headings and icons: dark green on cream, soft green on charcoal. */
+val LocalAccent = staticCompositionLocalOf { CookbookColors.Green }
+
 @Composable
 private fun cookbookTypography(): Typography {
     val serif = FontFamily(
@@ -105,13 +144,15 @@ private val CookbookShapes = Shapes(
     extraLarge = RoundedCornerShape(28.dp),
 )
 
-/** Light, warm theme. Dark mode polish is planned for milestone 2. */
+/** Warm theme; light unless dark mode is switched on in the menu. */
 @Composable
-fun CookbookTheme(content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = LightColors,
-        typography = cookbookTypography(),
-        shapes = CookbookShapes,
-        content = content,
-    )
+fun CookbookTheme(darkTheme: Boolean = false, content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalAccent provides if (darkTheme) Color(0xFF9CCBA6) else CookbookColors.Green) {
+        MaterialTheme(
+            colorScheme = if (darkTheme) DarkColors else LightColors,
+            typography = cookbookTypography(),
+            shapes = CookbookShapes,
+            content = content,
+        )
+    }
 }
