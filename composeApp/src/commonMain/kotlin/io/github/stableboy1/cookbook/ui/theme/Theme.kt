@@ -65,6 +65,9 @@ private val LightColors = lightColorScheme(
     surfaceContainerHighest = Color(0xFFE7DDCA),
     outline = Color(0xFFADA290),
     outlineVariant = Color(0xFFDCD2C0),
+    inverseSurface = Color(0xFF2F2C27),
+    inverseOnSurface = CookbookColors.Cream,
+    inversePrimary = Color(0xFFA8D5B0),
 )
 
 /** Dark mode: warm charcoal instead of black, cream text, the same green a little brighter. */
@@ -98,6 +101,9 @@ private val DarkColors = darkColorScheme(
     outlineVariant = Color(0xFF3F3B34),
     error = Color(0xFFF2B8B5),
     onError = Color(0xFF601410),
+    inverseSurface = Color(0xFFEEE7DA),
+    inverseOnSurface = Color(0xFF1B1A17),
+    inversePrimary = CookbookColors.Green,
 )
 
 /** Green for headings and icons: dark green on cream, soft green on charcoal. */

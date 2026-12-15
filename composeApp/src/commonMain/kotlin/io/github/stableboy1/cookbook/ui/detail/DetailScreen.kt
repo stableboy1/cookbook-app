@@ -152,7 +152,7 @@ fun DetailScreen(
                         val result = snackbar.showSnackbar(
                             message = getString(Res.string.tag_removed, tag),
                             actionLabel = getString(Res.string.undo),
-                            duration = SnackbarDuration.Short,
+                            duration = SnackbarDuration.Long,
                         )
                         if (result == SnackbarResult.ActionPerformed) viewModel.undoRemoveTag(tag)
                     }
