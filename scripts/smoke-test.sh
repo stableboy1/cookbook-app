@@ -85,6 +85,19 @@ wait_for() {
   exit 1
 }
 
+# Like wait_for, but matches the start of a text (slow emulator typing can cut text short).
+wait_for_prefix() {
+  for _ in $(seq 1 30); do
+    if [ -n "$(find_prefix "$1")" ]; then return 0; fi
+    dismiss_anr
+    sleep 1
+  done
+  echo "FAILED: nothing starting with '$1' found on screen"
+  shot "missing-prefix"
+  adb logcat -d -t 400 > "$SHOTS/logcat.txt" || true
+  exit 1
+}
+
 tap() {
   wait_for "$1"
   # shellcheck disable=SC2046
@@ -145,7 +158,7 @@ if [ -n "$PREVIOUS_APK" ] && [ -f "$PREVIOUS_APK" ]; then
   adb shell am force-stop "$PKG"
   adb install -r "$APK"
   launch
-  wait_for "Old version recipe"
+  wait_for_prefix "Old version"
   check_alive
   shot updated-over-previous-build
   echo "Update test passed: recipe from the previous build is still there."
