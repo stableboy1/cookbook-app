@@ -21,14 +21,17 @@ jobs:
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
-      SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+      # The project id is public (it's in the app's server address).
+      SUPABASE_PROJECT_REF: mffybfrcbfotryaeprvm
     steps:
       - uses: actions/checkout@v4
       - name: Check the secrets are set
         run: |
-          for s in SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD SUPABASE_PROJECT_REF; do
-            if [ -z "${!s}" ]; then echo "::error::GitHub secret $s is missing (Settings > Secrets and variables > Actions)"; exit 1; fi
+          missing=0
+          for s in SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD; do
+            if [ -z "${!s}" ]; then echo "::error::GitHub secret $s is missing (Settings > Secrets and variables > Actions)"; missing=1; fi
           done
+          exit $missing
       - uses: supabase/setup-cli@v1
         with:
           version: latest

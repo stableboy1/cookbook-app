@@ -585,7 +585,17 @@ type_text "$CI_USER@example.com"
 hide_keyboard
 tap "Password"
 type_text "Ci-test-pass-2026"
-adb shell input keyevent 66   # keyboard "Done" = Create account
+hide_keyboard
+# "Create account" is both the chip and the button; the button is the last one.
+POS="$(dump | python3 -c '
+import sys, re, xml.etree.ElementTree as ET
+hits = [n for n in ET.fromstring(sys.stdin.read()).iter("node") if n.get("text") == "Create account"]
+if hits:
+    x1, y1, x2, y2 = map(int, re.findall(r"\d+", hits[-1].get("bounds")))
+    print((x1 + x2) // 2, (y1 + y2) // 2)
+')"
+# shellcheck disable=SC2086
+[ -n "$POS" ] && adb shell input tap $POS
 SIGNED_IN=""
 for _ in $(seq 1 25); do
   if [ -n "$(find_node "Your friends (0)")" ]; then SIGNED_IN=1; break; fi
