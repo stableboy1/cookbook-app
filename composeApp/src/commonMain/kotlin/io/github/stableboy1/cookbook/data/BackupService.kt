@@ -44,8 +44,9 @@ data class ImportResult(val imported: Int, val skipped: Int)
 
 class BackupService(private val repository: RecipeRepository) {
 
-    suspend fun export(): ExportData {
-        val recipes = repository.getAllRecipes()
+    /** All recipes, or only the one with [recipeId] (for sharing a single recipe). */
+    suspend fun export(recipeId: Long? = null): ExportData {
+        val recipes = if (recipeId == null) repository.getAllRecipes() else listOfNotNull(repository.getRecipe(recipeId))
         val photos = mutableMapOf<String, String>()
         val items = recipes.mapIndexed { index, recipe ->
             val photoEntry = recipe.photoPath?.let { path ->
@@ -53,7 +54,7 @@ class BackupService(private val repository: RecipeRepository) {
             }
             BackupRecipe(
                 title = recipe.title,
-                favorite = recipe.isFavorite,
+                favorite = recipe.isFavorite && recipeId == null, // a shared recipe isn't the other person's favorite
                 ingredients = recipe.ingredients.map { BackupIngredient(it.quantity, it.unit, it.name) },
                 steps = recipe.steps,
                 extraInfo = recipe.notes,

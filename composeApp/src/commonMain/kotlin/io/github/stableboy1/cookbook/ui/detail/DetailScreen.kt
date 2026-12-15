@@ -58,6 +58,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.stableboy1.cookbook.data.BackupService
 import io.github.stableboy1.cookbook.data.Ingredient
 import io.github.stableboy1.cookbook.data.Recipe
 import io.github.stableboy1.cookbook.resources.Res
@@ -83,7 +84,6 @@ import io.github.stableboy1.cookbook.platform.KeepScreenOn
 import io.github.stableboy1.cookbook.ui.components.DeleteTagDialog
 import io.github.stableboy1.cookbook.ui.components.RecipeImage
 import io.github.stableboy1.cookbook.ui.components.unitLabel
-import io.github.stableboy1.cookbook.ui.share.ShareOptions
 import io.github.stableboy1.cookbook.ui.share.ShareSheet
 import io.github.stableboy1.cookbook.ui.share.rememberShareRecipe
 import io.github.stableboy1.cookbook.ui.theme.LocalAccent
@@ -96,6 +96,7 @@ import org.jetbrains.compose.resources.stringResource
 fun DetailScreen(
     viewModel: DetailViewModel,
     keepScreenOn: Boolean,
+    backup: BackupService,
     onBack: () -> Unit,
     onEdit: () -> Unit,
 ) {
@@ -109,7 +110,7 @@ fun DetailScreen(
     // Someone looking at a recipe is probably cooking: don't let the screen dim or lock.
     if (keepScreenOn) KeepScreenOn()
     var sharing by rememberSaveable { mutableStateOf(false) }
-    val shareRecipe = rememberShareRecipe(onFailed = {
+    val shareRecipe = rememberShareRecipe(backup, onFailed = {
         scope.launch { snackbar.showSnackbar(getString(Res.string.share_failed)) }
     })
 
@@ -133,16 +134,7 @@ fun DetailScreen(
                 },
                 actions = {
                     if (recipe != null) {
-                        IconButton(
-                            onClick = {
-                                // Nothing to choose (no photo, no extra info): go straight to the share sheet.
-                                if (recipe.photoPath == null && recipe.notes.isBlank()) {
-                                    shareRecipe(recipe, ShareOptions())
-                                } else {
-                                    sharing = true
-                                }
-                            },
-                        ) {
+                        IconButton(onClick = { sharing = true }) {
                             Icon(Icons.Filled.Share, contentDescription = stringResource(Res.string.share))
                         }
                         IconButton(onClick = viewModel::toggleFavorite) {

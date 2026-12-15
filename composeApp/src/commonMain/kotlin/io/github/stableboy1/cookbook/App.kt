@@ -45,9 +45,17 @@ data class EditRoute(val id: Long = 0L)
 @Serializable
 object SettingsRoute
 
-/** [onDarkTheme] lets the platform match its status/navigation bar icons. */
+/**
+ * [onDarkTheme] lets the platform match its status/navigation bar icons.
+ * [incomingFile] is a recipe file opened from another app; it's offered for import.
+ */
 @Composable
-fun App(container: AppContainer, onDarkTheme: (Boolean) -> Unit = {}) {
+fun App(
+    container: AppContainer,
+    onDarkTheme: (Boolean) -> Unit = {},
+    incomingFile: String? = null,
+    onIncomingFileHandled: () -> Unit = {},
+) {
     val repository = container.repository
     // null until read from the database (avoids a flash of the wrong theme or language).
     val themeFlow = remember { repository.observeThemeMode() }
@@ -65,13 +73,20 @@ fun App(container: AppContainer, onDarkTheme: (Boolean) -> Unit = {}) {
     }
     LaunchedEffect(dark) { onDarkTheme(dark) }
     ProvideAppLanguage(lang.code) {
-        AppContent(container, dark, keepScreenOn)
+        AppContent(container, dark, keepScreenOn, incomingFile, onIncomingFileHandled)
     }
 }
 
 @Composable
-private fun AppContent(container: AppContainer, dark: Boolean, keepScreenOn: Boolean) {
+private fun AppContent(
+    container: AppContainer,
+    dark: Boolean,
+    keepScreenOn: Boolean,
+    incomingFile: String?,
+    onIncomingFileHandled: () -> Unit,
+) {
     CookbookTheme(darkTheme = dark) {
+        IncomingFileDialog(container.backup, incomingFile, onIncomingFileHandled)
         val nav = rememberNavController()
         NavHost(navController = nav, startDestination = HomeRoute) {
             composable<HomeRoute> { entry ->
@@ -101,6 +116,7 @@ private fun AppContent(container: AppContainer, dark: Boolean, keepScreenOn: Boo
                 DetailScreen(
                     viewModel = viewModel { DetailViewModel(container.repository, id) },
                     keepScreenOn = keepScreenOn,
+                    backup = container.backup,
                     onBack = { nav.popIfActive(entry) },
                     onEdit = { if (entry.isActive()) nav.navigate(EditRoute(id)) },
                 )

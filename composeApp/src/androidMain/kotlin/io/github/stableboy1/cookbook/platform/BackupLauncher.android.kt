@@ -49,8 +49,7 @@ actual fun rememberBackupLauncher(service: BackupService, onResult: (BackupResul
         }
     }
 
-    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
+    fun importUri(uri: Uri) {
         scope.launch {
             val result = try {
                 val r = BackupFiles.import(context, uri, service)
@@ -62,6 +61,10 @@ actual fun rememberBackupLauncher(service: BackupService, onResult: (BackupResul
             }
             currentOnResult(result)
         }
+    }
+
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) importUri(uri)
     }
 
     return remember(exportLauncher, importLauncher, activityContext) {
@@ -97,6 +100,8 @@ actual fun rememberBackupLauncher(service: BackupService, onResult: (BackupResul
                 }
             }
 
+            override fun importFrom(fileRef: String) = importUri(Uri.parse(fileRef))
+
             override fun importRecipes() {
                 try {
                     // Any type: downloaded .json files are often labelled "application/octet-stream".
@@ -109,7 +114,7 @@ actual fun rememberBackupLauncher(service: BackupService, onResult: (BackupResul
     }
 }
 
-private object BackupFiles {
+internal object BackupFiles {
     private const val RECIPES_ENTRY = "recipes.json"
     private const val MAX_JSON_BYTES = 20 * 1024 * 1024
 
@@ -126,7 +131,7 @@ private object BackupFiles {
     suspend fun exportToShareFile(context: Context, service: BackupService): Pair<File, Int> {
         val data = service.export()
         val file = withContext(Dispatchers.IO) {
-            val dir = File(context.cacheDir, "share")
+            val dir = File(context.cacheDir, "share/backup")
             dir.deleteRecursively()
             dir.mkdirs()
             val file = File(dir, backupFileName())
@@ -134,6 +139,19 @@ private object BackupFiles {
             file
         }
         return file to data.recipeCount
+    }
+
+    /** One recipe (with its photo) as a small backup file named after the recipe. */
+    suspend fun exportRecipeToShareFile(context: Context, service: BackupService, recipeId: Long, title: String): File {
+        val data = service.export(recipeId)
+        require(data.recipeCount == 1) { "Recipe not found" }
+        return withContext(Dispatchers.IO) {
+            val dir = File(context.cacheDir, "share/recipe")
+            dir.deleteRecursively()
+            dir.mkdirs()
+            val name = title.replace(Regex("[^\\p{L}\\p{N} ._-]"), "").trim().take(60).ifEmpty { "recipe" }
+            File(dir, "$name - cookbook.zip").also { writeZip(it.outputStream(), data) }
+        }
     }
 
     fun backupFileName() = "seppes-cookbook-${LocalDate.now()}.zip"

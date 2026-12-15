@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Notes
 import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -26,9 +27,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import io.github.stableboy1.cookbook.data.BackupService
 import io.github.stableboy1.cookbook.data.Recipe
 import io.github.stableboy1.cookbook.data.RecipeShareText
 import io.github.stableboy1.cookbook.data.ShareLabels
+import io.github.stableboy1.cookbook.platform.ShareRequest
 import io.github.stableboy1.cookbook.platform.rememberRecipeSharer
 import io.github.stableboy1.cookbook.resources.Res
 import io.github.stableboy1.cookbook.resources.section_extra_info
@@ -40,19 +43,26 @@ import io.github.stableboy1.cookbook.resources.share_footer
 import io.github.stableboy1.cookbook.resources.share_hint
 import io.github.stableboy1.cookbook.resources.share_include_extra
 import io.github.stableboy1.cookbook.resources.share_include_photo
+import io.github.stableboy1.cookbook.resources.share_include_file
+import io.github.stableboy1.cookbook.resources.share_include_file_hint
 import io.github.stableboy1.cookbook.resources.share_include_photo_hint
+import io.github.stableboy1.cookbook.resources.share_text_copied_hint
 import io.github.stableboy1.cookbook.resources.share_title
 import io.github.stableboy1.cookbook.ui.components.SwitchRow
 import io.github.stableboy1.cookbook.ui.components.unitLabels
 import org.jetbrains.compose.resources.stringResource
 
-/** Photo is on by default (Seppe's choice), as is the extra info. */
-data class ShareOptions(val includePhoto: Boolean = true, val includeExtraInfo: Boolean = true)
+/** Photo is on by default (Seppe's choice), as is the extra info. The recipe file is opt-in. */
+data class ShareOptions(
+    val includePhoto: Boolean = true,
+    val includeExtraInfo: Boolean = true,
+    val includeRecipeFile: Boolean = false,
+)
 
 /** Returns a function that opens the phone's share sheet with the recipe as text (and photo). */
 @Composable
-fun rememberShareRecipe(onFailed: () -> Unit): (Recipe, ShareOptions) -> Unit {
-    val sharer = rememberRecipeSharer()
+fun rememberShareRecipe(backup: BackupService, onFailed: () -> Unit): (Recipe, ShareOptions) -> Unit {
+    val sharer = rememberRecipeSharer(backup)
     val labels = ShareLabels(
         ingredients = stringResource(Res.string.section_ingredients),
         steps = stringResource(Res.string.section_steps),
@@ -63,13 +73,17 @@ fun rememberShareRecipe(onFailed: () -> Unit): (Recipe, ShareOptions) -> Unit {
     val chooserTitle = stringResource(Res.string.share_chooser)
     val currentOnFailed by rememberUpdatedState(onFailed)
     return { recipe, options ->
-        val opened = sharer.share(
-            subject = recipe.title,
-            text = RecipeShareText.build(recipe, labels, options.includeExtraInfo),
-            photoPath = recipe.photoPath.takeIf { options.includePhoto },
-            chooserTitle = chooserTitle,
+        sharer.share(
+            ShareRequest(
+                recipeId = recipe.id,
+                title = recipe.title,
+                text = RecipeShareText.build(recipe, labels, options.includeExtraInfo),
+                photoPath = recipe.photoPath.takeIf { options.includePhoto },
+                includeRecipeFile = options.includeRecipeFile,
+                chooserTitle = chooserTitle,
+            ),
+            onFailed = { currentOnFailed() },
         )
-        if (!opened) currentOnFailed()
     }
 }
 
@@ -78,6 +92,7 @@ fun rememberShareRecipe(onFailed: () -> Unit): (Recipe, ShareOptions) -> Unit {
 fun ShareSheet(recipe: Recipe, onShare: (ShareOptions) -> Unit, onDismiss: () -> Unit) {
     var includePhoto by rememberSaveable { mutableStateOf(true) }
     var includeExtra by rememberSaveable { mutableStateOf(true) }
+    var includeFile by rememberSaveable { mutableStateOf(false) }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -113,8 +128,23 @@ fun ShareSheet(recipe: Recipe, onShare: (ShareOptions) -> Unit, onDismiss: () ->
                     icon = Icons.AutoMirrored.Filled.Notes,
                 )
             }
+            SwitchRow(
+                title = stringResource(Res.string.share_include_file),
+                subtitle = stringResource(Res.string.share_include_file_hint),
+                checked = includeFile,
+                onCheckedChange = { includeFile = it },
+                icon = Icons.AutoMirrored.Filled.MenuBook,
+            )
+            if ((recipe.photoPath != null && includePhoto) || includeFile) {
+                Text(
+                    stringResource(Res.string.share_text_copied_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp),
+                )
+            }
             Button(
-                onClick = { onShare(ShareOptions(includePhoto, includeExtra)) },
+                onClick = { onShare(ShareOptions(includePhoto, includeExtra, includeFile)) },
                 shape = MaterialTheme.shapes.large,
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp).fillMaxWidth().height(60.dp),
             ) {

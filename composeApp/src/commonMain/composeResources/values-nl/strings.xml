@@ -67,12 +67,20 @@
     <string name="share_title">“%1$s” delen</string>
     <string name="share_hint">Verstuurd als tekst die iedereen kan lezen, zonder de app.</string>
     <string name="share_include_photo">Foto meesturen</string>
-    <string name="share_include_photo_hint">WhatsApp en mail tonen hem bij de tekst</string>
+    <string name="share_include_photo_hint">Verstuurd als foto</string>
     <string name="share_include_extra">Extra info meesturen</string>
     <string name="share_button">Delen…</string>
     <string name="share_chooser">Recept delen via</string>
     <string name="share_footer">— uit Seppe’s cookbook</string>
     <string name="share_failed">Delen is mislukt. Probeer het opnieuw.</string>
+    <string name="share_include_file">Receptbestand toevoegen</string>
+    <string name="share_include_file_hint">Wie Seppe’s cookbook heeft, voegt het toe met één tik</string>
+    <string name="share_text_copied_hint">Sommige apps sturen alleen de foto of het bestand. De tekst is ook gekopieerd, zodat je hem in het gesprek kunt plakken.</string>
+    <string name="incoming_title">Toevoegen aan je kookboek?</string>
+    <string name="incoming_body">Dit bestand bevat recepten uit Seppe’s cookbook. Recepten die je al hebt, worden overgeslagen.</string>
+    <string name="incoming_add">Toevoegen</string>
+    <string name="shared_recipe_added">Het recept staat nu in je kookboek.</string>
+    <string name="shared_recipe_already_there">Dit recept heb je al.</string>
 
     <!-- Manage tags -->
     <string name="tags_title">Tags beheren</string>

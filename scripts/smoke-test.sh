@@ -326,6 +326,30 @@ sleep 2
 wait_for "Add to favorites"
 check_alive
 
+# Share again with the recipe file, then open that file as if it was tapped in WhatsApp:
+# the app offers to add it, and says it's already there.
+tap "Share"
+tap "Add recipe file"
+shot share-options-with-file
+tap "Share…"
+sleep 3
+shot share-chooser-with-file
+adb shell input keyevent 4
+sleep 2
+check_alive
+adb shell am start -n "$PKG/.MainActivity" -a android.intent.action.VIEW -t application/zip \
+  -d "content://$PKG.fileprovider/share/recipe/Test%20pancakes%20-%20cookbook.zip" >/dev/null
+wait_for "Add to your cookbook?"
+shot incoming-recipe-file
+tap "Add"
+wait_for "You already have this recipe."
+shot incoming-recipe-result
+tap "Close"
+check_alive
+# The file opened a second app window on top; go back to the recipe page.
+if [ -z "$(find_node "Add to favorites")" ]; then adb shell input keyevent 4; sleep 2; fi
+wait_for "Add to favorites"
+
 # Remove a tag from this recipe, then undo.
 tap "Options for tag Breakfast"
 shot tag-menu

@@ -68,12 +68,20 @@
     <string name="share_title">Share “%1$s”</string>
     <string name="share_hint">Sent as text anyone can read, without the app.</string>
     <string name="share_include_photo">Include photo</string>
-    <string name="share_include_photo_hint">WhatsApp and mail show it with the text</string>
+    <string name="share_include_photo_hint">Sent as a picture</string>
     <string name="share_include_extra">Include extra info</string>
     <string name="share_button">Share…</string>
     <string name="share_chooser">Share recipe via</string>
     <string name="share_footer">— from Seppe’s cookbook</string>
     <string name="share_failed">Couldn’t share. Please try again.</string>
+    <string name="share_include_file">Add recipe file</string>
+    <string name="share_include_file_hint">People who have Seppe’s cookbook add it with one tap</string>
+    <string name="share_text_copied_hint">Some apps send only the photo or file. The text is copied too, so you can paste it in the chat.</string>
+    <string name="incoming_title">Add to your cookbook?</string>
+    <string name="incoming_body">This file has recipes from Seppe’s cookbook. Recipes you already have are skipped.</string>
+    <string name="incoming_add">Add</string>
+    <string name="shared_recipe_added">The recipe is in your cookbook now.</string>
+    <string name="shared_recipe_already_there">You already have this recipe.</string>
 
     <!-- Manage tags -->
     <string name="tags_title">Manage tags</string>

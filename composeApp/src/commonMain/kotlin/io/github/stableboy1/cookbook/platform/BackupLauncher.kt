@@ -20,6 +20,9 @@ interface BackupLauncher {
      */
     fun shareBackup(subject: String, body: suspend (recipeCount: Int) -> String, chooserTitle: String)
 
+    /** Imports a file opened from another app (e.g. a recipe file tapped in WhatsApp or mail). */
+    fun importFrom(fileRef: String)
+
     /** Lets the user pick a backup (.zip) or recipes (.json) file to import. */
     fun importRecipes()
 }

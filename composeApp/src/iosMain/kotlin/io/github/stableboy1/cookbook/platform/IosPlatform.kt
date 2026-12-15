@@ -38,6 +38,7 @@ actual fun rememberBackupLauncher(service: BackupService, onResult: (BackupResul
         override fun shareBackup(subject: String, body: suspend (recipeCount: Int) -> String, chooserTitle: String) =
             onResult(BackupResult.ExportFailed)
         override fun importRecipes() = onResult(BackupResult.ImportFailed)
+        override fun importFrom(fileRef: String) = onResult(BackupResult.ImportFailed)
     }
 }
 
@@ -60,8 +61,8 @@ actual fun rememberAppVersion(): String = remember {
 
 // TODO(milestone 4): UIActivityViewController.
 @Composable
-actual fun rememberRecipeSharer(): RecipeSharer = remember {
+actual fun rememberRecipeSharer(backup: BackupService): RecipeSharer = remember {
     object : RecipeSharer {
-        override fun share(subject: String, text: String, photoPath: String?, chooserTitle: String) = false
+        override fun share(request: ShareRequest, onFailed: () -> Unit) = onFailed()
     }
 }
