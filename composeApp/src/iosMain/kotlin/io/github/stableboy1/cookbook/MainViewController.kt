@@ -11,7 +11,7 @@ import platform.Foundation.NSDocumentDirectory
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSUserDomainMask
 
-// iOS entry point, scaffolded for milestone 3 (not built or tested yet).
+// iOS entry point, scaffolded for milestone 4 (not built or tested yet).
 
 private val container: AppContainer by lazy {
     AppContainer(

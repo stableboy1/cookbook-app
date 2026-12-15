@@ -27,6 +27,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Sell
+import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.MoreVert
@@ -45,6 +48,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -55,21 +60,31 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.stableboy1.cookbook.data.BackupService
 import io.github.stableboy1.cookbook.data.RecipeSummary
 import io.github.stableboy1.cookbook.data.Tag
 import io.github.stableboy1.cookbook.data.ViewMode
 import io.github.stableboy1.cookbook.resources.Res
 import io.github.stableboy1.cookbook.resources.add_recipe
-import io.github.stableboy1.cookbook.resources.app_name
+import io.github.stableboy1.cookbook.resources.app_title
+import io.github.stableboy1.cookbook.resources.export_done
+import io.github.stableboy1.cookbook.resources.export_failed
+import io.github.stableboy1.cookbook.resources.import_done
+import io.github.stableboy1.cookbook.resources.import_done_skipped
+import io.github.stableboy1.cookbook.resources.import_failed
+import io.github.stableboy1.cookbook.resources.menu_export
+import io.github.stableboy1.cookbook.resources.menu_import
 import io.github.stableboy1.cookbook.resources.clear_filter
 import io.github.stableboy1.cookbook.resources.coming_soon
 import io.github.stableboy1.cookbook.resources.favorite
@@ -78,19 +93,24 @@ import io.github.stableboy1.cookbook.resources.home_empty_body
 import io.github.stableboy1.cookbook.resources.home_empty_title
 import io.github.stableboy1.cookbook.resources.home_no_results
 import io.github.stableboy1.cookbook.resources.menu
-import io.github.stableboy1.cookbook.resources.menu_backup
 import io.github.stableboy1.cookbook.resources.menu_manage_tags
 import io.github.stableboy1.cookbook.resources.search_clear
 import io.github.stableboy1.cookbook.resources.search_placeholder
 import io.github.stableboy1.cookbook.resources.show_as_grid
 import io.github.stableboy1.cookbook.resources.show_as_list
+import io.github.stableboy1.cookbook.platform.BackupLauncher
+import io.github.stableboy1.cookbook.platform.BackupResult
+import io.github.stableboy1.cookbook.platform.rememberBackupLauncher
 import io.github.stableboy1.cookbook.ui.components.RecipeImage
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     viewModel: HomeViewModel,
+    backup: BackupService,
     onAddRecipe: () -> Unit,
     onOpenRecipe: (Long) -> Unit,
 ) {
@@ -98,6 +118,24 @@ fun HomeScreen(
     val tags by viewModel.tags.collectAsStateWithLifecycle()
     val viewMode by viewModel.viewMode.collectAsStateWithLifecycle()
     val filter = viewModel.filter
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val backupLauncher = rememberBackupLauncher(backup) { result ->
+        scope.launch {
+            val message = when (result) {
+                is BackupResult.Exported -> getString(Res.string.export_done, result.count)
+                is BackupResult.Imported ->
+                    if (result.skipped == 0) {
+                        getString(Res.string.import_done, result.imported)
+                    } else {
+                        getString(Res.string.import_done_skipped, result.imported, result.skipped)
+                    }
+                BackupResult.ExportFailed -> getString(Res.string.export_failed)
+                BackupResult.ImportFailed -> getString(Res.string.import_failed)
+            }
+            snackbar.showSnackbar(message)
+        }
+    }
 
     // If the selected tag no longer exists (its last recipe was deleted), drop the filter.
     LaunchedEffect(tags, filter) {
@@ -106,10 +144,19 @@ fun HomeScreen(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
                 title = {
-                    Text(stringResource(Res.string.app_name), style = MaterialTheme.typography.headlineMedium)
+                    // Same font as the tags (Nunito Sans), just bigger.
+                    Text(
+                        stringResource(Res.string.app_title),
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontSize = MaterialTheme.typography.headlineSmall.fontSize,
+                            lineHeight = MaterialTheme.typography.headlineSmall.lineHeight,
+                            fontWeight = FontWeight.Bold,
+                        ),
+                    )
                 },
                 actions = {
                     if (viewMode != null) {
@@ -121,7 +168,7 @@ fun HomeScreen(
                             )
                         }
                     }
-                    OverflowMenu()
+                    OverflowMenu(backupLauncher)
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
@@ -164,25 +211,40 @@ fun HomeScreen(
 }
 
 @Composable
-private fun OverflowMenu() {
+private fun OverflowMenu(backup: BackupLauncher) {
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { open = true }) {
             Icon(Icons.Filled.MoreVert, contentDescription = stringResource(Res.string.menu))
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            listOf(Res.string.menu_manage_tags, Res.string.menu_backup).forEach { label ->
-                DropdownMenuItem(
-                    enabled = false,
-                    text = {
-                        Column {
-                            Text(stringResource(label))
-                            Text(stringResource(Res.string.coming_soon), style = MaterialTheme.typography.bodySmall)
-                        }
-                    },
-                    onClick = { open = false },
-                )
-            }
+            DropdownMenuItem(
+                text = { Text(stringResource(Res.string.menu_export)) },
+                leadingIcon = { Icon(Icons.Filled.Upload, contentDescription = null) },
+                onClick = {
+                    open = false
+                    backup.exportRecipes()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(Res.string.menu_import)) },
+                leadingIcon = { Icon(Icons.Filled.Download, contentDescription = null) },
+                onClick = {
+                    open = false
+                    backup.importRecipes()
+                },
+            )
+            DropdownMenuItem(
+                enabled = false,
+                text = {
+                    Column {
+                        Text(stringResource(Res.string.menu_manage_tags))
+                        Text(stringResource(Res.string.coming_soon), style = MaterialTheme.typography.bodySmall)
+                    }
+                },
+                leadingIcon = { Icon(Icons.Filled.Sell, contentDescription = null) },
+                onClick = { open = false },
+            )
         }
     }
 }

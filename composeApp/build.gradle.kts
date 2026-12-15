@@ -17,7 +17,7 @@ kotlin {
         }
     }
 
-    // iOS is scaffolded for milestone 3; it is not built in CI yet.
+    // iOS is scaffolded for milestone 4; it is not built in CI yet.
     listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
         target.binaries.framework {
             baseName = "ComposeApp"
@@ -29,6 +29,9 @@ kotlin {
         androidMain.dependencies {
             implementation(libs.androidx.activity.compose)
             implementation(libs.kotlinx.coroutines.android)
+        }
+        androidUnitTest.dependencies {
+            implementation(libs.kotlin.test.junit)
         }
         commonMain.dependencies {
             implementation(compose.runtime)
@@ -44,6 +47,7 @@ kotlin {
             implementation(libs.sqlite.bundled)
             implementation(libs.kotlinx.coroutines.core)
             implementation(libs.kotlinx.serialization.core)
+            implementation(libs.kotlinx.serialization.json)
             implementation(libs.coil.compose)
         }
     }

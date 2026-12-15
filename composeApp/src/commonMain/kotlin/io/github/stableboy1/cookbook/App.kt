@@ -36,6 +36,7 @@ fun App(container: AppContainer) {
             composable<HomeRoute> { entry ->
                 HomeScreen(
                     viewModel = viewModel { HomeViewModel(container.repository) },
+                    backup = container.backup,
                     onAddRecipe = { if (entry.isActive()) nav.navigate(EditRoute()) },
                     onOpenRecipe = { id -> if (entry.isActive()) nav.navigate(DetailRoute(id)) },
                 )

@@ -25,17 +25,23 @@ data class Recipe(
     val isFavorite: Boolean,
     val ingredients: List<Ingredient>,
     val steps: List<String>,
+    val notes: String,
     val tags: List<String>,
 )
 
-/** What the editor hands over when saving. [id] 0 means a new recipe. */
+/**
+ * What the editor (or an import) hands over when saving. [id] 0 means a new recipe.
+ * [isFavorite] only applies to new recipes; existing ones keep theirs.
+ */
 data class RecipeDraft(
     val id: Long,
     val title: String,
     val photoPath: String?,
     val ingredients: List<Ingredient>,
     val steps: List<String>,
+    val notes: String,
     val tags: List<String>,
+    val isFavorite: Boolean = false,
 )
 
 enum class ViewMode { GRID, LIST }
@@ -61,6 +67,10 @@ class RecipeRepository(
 
     suspend fun getRecipe(id: Long): Recipe? = dao.getRecipe(id)?.toRecipe()
 
+    suspend fun getAllRecipes(): List<Recipe> = dao.getAllRecipes().map { it.toRecipe() }
+
+    suspend fun getAllTitles(): List<String> = dao.getAllTitles()
+
     fun observeUsedTags(): Flow<List<Tag>> = dao.observeUsedTags().map { tags -> tags.map { Tag(it.id, it.name) } }
 
     fun observeAllTagNames(): Flow<List<String>> = dao.observeAllTags().map { tags -> tags.map { it.name } }
@@ -81,8 +91,10 @@ class RecipeRepository(
                 id = draft.id,
                 title = draft.title.trim(),
                 photoPath = draft.photoPath,
+                isFavorite = draft.isFavorite,
                 createdAt = now,
                 updatedAt = now,
+                notes = draft.notes.trim(),
             ),
             ingredients = ingredients,
             steps = steps,
@@ -113,6 +125,7 @@ class RecipeRepository(
         isFavorite = recipe.isFavorite,
         ingredients = ingredients.sortedBy { it.position }.map { Ingredient(it.quantity, it.unit, it.name) },
         steps = steps.sortedBy { it.position }.map { it.text },
+        notes = recipe.notes,
         tags = tags.map { it.name }.sortedBy { it.lowercase() },
     )
 

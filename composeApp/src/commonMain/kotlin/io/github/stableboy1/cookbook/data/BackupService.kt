@@ -1,0 +1,117 @@
+package io.github.stableboy1.cookbook.data
+
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+
+/**
+ * Backup format. A backup is a .zip with `recipes.json` (this structure) and `photos/<n>.jpg`.
+ * A plain .json file in the same structure (no photos) can be imported too, e.g. the demo recipes.
+ */
+@Serializable
+data class BackupFile(
+    val format: String = BackupService.FORMAT,
+    val version: Int = 1,
+    val recipes: List<BackupRecipe>,
+)
+
+@Serializable
+data class BackupRecipe(
+    val title: String,
+    val favorite: Boolean = false,
+    val ingredients: List<BackupIngredient> = emptyList(),
+    val steps: List<String> = emptyList(),
+    val extraInfo: String = "",
+    val tags: List<String> = emptyList(),
+    /** Entry name inside the zip, e.g. "photos/3.jpg". */
+    val photo: String? = null,
+)
+
+@Serializable
+data class BackupIngredient(
+    val quantity: String = "",
+    val unit: String = "",
+    val name: String = "",
+)
+
+data class ExportData(
+    val json: String,
+    /** Zip entry name -> photo file path on this device. */
+    val photos: Map<String, String>,
+    val recipeCount: Int,
+)
+
+data class ImportResult(val imported: Int, val skipped: Int)
+
+class BackupService(private val repository: RecipeRepository) {
+
+    suspend fun export(): ExportData {
+        val recipes = repository.getAllRecipes()
+        val photos = mutableMapOf<String, String>()
+        val items = recipes.mapIndexed { index, recipe ->
+            val photoEntry = recipe.photoPath?.let { path ->
+                "photos/${index + 1}.jpg".also { photos[it] = path }
+            }
+            BackupRecipe(
+                title = recipe.title,
+                favorite = recipe.isFavorite,
+                ingredients = recipe.ingredients.map { BackupIngredient(it.quantity, it.unit, it.name) },
+                steps = recipe.steps,
+                extraInfo = recipe.notes,
+                tags = recipe.tags,
+                photo = photoEntry,
+            )
+        }
+        return ExportData(json.encodeToString(BackupFile.serializer(), BackupFile(recipes = items)), photos, items.size)
+    }
+
+    /**
+     * Adds the recipes from [jsonText]. Recipes whose title already exists are skipped, so
+     * importing the same file twice doesn't create duplicates.
+     * [importPhoto] turns a zip entry name into a saved photo path (or null).
+     * Throws if the file isn't a valid backup.
+     */
+    suspend fun import(jsonText: String, importPhoto: suspend (String) -> String?): ImportResult {
+        val backup = parse(jsonText)
+        val existing = repository.getAllTitles().map { it.trim().lowercase() }.toMutableSet()
+        var imported = 0
+        var skipped = 0
+        for (item in backup.recipes) {
+            val title = item.title.trim()
+            if (title.isEmpty() || !existing.add(title.lowercase())) {
+                skipped++
+                continue
+            }
+            val photoPath = item.photo?.let { importPhoto(it) }
+            repository.saveRecipe(
+                RecipeDraft(
+                    id = 0,
+                    title = title,
+                    photoPath = photoPath,
+                    ingredients = item.ingredients.map { Ingredient(it.quantity, it.unit, it.name) },
+                    steps = item.steps,
+                    notes = item.extraInfo,
+                    tags = item.tags,
+                    isFavorite = item.favorite,
+                ),
+            )
+            imported++
+        }
+        return ImportResult(imported, skipped)
+    }
+
+    companion object {
+        const val FORMAT = "seppes-cookbook"
+
+        val json = Json {
+            prettyPrint = true
+            ignoreUnknownKeys = true
+            encodeDefaults = true
+        }
+
+        fun parse(jsonText: String): BackupFile {
+            val backup = json.decodeFromString(BackupFile.serializer(), jsonText)
+            require(backup.format == FORMAT) { "Not a cookbook backup" }
+            return backup
+        }
+    }
+}

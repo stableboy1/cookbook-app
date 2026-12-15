@@ -40,6 +40,13 @@ abstract class RecipeDao {
     @Query("SELECT * FROM recipes WHERE id = :id")
     abstract suspend fun getRecipeRow(id: Long): RecipeEntity?
 
+    @Transaction
+    @Query("SELECT * FROM recipes ORDER BY title COLLATE NOCASE")
+    abstract suspend fun getAllRecipes(): List<RecipeFull>
+
+    @Query("SELECT title FROM recipes")
+    abstract suspend fun getAllTitles(): List<String>
+
     @Query("SELECT * FROM tags WHERE id IN (SELECT tagId FROM recipe_tags) ORDER BY name COLLATE NOCASE")
     abstract fun observeUsedTags(): Flow<List<TagEntity>>
 
@@ -94,6 +101,7 @@ abstract class RecipeDao {
         val id = if (existing == null) {
             insertRecipe(recipe.copy(id = 0))
         } else {
+            // Keep the original creation time; favorite is changed from the detail screen only.
             updateRecipe(recipe.copy(createdAt = existing.createdAt, isFavorite = existing.isFavorite))
             existing.id
         }

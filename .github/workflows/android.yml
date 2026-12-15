@@ -27,8 +27,8 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Build release APK
-        run: ./gradlew :composeApp:assembleRelease --stacktrace
+      - name: Unit tests and release APK
+        run: ./gradlew :composeApp:testReleaseUnitTest :composeApp:assembleRelease --stacktrace
 
       - name: Rename APK
         run: |
@@ -59,6 +59,13 @@ jobs:
           name: Cookbook-apk
           path: out
 
+      - name: Get the previously published build (for the update test)
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release download latest --pattern Cookbook.apk --output out/previous.apk || echo "No previous build."
+
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -74,7 +81,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash scripts/smoke-test.sh out/Cookbook.apk screenshots
+          script: bash scripts/smoke-test.sh out/Cookbook.apk screenshots out/previous.apk
 
       - uses: actions/download-artifact@v4
         if: always()
@@ -102,6 +109,8 @@ jobs:
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+
       - uses: actions/download-artifact@v4
         with:
           name: Cookbook-apk
@@ -113,8 +122,8 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest out/Cookbook.apk \
+          gh release create latest out/Cookbook.apk demo/demo-recipes.json \
             --target "$GITHUB_SHA" \
             --prerelease \
             --title "Cookbook build ${GITHUB_RUN_NUMBER}" \
-            --notes "Built from ${GITHUB_REF_NAME} (${GITHUB_SHA::7}). Download Cookbook.apk on your phone and open it to install or update."
+            --notes "Built from ${GITHUB_REF_NAME} (${GITHUB_SHA::7}). Download Cookbook.apk on your phone and open it to install or update. demo-recipes.json: 10 demo recipes to try Import."

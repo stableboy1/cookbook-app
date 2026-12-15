@@ -17,6 +17,8 @@ data class RecipeEntity(
     val isFavorite: Boolean = false,
     val createdAt: Long,
     val updatedAt: Long,
+    /** "Extra info": tips and warnings (added in database version 2). */
+    @ColumnInfo(defaultValue = "") val notes: String = "",
 )
 
 @Entity(

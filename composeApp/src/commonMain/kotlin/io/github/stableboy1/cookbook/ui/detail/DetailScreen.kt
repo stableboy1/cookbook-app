@@ -56,6 +56,7 @@ import io.github.stableboy1.cookbook.resources.delete_confirm_title
 import io.github.stableboy1.cookbook.resources.edit
 import io.github.stableboy1.cookbook.resources.favorite_add
 import io.github.stableboy1.cookbook.resources.favorite_remove
+import io.github.stableboy1.cookbook.resources.section_extra_info
 import io.github.stableboy1.cookbook.resources.section_ingredients
 import io.github.stableboy1.cookbook.resources.section_steps
 import io.github.stableboy1.cookbook.ui.components.RecipeImage
@@ -198,6 +199,22 @@ private fun RecipeContent(recipe: Recipe, modifier: Modifier = Modifier) {
             item { SectionTitle(stringResource(Res.string.section_steps)) }
             itemsIndexed(recipe.steps) { index, step ->
                 StepLine(number = index + 1, text = step)
+            }
+        }
+        if (recipe.notes.isNotBlank()) {
+            item { SectionTitle(stringResource(Res.string.section_extra_info)) }
+            item {
+                Surface(
+                    shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                ) {
+                    Text(
+                        recipe.notes,
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.padding(16.dp),
+                    )
+                }
             }
         }
         item { Box(Modifier.navigationBarsPadding()) }

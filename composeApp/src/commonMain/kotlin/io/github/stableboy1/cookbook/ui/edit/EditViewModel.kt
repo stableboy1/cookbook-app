@@ -43,6 +43,12 @@ class EditViewModel(
         private set
     var tagInput by mutableStateOf("")
         private set
+    var notes by mutableStateOf("")
+        private set
+
+    /** Ingredients typed as one line each ("2 cloves of garlic, crushed") instead of amount/unit/name. */
+    var freeTextIngredients by mutableStateOf(false)
+        private set
     var hasChanges by mutableStateOf(false)
         private set
     var saving by mutableStateOf(false)
@@ -79,6 +85,9 @@ class EditViewModel(
                     ingredients.addAll(recipe.ingredients.map { IngredientRow(newKey(), it.quantity, it.unit, it.name) })
                     steps.addAll(recipe.steps.map { StepRow(newKey(), it) })
                     tags.addAll(recipe.tags)
+                    notes = recipe.notes
+                    freeTextIngredients = recipe.ingredients.isNotEmpty() &&
+                        recipe.ingredients.all { it.quantity.isBlank() && it.unit.isBlank() }
                     addEmptyRows()
                 }
                 loading = false
@@ -130,6 +139,26 @@ class EditViewModel(
         }
     }
 
+    fun updateFreeTextIngredients(enabled: Boolean) {
+        if (enabled == freeTextIngredients) return
+        if (enabled) {
+            // "200" "gr" "flour" -> "200 gr flour"
+            for (i in ingredients.indices) {
+                val row = ingredients[i]
+                val line = listOf(row.quantity, row.unit, row.name).map { it.trim() }.filter { it.isNotEmpty() }.joinToString(" ")
+                ingredients[i] = row.copy(quantity = "", unit = "", name = line)
+            }
+        }
+        // Back to amount/unit/name: the text stays in the name field.
+        freeTextIngredients = enabled
+        changed()
+    }
+
+    fun updateNotes(value: String) {
+        notes = value
+        changed()
+    }
+
     fun addIngredient() {
         val row = IngredientRow(newKey())
         ingredients.add(row)
@@ -160,6 +189,10 @@ class EditViewModel(
         steps.removeAll { it.key == key }
         if (steps.isEmpty()) steps.add(StepRow(newKey()))
         changed()
+    }
+
+    fun requestFocus(key: Long) {
+        focusRowKey = key
     }
 
     fun onFocusHandled() {
@@ -212,6 +245,7 @@ class EditViewModel(
                         photoPath = photoPath,
                         ingredients = ingredients.map { Ingredient(it.quantity, it.unit, it.name) },
                         steps = steps.map { it.text },
+                        notes = notes,
                         tags = tags.toList(),
                     ),
                 )
@@ -245,6 +279,9 @@ class EditViewModel(
     }
 
     companion object {
-        const val LAST_STEP = 3
+        const val LAST_STEP = 4
+
+        /** Quick choices in the unit dropdown (metric first). */
+        val UNITS = listOf("gr", "kg", "ml", "l", "tbsp", "tsp")
     }
 }

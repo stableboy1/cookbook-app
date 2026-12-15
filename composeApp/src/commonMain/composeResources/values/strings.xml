@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Cookbook</string>
+    <string name="app_title">Seppe’s cookbook</string>
 
     <!-- Common actions -->
     <string name="back">Back</string>
@@ -26,12 +26,19 @@
     <string name="home_no_results">No recipes match.</string>
     <string name="clear_filter">Clear search and filter</string>
     <string name="menu_manage_tags">Manage tags</string>
-    <string name="menu_backup">Backup and restore</string>
+    <string name="menu_export">Export recipes</string>
+    <string name="menu_import">Import recipes</string>
+    <string name="export_done">Exported %1$d recipes</string>
+    <string name="export_failed">Couldn’t export. Please try again.</string>
+    <string name="import_done">Imported %1$d recipes</string>
+    <string name="import_done_skipped">Imported %1$d recipes, skipped %2$d already in your cookbook</string>
+    <string name="import_failed">Couldn’t import that file. Choose a cookbook .zip or .json file.</string>
     <string name="coming_soon">Coming soon</string>
 
     <!-- Detail -->
     <string name="section_ingredients">Ingredients</string>
     <string name="section_steps">Steps</string>
+    <string name="section_extra_info">Extra info</string>
     <string name="favorite_add">Add to favorites</string>
     <string name="favorite_remove">Remove from favorites</string>
     <string name="delete_confirm_title">Delete recipe?</string>
@@ -43,6 +50,7 @@
     <string name="step_label_basics">Photo, title</string>
     <string name="step_label_ingredients">Ingredients</string>
     <string name="step_label_steps">Steps</string>
+    <string name="step_label_extra">Extra info</string>
     <string name="step_label_tags">Tags</string>
     <string name="photo_take">Take picture</string>
     <string name="photo_from_gallery">Gallery</string>
@@ -50,10 +58,17 @@
     <string name="photo_error">Couldn’t get that photo. Please try again.</string>
     <string name="title">Title</string>
     <string name="title_required">Add a title to save the recipe</string>
-    <string name="ingredients_hint">Amount and unit are optional, e.g. “1/2”, “a pinch”, “200 g”.</string>
+    <string name="ingredients_hint">Amount and unit are optional, e.g. “1/2” or “a pinch”.</string>
     <string name="ingredient_quantity">Qty</string>
     <string name="ingredient_unit">Unit</string>
     <string name="ingredient_name">Ingredient</string>
+    <string name="unit_none">No unit</string>
+    <string name="ingredients_mode_structured">Amount + unit</string>
+    <string name="ingredients_mode_free">Free text</string>
+    <string name="ingredients_free_hint">One ingredient per line, written any way you like.</string>
+    <string name="ingredient_free_placeholder">e.g. 2 cloves of garlic, crushed</string>
+    <string name="extra_info_hint">Tips, warnings or serving ideas. Shown below the steps.</string>
+    <string name="extra_info_placeholder">e.g. Make sure the chicken cooks for at least 15 minutes.</string>
     <string name="add_ingredient">Add ingredient</string>
     <string name="step_placeholder">Describe this step</string>
     <string name="add_step">Add step</string>

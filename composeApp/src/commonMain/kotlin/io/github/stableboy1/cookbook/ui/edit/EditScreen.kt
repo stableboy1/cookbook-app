@@ -1,5 +1,6 @@
 package io.github.stableboy1.cookbook.ui.edit
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -7,7 +8,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,6 +32,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PhotoCamera
@@ -34,6 +40,9 @@ import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -44,6 +53,9 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -65,6 +77,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -84,6 +97,13 @@ import io.github.stableboy1.cookbook.resources.discard
 import io.github.stableboy1.cookbook.resources.discard_body
 import io.github.stableboy1.cookbook.resources.discard_title
 import io.github.stableboy1.cookbook.resources.edit_recipe
+import io.github.stableboy1.cookbook.resources.extra_info_hint
+import io.github.stableboy1.cookbook.resources.extra_info_placeholder
+import io.github.stableboy1.cookbook.resources.ingredient_free_placeholder
+import io.github.stableboy1.cookbook.resources.ingredients_free_hint
+import io.github.stableboy1.cookbook.resources.ingredients_mode_free
+import io.github.stableboy1.cookbook.resources.ingredients_mode_structured
+import io.github.stableboy1.cookbook.resources.unit_none
 import io.github.stableboy1.cookbook.resources.ingredient_name
 import io.github.stableboy1.cookbook.resources.ingredient_quantity
 import io.github.stableboy1.cookbook.resources.ingredient_unit
@@ -99,6 +119,7 @@ import io.github.stableboy1.cookbook.resources.remove
 import io.github.stableboy1.cookbook.resources.save
 import io.github.stableboy1.cookbook.resources.save_error
 import io.github.stableboy1.cookbook.resources.step_label_basics
+import io.github.stableboy1.cookbook.resources.step_label_extra
 import io.github.stableboy1.cookbook.resources.step_label_ingredients
 import io.github.stableboy1.cookbook.resources.step_label_steps
 import io.github.stableboy1.cookbook.resources.step_label_tags
@@ -118,10 +139,11 @@ private val stepLabels: List<StringResource> = listOf(
     Res.string.step_label_basics,
     Res.string.step_label_ingredients,
     Res.string.step_label_steps,
+    Res.string.step_label_extra,
     Res.string.step_label_tags,
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun EditScreen(
     viewModel: EditViewModel,
@@ -156,6 +178,10 @@ fun EditScreen(
         onError = { scope.launch { snackbar.showSnackbar(getString(Res.string.photo_error)) } },
     )
 
+    // While typing, the keyboard needs the room: hide Back/Next so they never cover the form.
+    // Save stays available in the top bar.
+    val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbar) },
@@ -182,7 +208,7 @@ fun EditScreen(
             )
         },
         bottomBar = {
-            BottomButtons(
+            if (!imeVisible) BottomButtons(
                 step = viewModel.step,
                 saving = viewModel.saving,
                 onBack = { focusManager.clearFocus(); viewModel.goToStep(viewModel.step - 1) },
@@ -191,13 +217,20 @@ fun EditScreen(
             )
         },
     ) { padding ->
-        Column(Modifier.padding(padding).fillMaxSize()) {
+        Column(
+            Modifier
+                .padding(padding)
+                .consumeWindowInsets(padding)
+                .imePadding()
+                .fillMaxSize(),
+        ) {
             StepIndicator(current = viewModel.step, onSelect = { focusManager.clearFocus(); viewModel.goToStep(it) })
             if (!viewModel.loading) {
                 when (viewModel.step) {
                     0 -> BasicsStep(viewModel, onTakePicture = picker::takePicture, onPickFromGallery = picker::pickFromGallery)
                     1 -> IngredientsStep(viewModel)
                     2 -> StepsStep(viewModel)
+                    3 -> ExtraInfoStep(viewModel)
                     else -> TagsStep(viewModel)
                 }
             }
@@ -249,7 +282,7 @@ private fun StepIndicator(current: Int, onSelect: (Int) -> Unit) {
                 }
                 Text(
                     stringResource(label),
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.labelSmall,
                     color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -267,7 +300,6 @@ private fun BottomButtons(step: Int, saving: Boolean, onBack: () -> Unit, onNext
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier
                 .navigationBarsPadding()
-                .imePadding()
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 12.dp),
         ) {
@@ -374,56 +406,84 @@ private fun FocusWhenRequested(viewModel: EditViewModel, key: Long, requester: F
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun IngredientsStep(viewModel: EditViewModel) {
-    val focusManager = LocalFocusManager.current
+    val free = viewModel.freeTextIngredients
     Column(
         verticalArrangement = Arrangement.spacedBy(10.dp),
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
     ) {
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+            SegmentedButton(
+                selected = !free,
+                onClick = { viewModel.updateFreeTextIngredients(false) },
+                shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+            ) { Text(stringResource(Res.string.ingredients_mode_structured), maxLines = 1) }
+            SegmentedButton(
+                selected = free,
+                onClick = { viewModel.updateFreeTextIngredients(true) },
+                shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+            ) { Text(stringResource(Res.string.ingredients_mode_free), maxLines = 1) }
+        }
         Text(
-            stringResource(Res.string.ingredients_hint),
+            stringResource(if (free) Res.string.ingredients_free_hint else Res.string.ingredients_hint),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         viewModel.ingredients.forEachIndexed { index, row ->
-            val requester = remember(row.key) { FocusRequester() }
-            FocusWhenRequested(viewModel, row.key, requester)
-            val isLast = index == viewModel.ingredients.lastIndex
+            val firstField = remember(row.key) { FocusRequester() }
+            val nameField = remember(row.key) { FocusRequester() }
+            FocusWhenRequested(viewModel, row.key, firstField)
+            val nextRow = viewModel.ingredients.getOrNull(index + 1)
+            val onNameNext = {
+                if (nextRow == null) viewModel.addIngredient() else viewModel.requestFocus(nextRow.key)
+            }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                OutlinedTextField(
-                    value = row.quantity,
-                    onValueChange = { viewModel.updateIngredient(row.copy(quantity = it)) },
-                    placeholder = { Text(stringResource(Res.string.ingredient_quantity), maxLines = 1) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                    colors = fieldColors(),
-                    modifier = Modifier.width(72.dp).focusRequester(requester),
-                )
-                OutlinedTextField(
-                    value = row.unit,
-                    onValueChange = { viewModel.updateIngredient(row.copy(unit = it)) },
-                    placeholder = { Text(stringResource(Res.string.ingredient_unit), maxLines = 1) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                    colors = fieldColors(),
-                    modifier = Modifier.width(80.dp),
-                )
-                OutlinedTextField(
-                    value = row.name,
-                    onValueChange = { viewModel.updateIngredient(row.copy(name = it)) },
-                    placeholder = { Text(stringResource(Res.string.ingredient_name), maxLines = 1) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(
-                        capitalization = KeyboardCapitalization.Sentences,
-                        imeAction = ImeAction.Next,
-                    ),
-                    keyboardActions = KeyboardActions(onNext = {
-                        if (isLast) viewModel.addIngredient() else focusManager.moveFocus(FocusDirection.Next)
-                    }),
-                    colors = fieldColors(),
-                    modifier = Modifier.weight(1f),
-                )
+                if (free) {
+                    OutlinedTextField(
+                        value = row.name,
+                        onValueChange = { viewModel.updateIngredient(row.copy(name = it)) },
+                        placeholder = { Text(stringResource(Res.string.ingredient_free_placeholder), maxLines = 1) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            capitalization = KeyboardCapitalization.Sentences,
+                            imeAction = ImeAction.Next,
+                        ),
+                        keyboardActions = KeyboardActions(onNext = { onNameNext() }),
+                        colors = fieldColors(),
+                        modifier = Modifier.weight(1f).focusRequester(firstField),
+                    )
+                } else {
+                    OutlinedTextField(
+                        value = row.quantity,
+                        onValueChange = { viewModel.updateIngredient(row.copy(quantity = it)) },
+                        placeholder = { Text(stringResource(Res.string.ingredient_quantity), maxLines = 1) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                        keyboardActions = KeyboardActions(onNext = { runCatching { nameField.requestFocus() } }),
+                        colors = fieldColors(),
+                        modifier = Modifier.width(72.dp).focusRequester(firstField),
+                    )
+                    UnitPicker(
+                        unit = row.unit,
+                        onUnit = { viewModel.updateIngredient(row.copy(unit = it)) },
+                        modifier = Modifier.width(84.dp),
+                    )
+                    OutlinedTextField(
+                        value = row.name,
+                        onValueChange = { viewModel.updateIngredient(row.copy(name = it)) },
+                        placeholder = { Text(stringResource(Res.string.ingredient_name), maxLines = 1) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            capitalization = KeyboardCapitalization.Sentences,
+                            imeAction = ImeAction.Next,
+                        ),
+                        keyboardActions = KeyboardActions(onNext = { onNameNext() }),
+                        colors = fieldColors(),
+                        modifier = Modifier.weight(1f).focusRequester(nameField),
+                    )
+                }
                 IconButton(onClick = { viewModel.removeIngredient(row.key) }, modifier = Modifier.size(40.dp)) {
                     Icon(Icons.Filled.Close, contentDescription = stringResource(Res.string.remove))
                 }
@@ -434,6 +494,78 @@ private fun IngredientsStep(viewModel: EditViewModel) {
             Spacer(Modifier.width(8.dp))
             Text(stringResource(Res.string.add_ingredient))
         }
+        Spacer(Modifier.height(24.dp))
+    }
+}
+
+/** Dropdown with the common units. Units saved earlier as free text still show. */
+@Composable
+private fun UnitPicker(unit: String, onUnit: (String) -> Unit, modifier: Modifier = Modifier) {
+    var open by remember { mutableStateOf(false) }
+    Box(modifier) {
+        OutlinedButton(
+            onClick = { open = true },
+            shape = OutlinedTextFieldDefaults.shape,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+            colors = ButtonDefaults.outlinedButtonColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+            ),
+            contentPadding = PaddingValues(start = 12.dp, end = 4.dp),
+            modifier = Modifier.fillMaxWidth().height(56.dp),
+        ) {
+            Text(
+                unit.ifBlank { stringResource(Res.string.ingredient_unit) },
+                style = MaterialTheme.typography.bodyLarge,
+                color = if (unit.isBlank()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(Res.string.unit_none)) },
+                onClick = {
+                    onUnit("")
+                    open = false
+                },
+            )
+            EditViewModel.UNITS.forEach { option ->
+                DropdownMenuItem(
+                    text = { Text(option) },
+                    onClick = {
+                        onUnit(option)
+                        open = false
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ExtraInfoStep(viewModel: EditViewModel) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+    ) {
+        Text(
+            stringResource(Res.string.extra_info_hint),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        OutlinedTextField(
+            value = viewModel.notes,
+            onValueChange = viewModel::updateNotes,
+            placeholder = { Text(stringResource(Res.string.extra_info_placeholder)) },
+            minLines = 6,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+            colors = fieldColors(),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(Modifier.height(24.dp))
     }
 }
 
@@ -483,6 +615,7 @@ private fun StepsStep(viewModel: EditViewModel) {
             Spacer(Modifier.width(8.dp))
             Text(stringResource(Res.string.add_step))
         }
+        Spacer(Modifier.height(24.dp))
     }
 }
 

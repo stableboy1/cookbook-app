@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
-# Installs the APK on a running emulator and walks through milestone 1's "done" check:
-# add a recipe, force-stop the app, reopen it, and find the recipe again.
+# Installs the APK on a running emulator and walks through the main flows:
+# update over the previous build (data kept), add a recipe, force-stop and reopen,
+# search, and import/export (best effort, the system file picker varies).
 # Saves screenshots along the way. Exits non-zero on any failure.
 set -euo pipefail
 
 APK="$1"
 SHOTS="$2"
+PREVIOUS_APK="${3:-}"   # optional: last published build, to test updating over it
 PKG="io.github.stableboy1.cookbook"
 mkdir -p "$SHOTS"
 STEP=0
@@ -117,13 +119,45 @@ adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:
 adb shell content call --uri content://media/external/file --method scan_volume --arg external_primary >/dev/null 2>&1 || true
 sleep 3
 
-adb install -r "$APK"
+launch() {
+  adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null
+}
+
+open_menu_item() {
+  tap "Menu"
+  tap "$1"
+  sleep 3
+}
+
 adb logcat -c
-adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null
-wait_for "Cookbook"
+
+# 1. Update test: a recipe made in the previous build must survive installing this one.
+if [ -n "$PREVIOUS_APK" ] && [ -f "$PREVIOUS_APK" ]; then
+  adb install "$PREVIOUS_APK"
+  launch
+  tap "Add recipe"
+  tap "Title"
+  type_text "Old version recipe"
+  adb shell input keyevent 111
+  sleep 1
+  tap "Save"
+  sleep 2
+  adb shell am force-stop "$PKG"
+  adb install -r "$APK"
+  launch
+  wait_for "Old version recipe"
+  check_alive
+  shot updated-over-previous-build
+  echo "Update test passed: recipe from the previous build is still there."
+else
+  adb install -r "$APK"
+  launch
+fi
+
+wait_for "Seppe’s cookbook"
 sleep 2
 check_alive
-shot home-empty
+shot home
 
 tap "Add recipe"
 wait_for "New recipe"
@@ -133,7 +167,6 @@ shot add-step1
 tap "Gallery"
 sleep 3
 shot photo-picker
-dump > "$SHOTS/photo-picker-ui.xml" || true
 POS="$(find_prefix "Photo taken")"
 if [ -z "$POS" ]; then POS="$(find_prefix "Photo")"; fi
 if [ -n "$POS" ]; then
@@ -148,11 +181,10 @@ else
 fi
 wait_for "New recipe"
 check_alive
-shot add-step1-photo
 
 tap "Title"
 type_text "Test pancakes"
-adb shell input keyevent 111   # hide keyboard (Escape)
+adb shell input keyevent 111
 sleep 1
 shot add-step1-filled
 
@@ -160,20 +192,50 @@ tap "Next"
 wait_for "Add ingredient"
 tap "Qty"
 type_text "200"
+adb shell input keyevent 111
+sleep 1
 tap "Unit"
-type_text "g"
+shot unit-dropdown
+tap "gr"
 tap "Ingredient"
 type_text "flour"
 adb shell input keyevent 111
 sleep 1
 shot add-step2-ingredients
 
-tap "Next"
-tap "Describe this step"
-type_text "Mix and fry"
+# Free text mode: the row becomes "200 gr flour"; add one more line.
+tap "Free text"
+tap "Add ingredient"
+type_text "Salt to taste"
+sleep 1
+shot add-step2-free-text-keyboard
 adb shell input keyevent 111
 sleep 1
-shot add-step3-steps
+shot add-step2-free-text
+
+tap "Next"
+tap "Describe this step"
+type_text "Mix everything"
+for n in 2 3 4 5; do
+  adb shell input keyevent 111
+  sleep 1
+  adb shell input swipe 540 1700 540 700 300   # scroll down to the button
+  sleep 1
+  tap "Add step"
+  type_text "Step number $n"
+done
+sleep 1
+shot add-step3-many-steps-keyboard
+adb shell input keyevent 111
+sleep 1
+shot add-step3-many-steps
+
+tap "Next"
+tap "e.g. Make sure the chicken cooks for at least 15 minutes."
+type_text "Serve warm"
+adb shell input keyevent 111
+sleep 1
+shot add-step4-extra-info
 
 tap "Next"
 tap "Add a tag"
@@ -182,18 +244,15 @@ adb shell input keyevent 66    # Enter adds the tag
 sleep 1
 adb shell input keyevent 111
 sleep 1
-shot add-step4-tags
+shot add-step5-tags
 
-# Save from the bottom bar of the last step.
 tap "Save"
-wait_for "Ingredients"
+wait_for "Add to favorites"
 check_alive
 shot detail
 
 tap "Add to favorites"
 wait_for "Remove from favorites"
-shot detail-favorite
-
 tap "Back"
 wait_for "Test pancakes"
 shot home-grid
@@ -201,7 +260,7 @@ shot home-grid
 # Restart the app completely: the recipe must still be there.
 adb shell am force-stop "$PKG"
 sleep 1
-adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null
+launch
 wait_for "Test pancakes"
 check_alive
 shot home-after-restart
@@ -217,5 +276,50 @@ wait_for "Test pancakes"
 adb shell input keyevent 111
 sleep 1
 shot search-by-ingredient
+tap "Clear search"
+
+# Import the demo recipes (best effort: depends on the system file picker).
+adb push "$(dirname "$0")/../demo/demo-recipes.json" /sdcard/Download/demo-recipes.json >/dev/null || true
+open_menu_item "Import recipes"
+shot import-picker
+if [ -z "$(find_node "demo-recipes.json")" ]; then
+  [ -n "$(find_node "Show roots")" ] && adb shell input tap $(find_node "Show roots") && sleep 2
+  [ -n "$(find_node "Downloads")" ] && adb shell input tap $(find_node "Downloads") && sleep 3
+fi
+POS="$(find_node "demo-recipes.json")"
+if [ -n "$POS" ]; then
+  # shellcheck disable=SC2086
+  adb shell input tap $POS
+  sleep 4
+  shot import-result
+  if [ -n "$(find_node "Imported 10 recipes")" ] || [ -n "$(find_node "Chocolate mousse")" ]; then
+    echo "Import test passed."
+  else
+    echo "WARNING: import result not confirmed on screen."
+  fi
+  check_alive
+else
+  echo "WARNING: could not find the demo file in the system picker; skipped import test."
+  adb shell input keyevent 4
+  sleep 2
+fi
+shot home-after-import
+
+# Export (best effort).
+open_menu_item "Export recipes"
+shot export-picker
+POS="$(find_node "SAVE")"
+if [ -z "$POS" ]; then POS="$(find_node "Save")"; fi
+if [ -n "$POS" ]; then
+  # shellcheck disable=SC2086
+  adb shell input tap $POS
+  sleep 4
+  shot export-result
+  if [ -n "$(find_prefix "Exported")" ]; then echo "Export test passed."; else echo "WARNING: export result not confirmed."; fi
+  check_alive
+else
+  echo "WARNING: could not find the save button in the system picker; skipped export test."
+  adb shell input keyevent 4
+fi
 
 echo "Smoke test passed."
