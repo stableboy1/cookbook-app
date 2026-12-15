@@ -597,6 +597,8 @@ if hits:
 # shellcheck disable=SC2086
 [ -n "$POS" ] && adb shell input tap $POS
 SIGNED_IN=""
+sleep 3
+shot friends-sign-up-message   # catches an error message before it fades
 for _ in $(seq 1 25); do
   if [ -n "$(find_node "Your friends (0)")" ]; then SIGNED_IN=1; break; fi
   sleep 1
