@@ -34,6 +34,20 @@ for n in root.iter("node"):
 ' "$1"
 }
 
+# Like find_node, but matches the start of text or content-desc.
+find_prefix() {
+  dump | python3 -c '
+import sys, re, xml.etree.ElementTree as ET
+want = sys.argv[1]
+root = ET.fromstring(sys.stdin.read())
+for n in root.iter("node"):
+    if (n.get("text") or "").startswith(want) or (n.get("content-desc") or "").startswith(want):
+        x1, y1, x2, y2 = map(int, re.findall(r"\d+", n.get("bounds")))
+        print((x1 + x2) // 2, (y1 + y2) // 2)
+        break
+' "$1"
+}
+
 wait_for() {
   for _ in $(seq 1 30); do
     if [ -n "$(find_node "$1")" ]; then return 0; fi
@@ -66,6 +80,12 @@ check_alive() {
   fi
 }
 
+# A large test photo in the gallery (checks picking + downscaling).
+adb push "$(dirname "$0")/test-photo.jpg" /sdcard/Pictures/test-photo.jpg >/dev/null
+adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/test-photo.jpg >/dev/null || true
+adb shell content call --uri content://media/external/file --method scan_volume --arg external_primary >/dev/null 2>&1 || true
+sleep 3
+
 adb install -r "$APK"
 adb logcat -c
 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null
@@ -77,6 +97,28 @@ shot home-empty
 tap "Add recipe"
 wait_for "New recipe"
 shot add-step1
+
+# Photo from gallery. The system picker UI differs per version, so this part is best effort.
+tap "Gallery"
+sleep 3
+shot photo-picker
+dump > "$SHOTS/photo-picker-ui.xml" || true
+POS="$(find_prefix "Photo taken")"
+if [ -z "$POS" ]; then POS="$(find_prefix "Photo")"; fi
+if [ -n "$POS" ]; then
+  # shellcheck disable=SC2086
+  adb shell input tap $POS
+  sleep 4
+  echo "Picked a photo from the gallery."
+else
+  echo "WARNING: could not find a photo in the picker; continuing without photo."
+  adb shell input keyevent 4
+  sleep 2
+fi
+wait_for "New recipe"
+check_alive
+shot add-step1-photo
+
 tap "Title"
 type_text "Test pancakes"
 adb shell input keyevent 111   # hide keyboard (Escape)

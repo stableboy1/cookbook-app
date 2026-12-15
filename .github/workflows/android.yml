@@ -42,6 +42,11 @@ jobs:
           path: out/Cookbook.apk
           if-no-files-found: error
 
+      - uses: actions/upload-artifact@v4
+        with:
+          name: room-schemas
+          path: composeApp/schemas/
+
   smoke-test:
     needs: build
     runs-on: ubuntu-latest
@@ -71,11 +76,26 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: bash scripts/smoke-test.sh out/Cookbook.apk screenshots
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/download-artifact@v4
         if: always()
         with:
-          name: screenshots
-          path: screenshots/
+          name: room-schemas
+          path: screenshots/schemas
+
+      # Development aid: screenshots, logs and Room schemas as one zip on a separate prerelease.
+      - name: Publish CI screenshots
+        if: always() && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          zip -qr ci-screenshots.zip screenshots
+          gh release delete ci-screenshots --yes --cleanup-tag || true
+          gh release create ci-screenshots ci-screenshots.zip \
+            --target "$GITHUB_SHA" \
+            --prerelease \
+            --title "CI screenshots (development only, not an app build)" \
+            --notes "Emulator screenshots from build ${GITHUB_RUN_NUMBER}. Not something to install."
 
   publish:
     needs: smoke-test
