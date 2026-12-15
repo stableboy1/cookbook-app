@@ -15,7 +15,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -150,6 +154,19 @@ fun HomeScreen(
         }
     }
 
+    // A new sort order or filter starts at the top of the list (not wherever the old first item went).
+    val listState = rememberLazyListState()
+    val gridState = rememberLazyGridState()
+    var scrollToTop by remember { mutableStateOf(false) }
+    LaunchedEffect(sort, viewModel.selectedTags, viewModel.favoritesOnly) { scrollToTop = true }
+    LaunchedEffect(recipes) {
+        if (scrollToTop && recipes != null) {
+            listState.scrollToItem(0)
+            gridState.scrollToItem(0)
+            scrollToTop = false
+        }
+    }
+
     // Selected tags that no longer exist (last recipe removed, or deleted in Manage tags) are dropped.
     LaunchedEffect(tags) { viewModel.dropMissingTags(tags) }
 
@@ -230,8 +247,8 @@ fun HomeScreen(
                     viewModel.onQueryChange("")
                     viewModel.clearChips()
                 })
-                viewMode == ViewMode.GRID -> RecipeGrid(list, onOpenRecipe)
-                else -> RecipeList(list, onOpenRecipe)
+                viewMode == ViewMode.GRID -> RecipeGrid(list, gridState, onOpenRecipe)
+                else -> RecipeList(list, listState, onOpenRecipe)
             }
         }
     }
@@ -402,8 +419,9 @@ private fun chipColors() = FilterChipDefaults.filterChipColors(
 )
 
 @Composable
-private fun RecipeGrid(recipes: List<RecipeSummary>, onOpen: (Long) -> Unit) {
+private fun RecipeGrid(recipes: List<RecipeSummary>, state: LazyGridState, onOpen: (Long) -> Unit) {
     LazyVerticalGrid(
+        state = state,
         columns = GridCells.Adaptive(minSize = 156.dp),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -449,8 +467,9 @@ private fun RecipeGrid(recipes: List<RecipeSummary>, onOpen: (Long) -> Unit) {
 }
 
 @Composable
-private fun RecipeList(recipes: List<RecipeSummary>, onOpen: (Long) -> Unit) {
+private fun RecipeList(recipes: List<RecipeSummary>, state: LazyListState, onOpen: (Long) -> Unit) {
     LazyColumn(
+        state = state,
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
         modifier = Modifier.fillMaxSize(),
