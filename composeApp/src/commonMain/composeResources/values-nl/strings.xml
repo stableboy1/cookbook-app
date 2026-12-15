@@ -122,6 +122,9 @@
     <string name="photo_from_gallery">Galerij</string>
     <string name="photo_remove">Foto verwijderen</string>
     <string name="photo_error">Die foto kon niet geladen worden. Probeer het opnieuw.</string>
+    <string name="photo_adjust_title">Foto aanpassen</string>
+    <string name="photo_adjust_hint">Knijp om te zoomen, sleep om te verschuiven. Het kader toont wat je op de receptpagina ziet.</string>
+    <string name="photo_use">Foto gebruiken</string>
     <string name="title">Titel</string>
     <string name="title_required">Geef een titel om het recept te bewaren</string>
     <string name="ingredients_hint">Hoeveelheid en eenheid zijn optioneel, bv. “1/2” of “een snuifje”.</string>

@@ -66,3 +66,6 @@ actual fun rememberRecipeSharer(backup: BackupService): RecipeSharer = remember 
         override fun share(request: ShareRequest, onFailed: () -> Unit) = onFailed()
     }
 }
+
+// TODO(milestone 4): crop with UIKit / Core Graphics.
+actual suspend fun cropPhoto(path: String, crop: CropRect): String? = null

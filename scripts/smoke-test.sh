@@ -224,6 +224,13 @@ if [ -n "$POS" ]; then
   adb shell input tap $POS
   sleep 4
   echo "Picked a photo from the gallery."
+  # A new photo opens the pan-and-zoom frame.
+  wait_for "Use photo"
+  adb shell input swipe 540 1100 300 1100 400
+  sleep 1
+  shot photo-adjust
+  tap "Use photo"
+  sleep 2
 else
   echo "WARNING: could not find a photo in the picker; continuing without photo."
   adb shell input keyevent 4

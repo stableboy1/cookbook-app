@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Crop
 import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.PhotoLibrary
@@ -123,6 +124,7 @@ import io.github.stableboy1.cookbook.resources.new_recipe
 import io.github.stableboy1.cookbook.resources.next
 import io.github.stableboy1.cookbook.resources.photo_error
 import io.github.stableboy1.cookbook.resources.photo_from_gallery
+import io.github.stableboy1.cookbook.resources.photo_adjust_title
 import io.github.stableboy1.cookbook.resources.photo_remove
 import io.github.stableboy1.cookbook.resources.photo_take
 import io.github.stableboy1.cookbook.resources.remove
@@ -188,6 +190,14 @@ fun EditScreen(
         onPhoto = viewModel::onPhotoPicked,
         onError = { scope.launch { snackbar.showSnackbar(getString(Res.string.photo_error)) } },
     )
+
+    viewModel.adjustingPhoto?.let { path ->
+        PhotoCropDialog(
+            path = path,
+            onDone = { viewModel.onPhotoAdjusted(it) },
+            onCancel = { viewModel.onPhotoAdjusted(null) },
+        )
+    }
 
     // While typing, the keyboard needs the room: hide Back/Next so they never cover the form.
     // Save stays available in the top bar.
@@ -392,13 +402,19 @@ private fun BasicsStep(viewModel: EditViewModel, onTakePicture: () -> Unit, onPi
         ) {
             RecipeImage(viewModel.photoPath, contentDescription = null, modifier = Modifier.fillMaxSize())
             if (viewModel.photoPath != null) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
                 ) {
-                    IconButton(onClick = viewModel::removePhoto) {
-                        Icon(Icons.Filled.Close, contentDescription = stringResource(Res.string.photo_remove))
+                    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerLowest) {
+                        IconButton(onClick = viewModel::adjustPhoto) {
+                            Icon(Icons.Filled.Crop, contentDescription = stringResource(Res.string.photo_adjust_title))
+                        }
+                    }
+                    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerLowest) {
+                        IconButton(onClick = viewModel::removePhoto) {
+                            Icon(Icons.Filled.Close, contentDescription = stringResource(Res.string.photo_remove))
+                        }
                     }
                 }
             }

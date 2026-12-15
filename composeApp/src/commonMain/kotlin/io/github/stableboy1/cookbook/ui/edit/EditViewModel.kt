@@ -117,7 +117,27 @@ class EditViewModel(
         changed()
     }
 
+    /** The photo being framed (pan and zoom), or null. */
+    var adjustingPhoto by mutableStateOf<String?>(null)
+        private set
+
+    /** A new photo: use it, and let the user frame it right away. */
     fun onPhotoPicked(path: String) {
+        setPhoto(path)
+        adjustingPhoto = path
+    }
+
+    fun adjustPhoto() {
+        adjustingPhoto = photoPath
+    }
+
+    /** [croppedPath] is the framed copy, or null to keep the photo as it is. */
+    fun onPhotoAdjusted(croppedPath: String?) {
+        adjustingPhoto = null
+        if (croppedPath != null) setPhoto(croppedPath)
+    }
+
+    private fun setPhoto(path: String) {
         newPhotos.add(path)
         val previous = photoPath
         photoPath = path

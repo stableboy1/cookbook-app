@@ -123,6 +123,9 @@
     <string name="photo_from_gallery">Gallery</string>
     <string name="photo_remove">Remove photo</string>
     <string name="photo_error">Couldn’t get that photo. Please try again.</string>
+    <string name="photo_adjust_title">Adjust photo</string>
+    <string name="photo_adjust_hint">Pinch to zoom, drag to move. The frame shows what the recipe page will show.</string>
+    <string name="photo_use">Use photo</string>
     <string name="title">Title</string>
     <string name="title_required">Add a title to save the recipe</string>
     <string name="ingredients_hint">Amount and unit are optional, e.g. “1/2” or “a pinch”.</string>
