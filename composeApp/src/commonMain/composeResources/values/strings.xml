@@ -11,7 +11,6 @@
     <string name="edit">Edit</string>
     <string name="delete">Delete</string>
     <string name="remove">Remove</string>
-    <string name="menu">Menu</string>
 
     <!-- Home -->
     <string name="add_recipe">Add recipe</string>
@@ -33,7 +32,71 @@
     <string name="import_done">Imported %1$d recipes</string>
     <string name="import_done_skipped">Imported %1$d recipes, skipped %2$d already in your cookbook</string>
     <string name="import_failed">Couldn’t import that file. Choose a cookbook .zip or .json file.</string>
-    <string name="coming_soon">Coming soon</string>
+    <string name="clear_tags">Clear tags</string>
+    <string name="menu_sort">Sort recipes</string>
+    <string name="sort_favorites_first">Favorites first</string>
+    <string name="sort_newest_first">Newest first</string>
+    <string name="sort_a_to_z">A to Z</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_appearance_hint">How the app looks.</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_system">Like my phone</string>
+    <string name="settings_cooking">While cooking</string>
+    <string name="keep_screen_on">Keep screen on</string>
+    <string name="keep_screen_on_hint">Only while a recipe page is open</string>
+    <string name="settings_language">Language</string>
+    <!-- Each language in its own words: not translated. -->
+    <string name="language_english">English</string>
+    <string name="language_dutch">Nederlands</string>
+    <string name="settings_recipes">Recipes &amp; tags</string>
+    <string name="manage_tags_hint">Rename, merge or delete</string>
+    <string name="export_hint">Save a backup file with photos</string>
+    <string name="share_backup">Share backup</string>
+    <string name="share_backup_hint">Send a backup by mail or to Drive</string>
+    <string name="import_hint">From a backup or the demo file</string>
+    <string name="backup_share_subject">Backup of Seppe’s cookbook</string>
+    <string name="backup_share_body">A backup of %1$d recipes, with photos. To restore it: open the app, Settings, Import recipes, and choose this file.</string>
+    <string name="share_chooser_backup">Send backup via</string>
+    <string name="app_version">Seppe’s cookbook · version %1$s</string>
+
+    <!-- Share a recipe -->
+    <string name="share">Share</string>
+    <string name="share_title">Share “%1$s”</string>
+    <string name="share_hint">Sent as text anyone can read, without the app.</string>
+    <string name="share_include_photo">Include photo</string>
+    <string name="share_include_photo_hint">Sent as a picture</string>
+    <string name="share_include_extra">Include extra info</string>
+    <string name="share_button">Share…</string>
+    <string name="share_chooser">Share recipe via</string>
+    <string name="share_footer">— from Seppe’s cookbook</string>
+    <string name="share_failed">Couldn’t share. Please try again.</string>
+    <string name="share_include_file">Add recipe file</string>
+    <string name="share_include_file_hint">People who have Seppe’s cookbook add it with one tap</string>
+    <string name="share_text_copied_hint">Some apps send only the photo or file. The text is copied too, so you can paste it in the chat.</string>
+    <string name="incoming_title">Add to your cookbook?</string>
+    <string name="incoming_body">This file has recipes from Seppe’s cookbook. Recipes you already have are skipped.</string>
+    <string name="incoming_add">Add</string>
+    <string name="shared_recipe_added">The recipe is in your cookbook now.</string>
+    <string name="shared_recipe_already_there">You already have this recipe.</string>
+
+    <!-- Manage tags -->
+    <string name="tags_title">Manage tags</string>
+    <string name="tags_manage_hint">Tap a tag to rename it. Renaming it to an existing tag merges the two.</string>
+    <string name="tags_empty">No tags yet. Add them in the last step when you add a recipe.</string>
+    <string name="tag_recipe_count">%1$d recipes</string>
+    <string name="tag_recipe_count_one">1 recipe</string>
+    <string name="tag_rename_title">Rename tag</string>
+    <string name="tag_name">Tag name</string>
+    <string name="rename">Rename</string>
+    <string name="tag_delete_everywhere">Delete tag everywhere</string>
+    <string name="tag_delete_title">Delete “%1$s”?</string>
+    <string name="tag_delete_body">This removes the tag from all %1$d recipes that have it. The recipes themselves stay.</string>
+    <string name="tag_delete_body_one">This removes the tag from the 1 recipe that has it. The recipe itself stays.</string>
+    <string name="tag_delete_body_none">No recipes use this tag. It will be removed from the suggestions.</string>
 
     <!-- Detail -->
     <string name="section_ingredients">Ingredients</string>
@@ -42,6 +105,10 @@
     <string name="favorite_add">Add to favorites</string>
     <string name="favorite_remove">Remove from favorites</string>
     <string name="delete_confirm_title">Delete recipe?</string>
+    <string name="tag_remove_here">Remove from this recipe</string>
+    <string name="tag_removed">Removed “%1$s” from this recipe</string>
+    <string name="undo">Undo</string>
+    <string name="tag_options">Options for tag %1$s</string>
     <string name="delete_confirm_body">“%1$s” and its photo will be deleted. This can’t be undone.</string>
 
     <!-- Add / edit -->
@@ -63,9 +130,19 @@
     <string name="ingredient_unit">Unit</string>
     <string name="ingredient_name">Ingredient</string>
     <string name="unit_none">No unit</string>
+    <!-- Units are saved as tbsp/tsp; these are how they are shown. -->
+    <string name="unit_tbsp">tbsp</string>
+    <string name="unit_tsp">tsp</string>
     <string name="ingredients_mode_structured">Amount + unit</string>
     <string name="ingredients_mode_free">Free text</string>
     <string name="ingredients_free_hint">One ingredient per line, written any way you like.</string>
+    <string name="paste_list">Paste a list</string>
+    <string name="paste_title">Paste ingredients</string>
+    <string name="paste_hint">One ingredient per line. Amounts like “200 gr” are recognised.</string>
+    <string name="paste_field">Ingredients, one per line</string>
+    <string name="paste_add">Add</string>
+    <string name="steps_hint">One step at a time. The keyboard’s Next key starts the next step.</string>
+    <string name="basics_hint">Only the title is needed. You can save at any step.</string>
     <string name="ingredient_free_placeholder">e.g. 2 cloves of garlic, crushed</string>
     <string name="extra_info_hint">Tips, warnings or serving ideas. Shown below the steps.</string>
     <string name="extra_info_placeholder">e.g. Make sure the chicken cooks for at least 15 minutes.</string>

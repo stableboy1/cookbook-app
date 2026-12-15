@@ -13,7 +13,8 @@ abstract class RecipeDao {
 
     /**
      * [pattern] is a ready-made LIKE pattern ("%soup%") or empty for no text filter.
-     * [tagId] 0 means no tag filter.
+     * A recipe must have every tag in [tagIds] ([tagCount] = its size; 0 means no tag filter).
+     * [sort]: 0 = favorites first, 1 = newest first, 2 = A to Z (see [RecipeSort]).
      */
     @Transaction
     @Query(
@@ -23,11 +24,22 @@ abstract class RecipeDao {
                OR title LIKE :pattern ESCAPE '\'
                OR id IN (SELECT recipeId FROM ingredients WHERE name LIKE :pattern ESCAPE '\'))
           AND (:favoritesOnly = 0 OR isFavorite = 1)
-          AND (:tagId = 0 OR id IN (SELECT recipeId FROM recipe_tags WHERE tagId = :tagId))
-        ORDER BY title COLLATE NOCASE
+          AND (:tagCount = 0 OR id IN (
+                SELECT recipeId FROM recipe_tags WHERE tagId IN (:tagIds)
+                GROUP BY recipeId HAVING COUNT(DISTINCT tagId) = :tagCount))
+        ORDER BY
+          CASE WHEN :sort = 0 THEN isFavorite ELSE 0 END DESC,
+          CASE WHEN :sort = 1 THEN createdAt ELSE 0 END DESC,
+          title COLLATE NOCASE
         """,
     )
-    abstract fun observeRecipes(pattern: String, favoritesOnly: Boolean, tagId: Long): Flow<List<RecipeWithTags>>
+    abstract fun observeRecipes(
+        pattern: String,
+        favoritesOnly: Boolean,
+        tagIds: List<Long>,
+        tagCount: Int,
+        sort: Int,
+    ): Flow<List<RecipeWithTags>>
 
     @Transaction
     @Query("SELECT * FROM recipes WHERE id = :id")
@@ -52,6 +64,16 @@ abstract class RecipeDao {
 
     @Query("SELECT * FROM tags ORDER BY name COLLATE NOCASE")
     abstract fun observeAllTags(): Flow<List<TagEntity>>
+
+    /** All tags with how many recipes use each one (for Manage tags). */
+    @Query(
+        """
+        SELECT tags.id AS id, tags.name AS name, COUNT(recipe_tags.recipeId) AS recipeCount
+        FROM tags LEFT JOIN recipe_tags ON recipe_tags.tagId = tags.id
+        GROUP BY tags.id ORDER BY tags.name COLLATE NOCASE
+        """,
+    )
+    abstract fun observeTagUsage(): Flow<List<TagUsage>>
 
     @Query("SELECT * FROM tags WHERE name = :name COLLATE NOCASE LIMIT 1")
     abstract suspend fun findTag(name: String): TagEntity?
@@ -85,6 +107,21 @@ abstract class RecipeDao {
 
     @Query("DELETE FROM recipe_tags WHERE recipeId = :recipeId")
     abstract suspend fun deleteTagRefs(recipeId: Long)
+
+    @Query("DELETE FROM recipe_tags WHERE recipeId = :recipeId AND tagId = :tagId")
+    abstract suspend fun deleteTagRef(recipeId: Long, tagId: Long)
+
+    @Query("DELETE FROM recipe_tags WHERE tagId = :tagId")
+    abstract suspend fun deleteRefsOfTag(tagId: Long)
+
+    @Query("DELETE FROM tags WHERE id = :tagId")
+    abstract suspend fun deleteTagRow(tagId: Long)
+
+    @Query("UPDATE tags SET name = :name WHERE id = :tagId")
+    abstract suspend fun renameTagRow(tagId: Long, name: String)
+
+    @Query("UPDATE OR IGNORE recipe_tags SET tagId = :toTagId WHERE tagId = :fromTagId")
+    abstract suspend fun moveTagRefs(fromTagId: Long, toTagId: Long)
 
     @Query("DELETE FROM recipes WHERE id = :id")
     abstract suspend fun deleteRecipeRow(id: Long)
@@ -124,6 +161,34 @@ abstract class RecipeDao {
         deleteSteps(id)
         deleteTagRefs(id)
         deleteRecipeRow(id)
+    }
+
+    /** Removes a tag from every recipe and forgets it. */
+    @Transaction
+    open suspend fun deleteTag(tagId: Long) {
+        deleteRefsOfTag(tagId)
+        deleteTagRow(tagId)
+    }
+
+    /**
+     * Renames a tag. If another tag already has that name (ignoring case), the two are merged:
+     * recipes with this tag get the other one instead.
+     */
+    @Transaction
+    open suspend fun renameTag(tagId: Long, newName: String) {
+        val other = findTag(newName)
+        if (other == null || other.id == tagId) {
+            renameTagRow(tagId, newName)
+        } else {
+            moveTagRefs(tagId, other.id)
+            deleteTag(tagId) // refs left here were duplicates (recipe already had the other tag)
+        }
+    }
+
+    @Transaction
+    open suspend fun addTagToRecipe(recipeId: Long, name: String) {
+        val tagId = findTag(name)?.id ?: insertTag(TagEntity(name = name))
+        insertTagRefs(listOf(RecipeTagCrossRef(recipeId, tagId)))
     }
 
     @Query("SELECT settingValue FROM settings WHERE settingKey = :key")

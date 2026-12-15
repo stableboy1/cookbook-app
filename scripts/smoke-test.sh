@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Installs the APK on a running emulator and walks through the main flows:
 # update over the previous build (data kept), add a recipe, force-stop and reopen,
-# search, and import/export (best effort, the system file picker varies).
+# search, import/export (best effort, the system file picker varies), settings,
+# sharing and the Dutch translation.
 # Saves screenshots along the way. Exits non-zero on any failure.
 set -euo pipefail
 
@@ -85,11 +86,40 @@ wait_for() {
   exit 1
 }
 
+# Like wait_for, but matches the start of a text (slow emulator typing can cut text short).
+wait_for_prefix() {
+  for _ in $(seq 1 30); do
+    if [ -n "$(find_prefix "$1")" ]; then return 0; fi
+    dismiss_anr
+    sleep 1
+  done
+  echo "FAILED: nothing starting with '$1' found on screen"
+  shot "missing-prefix"
+  adb logcat -d -t 400 > "$SHOTS/logcat.txt" || true
+  exit 1
+}
+
 tap() {
   wait_for "$1"
   # shellcheck disable=SC2046
   adb shell input tap $(find_node "$1")
   sleep 1
+}
+
+keyboard_shown() {
+  adb shell dumpsys input_method 2>/dev/null | grep -q "mInputShown=true"
+}
+
+# Escape usually closes the keyboard; slow emulators sometimes ignore it, so check and retry.
+hide_keyboard() {
+  adb shell input keyevent 111
+  sleep 1
+  for _ in 1 2 3; do
+    keyboard_shown || return 0
+    adb shell input keyevent 111
+    sleep 1
+  done
+  if keyboard_shown; then adb shell input keyevent 4; sleep 1; fi
 }
 
 type_text() {
@@ -123,10 +153,31 @@ launch() {
   adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null
 }
 
-open_menu_item() {
-  tap "Menu"
+# Settings is taller than the screen: scroll down if the item isn't visible yet.
+tap_in_settings() {
+  sleep 1
+  if [ -z "$(find_node "$1")" ]; then
+    adb shell input swipe 540 1800 540 700 300   # scroll down
+    sleep 1
+  fi
+  if [ -z "$(find_node "$1")" ]; then
+    adb shell input swipe 540 700 540 1800 300   # scroll up
+    adb shell input swipe 540 700 540 1800 300
+    sleep 1
+  fi
   tap "$1"
+}
+
+open_settings_item() {
+  tap "Settings"
+  tap_in_settings "$1"
   sleep 3
+}
+
+sort_by() {
+  tap "Sort recipes"
+  tap "$1"
+  sleep 2
 }
 
 adb logcat -c
@@ -138,14 +189,13 @@ if [ -n "$PREVIOUS_APK" ] && [ -f "$PREVIOUS_APK" ]; then
   tap "Add recipe"
   tap "Title"
   type_text "Old version recipe"
-  adb shell input keyevent 111
-  sleep 1
-  tap "Save"
+  hide_keyboard
+    tap "Save"
   sleep 2
   adb shell am force-stop "$PKG"
   adb install -r "$APK"
   launch
-  wait_for "Old version recipe"
+  wait_for_prefix "Old version"
   check_alive
   shot updated-over-previous-build
   echo "Update test passed: recipe from the previous build is still there."
@@ -184,23 +234,20 @@ check_alive
 
 tap "Title"
 type_text "Test pancakes"
-adb shell input keyevent 111
-sleep 1
+hide_keyboard
 shot add-step1-filled
 
 tap "Next"
 wait_for "Add ingredient"
 tap "Qty"
 type_text "200"
-adb shell input keyevent 111
-sleep 1
+hide_keyboard
 tap "Unit"
 shot unit-dropdown
 tap "gr"
 tap "Ingredient"
 type_text "flour"
-adb shell input keyevent 111
-sleep 1
+hide_keyboard
 shot add-step2-ingredients
 
 # Free text mode: the row becomes "200 gr flour"; add one more line.
@@ -209,9 +256,21 @@ tap "Add ingredient"
 type_text "Salt to taste"
 sleep 1
 shot add-step2-free-text-keyboard
-adb shell input keyevent 111
-sleep 1
+hide_keyboard
 shot add-step2-free-text
+
+# Paste a list: each line becomes its own ingredient.
+tap "Paste a list"
+tap "Ingredients, one per line"
+type_text "2 eggs"
+adb shell input keyevent 66
+type_text "300 ml milk"
+hide_keyboard
+shot paste-dialog
+tap "Add"
+wait_for "2 eggs"
+wait_for "300 ml milk"
+shot add-step2-pasted
 
 tap "Next"
 tap "Describe this step"
@@ -225,15 +284,13 @@ done
 sleep 1
 wait_for "Step number 5"   # exact match: each step is its own field, not a new line
 shot add-step3-many-steps-keyboard
-adb shell input keyevent 111
-sleep 1
+hide_keyboard
 shot add-step3-many-steps
 
 tap "Next"
 tap "e.g. Make sure the chicken cooks for at least 15 minutes."
 type_text "Serve warm"
-adb shell input keyevent 111
-sleep 1
+hide_keyboard
 shot add-step4-extra-info
 
 tap "Next"
@@ -241,14 +298,67 @@ tap "Add a tag"
 type_text "Breakfast"
 adb shell input keyevent 66    # Enter adds the tag
 sleep 1
-adb shell input keyevent 111
-sleep 1
+hide_keyboard
 shot add-step5-tags
 
 tap "Save"
 wait_for "Add to favorites"
 check_alive
 shot detail
+
+# Keep screen on while a recipe is open (best effort check).
+if adb shell dumpsys window windows 2>/dev/null | grep -q "KEEP_SCREEN_ON"; then
+  echo "Keep-screen-on is active on the recipe page."
+else
+  echo "WARNING: could not confirm keep-screen-on from dumpsys."
+fi
+
+# Share: options sheet, then Android's share sheet (best effort: its look varies).
+tap "Share"
+wait_for "Share…"
+shot share-options
+tap "Share…"
+sleep 3
+shot share-chooser
+if [ -n "$(find_node "Share recipe via")" ]; then echo "Share sheet opened."; else echo "WARNING: share sheet not confirmed."; fi
+adb shell input keyevent 4
+sleep 2
+wait_for "Add to favorites"
+check_alive
+
+# Share again with the recipe file, then open that file as if it was tapped in WhatsApp:
+# the app offers to add it, and says it's already there.
+tap "Share"
+tap "Add recipe file"
+shot share-options-with-file
+tap "Share…"
+sleep 3
+shot share-chooser-with-file
+adb shell input keyevent 4
+sleep 2
+check_alive
+adb shell am start -n "$PKG/.MainActivity" -a android.intent.action.VIEW -t application/zip \
+  -d "content://$PKG.fileprovider/share/recipe/Test%20pancakes%20-%20cookbook.zip" >/dev/null
+wait_for "Add to your cookbook?"
+shot incoming-recipe-file
+tap "Add"
+wait_for "You already have this recipe."
+shot incoming-recipe-result
+tap "Close"
+check_alive
+# The file opened a second app window on top; go back to the recipe page.
+if [ -z "$(find_node "Add to favorites")" ]; then adb shell input keyevent 4; sleep 2; fi
+wait_for "Add to favorites"
+
+# Remove a tag from this recipe, then undo.
+tap "Options for tag Breakfast"
+shot tag-menu
+tap "Remove from this recipe"
+wait_for "Undo"
+shot tag-removed
+tap "Undo"
+sleep 2
+wait_for "Options for tag Breakfast"
 
 tap "Add to favorites"
 wait_for "Remove from favorites"
@@ -272,14 +382,13 @@ tap "Search recipes or ingredients"
 type_text "flour"
 sleep 1
 wait_for "Test pancakes"
-adb shell input keyevent 111
-sleep 1
+hide_keyboard
 shot search-by-ingredient
 tap "Clear search"
 
 # Import the demo recipes (best effort: depends on the system file picker).
 adb push "$(dirname "$0")/../demo/demo-recipes.json" /sdcard/Download/demo-recipes.json >/dev/null || true
-open_menu_item "Import recipes"
+open_settings_item "Import recipes"
 shot import-picker
 if [ -z "$(find_node "demo-recipes.json")" ]; then
   [ -n "$(find_node "Show roots")" ] && adb shell input tap $(find_node "Show roots") && sleep 2
@@ -302,10 +411,11 @@ else
   adb shell input keyevent 4
   sleep 2
 fi
-shot home-after-import
+shot settings-after-import
 
 # Export (best effort).
-open_menu_item "Export recipes"
+tap_in_settings "Export recipes"
+sleep 3
 shot export-picker
 POS="$(find_node "SAVE")"
 if [ -z "$POS" ]; then POS="$(find_node "Save")"; fi
@@ -320,5 +430,93 @@ else
   echo "WARNING: could not find the save button in the system picker; skipped export test."
   adb shell input keyevent 4
 fi
+
+# Share backup (best effort): the share sheet should open with the zip.
+tap_in_settings "Share backup"
+sleep 4
+shot share-backup-chooser
+if [ -n "$(find_node "Send backup via")" ]; then echo "Backup share sheet opened."; else echo "WARNING: backup share sheet not confirmed."; fi
+adb shell input keyevent 4
+sleep 2
+check_alive
+
+# Milestone 2: combined tag filters, sorting, manage tags, dark mode.
+tap "Back"
+launch
+wait_for "Seppe’s cookbook"
+tap "Breakfast"
+wait_for "Clear tags"
+shot filter-one-tag
+POS="$(find_node "Vegetarian")"
+if [ -n "$POS" ]; then
+  # shellcheck disable=SC2086
+  adb shell input tap $POS
+  sleep 1
+  shot filter-two-tags
+fi
+tap "Clear tags"
+sleep 1
+shot filters-cleared
+
+sort_by "Newest first"
+shot sort-newest-first
+sort_by "Favorites first"
+
+open_settings_item "Manage tags"
+wait_for "Breakfast"
+check_alive
+shot manage-tags
+tap "Back"
+wait_for "Settings"
+shot settings
+
+# Theme: dark, then back to following the phone (the default).
+tap_in_settings "Dark"
+sleep 2
+check_alive
+shot settings-dark
+tap "Back"
+wait_for "Seppe’s cookbook"
+shot home-dark
+tap "Test pancakes"
+wait_for "Edit"
+shot detail-dark
+tap "Back"
+open_settings_item "Like my phone"
+check_alive
+
+# Keep screen on can be switched off.
+tap_in_settings "Keep screen on"
+sleep 1
+shot keep-screen-off
+tap "Back"
+tap "Test pancakes"
+wait_for "Edit"
+if adb shell dumpsys window windows 2>/dev/null | grep -q "KEEP_SCREEN_ON"; then
+  echo "WARNING: screen still kept on after switching it off."
+else
+  echo "Keep-screen-on switched off."
+fi
+tap "Back"
+open_settings_item "Keep screen on"   # back on for the next run
+
+# Dutch: the whole app switches, then back to English.
+tap_in_settings "Nederlands"
+wait_for "Instellingen"
+check_alive
+shot settings-dutch
+tap "Terug"
+wait_for "Recept toevoegen"
+shot home-dutch
+tap "Test pancakes"
+wait_for "Bewerken"
+shot detail-dutch
+tap "Terug"
+tap "Instellingen"
+tap_in_settings "English"
+wait_for "Settings"
+tap "Back"
+wait_for "Add recipe"
+check_alive
 
 echo "Smoke test passed."

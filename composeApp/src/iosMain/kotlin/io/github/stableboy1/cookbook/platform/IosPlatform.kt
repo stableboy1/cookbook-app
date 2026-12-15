@@ -1,10 +1,13 @@
 package io.github.stableboy1.cookbook.platform
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import io.github.stableboy1.cookbook.data.BackupService
 import kotlinx.cinterop.ExperimentalForeignApi
+import platform.Foundation.NSBundle
 import platform.Foundation.NSFileManager
+import platform.UIKit.UIApplication
 
 class IosPhotoStorage : PhotoStorage {
     @OptIn(ExperimentalForeignApi::class)
@@ -32,6 +35,34 @@ actual fun PlatformBackHandler(enabled: Boolean, onBack: () -> Unit) {
 actual fun rememberBackupLauncher(service: BackupService, onResult: (BackupResult) -> Unit): BackupLauncher = remember {
     object : BackupLauncher {
         override fun exportRecipes() = onResult(BackupResult.ExportFailed)
+        override fun shareBackup(subject: String, body: suspend (recipeCount: Int) -> String, chooserTitle: String) =
+            onResult(BackupResult.ExportFailed)
         override fun importRecipes() = onResult(BackupResult.ImportFailed)
+        override fun importFrom(fileRef: String) = onResult(BackupResult.ImportFailed)
+    }
+}
+
+@Composable
+actual fun KeepScreenOn() {
+    DisposableEffect(Unit) {
+        UIApplication.sharedApplication.idleTimerDisabled = true
+        onDispose { UIApplication.sharedApplication.idleTimerDisabled = false }
+    }
+}
+
+// TODO(milestone 4): follow the chosen language on iOS too.
+@Composable
+actual fun ProvideAppLanguage(languageCode: String, content: @Composable () -> Unit) = content()
+
+@Composable
+actual fun rememberAppVersion(): String = remember {
+    NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String ?: ""
+}
+
+// TODO(milestone 4): UIActivityViewController.
+@Composable
+actual fun rememberRecipeSharer(backup: BackupService): RecipeSharer = remember {
+    object : RecipeSharer {
+        override fun share(request: ShareRequest, onFailed: () -> Unit) = onFailed()
     }
 }

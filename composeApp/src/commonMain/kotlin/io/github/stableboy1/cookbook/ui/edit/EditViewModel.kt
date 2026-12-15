@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.stableboy1.cookbook.data.Ingredient
+import io.github.stableboy1.cookbook.data.IngredientParser
 import io.github.stableboy1.cookbook.data.RecipeDraft
 import io.github.stableboy1.cookbook.data.RecipeRepository
 import kotlinx.coroutines.CancellationException
@@ -163,6 +164,38 @@ class EditViewModel(
         val row = IngredientRow(newKey())
         ingredients.add(row)
         focusRowKey = row.key
+    }
+
+    /** Adds a pasted list (one ingredient per line), replacing empty rows. */
+    fun pasteIngredients(text: String) {
+        val parsed = IngredientParser.parse(text, structured = !freeTextIngredients)
+        if (parsed.isEmpty()) return
+        ingredients.removeAll { it.quantity.isBlank() && it.unit.isBlank() && it.name.isBlank() }
+        ingredients.addAll(parsed.map { IngredientRow(newKey(), it.quantity, it.unit, it.name) })
+        changed()
+    }
+
+    /** Text with line breaks pasted into one row's field: split it into one row per line. */
+    fun pasteIntoRow(key: Long, text: String) {
+        val index = ingredients.indexOfFirst { it.key == key }
+        if (index < 0) return
+        val row = ingredients[index]
+        val parsed = if (freeTextIngredients) {
+            IngredientParser.parse(text, structured = false)
+        } else {
+            // The first line belongs to this row's own amount and unit.
+            IngredientParser.lines(text).mapIndexed { i, line ->
+                if (i == 0 && (row.quantity.isNotBlank() || row.unit.isNotBlank())) {
+                    Ingredient(row.quantity, row.unit, line)
+                } else {
+                    IngredientParser.parseLine(line)
+                }
+            }
+        }
+        ingredients.removeAt(index)
+        ingredients.addAll(index, parsed.map { IngredientRow(newKey(), it.quantity, it.unit, it.name) })
+        if (ingredients.isEmpty()) ingredients.add(IngredientRow(newKey()))
+        changed()
     }
 
     fun removeIngredient(key: Long) {

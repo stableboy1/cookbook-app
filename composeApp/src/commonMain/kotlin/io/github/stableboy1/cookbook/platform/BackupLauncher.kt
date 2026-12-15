@@ -14,6 +14,15 @@ interface BackupLauncher {
     /** Lets the user pick where to save a backup file. */
     fun exportRecipes()
 
+    /**
+     * Makes a backup file and opens the share sheet with it (mail, Drive, ...).
+     * Reports only failures: the share sheet itself is the success.
+     */
+    fun shareBackup(subject: String, body: suspend (recipeCount: Int) -> String, chooserTitle: String)
+
+    /** Imports a file opened from another app (e.g. a recipe file tapped in WhatsApp or mail). */
+    fun importFrom(fileRef: String)
+
     /** Lets the user pick a backup (.zip) or recipes (.json) file to import. */
     fun importRecipes()
 }

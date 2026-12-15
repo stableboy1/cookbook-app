@@ -2,6 +2,7 @@ package io.github.stableboy1.cookbook.data
 
 import io.github.stableboy1.cookbook.platform.PhotoStorage
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
@@ -46,12 +47,27 @@ data class RecipeDraft(
 
 enum class ViewMode { GRID, LIST }
 
+/** Light, dark, or follow the phone's setting (the default). */
+enum class ThemeMode { LIGHT, DARK, SYSTEM }
+
+/** App languages. English is the default. */
+enum class AppLanguage(val code: String) { ENGLISH("en"), DUTCH("nl") }
+
+/** Home screen order. Favorites first is the default. */
+enum class RecipeSort { FAVORITES_FIRST, NEWEST_FIRST, A_TO_Z }
+
 class RecipeRepository(
     private val dao: RecipeDao,
     private val photoStorage: PhotoStorage,
 ) {
-    fun observeRecipes(query: String, favoritesOnly: Boolean, tagId: Long?): Flow<List<RecipeSummary>> =
-        dao.observeRecipes(likePattern(query), favoritesOnly, tagId ?: 0L).map { rows ->
+    /** Recipes matching [query] that have all [tagIds] (and are favorites, if [favoritesOnly]). */
+    fun observeRecipes(
+        query: String,
+        favoritesOnly: Boolean,
+        tagIds: Set<Long>,
+        sort: RecipeSort,
+    ): Flow<List<RecipeSummary>> =
+        dao.observeRecipes(likePattern(query), favoritesOnly, tagIds.toList(), tagIds.size, sort.ordinal).map { rows ->
             rows.map { row ->
                 RecipeSummary(
                     id = row.recipe.id,
@@ -72,6 +88,32 @@ class RecipeRepository(
     suspend fun getAllTitles(): List<String> = dao.getAllTitles()
 
     fun observeUsedTags(): Flow<List<Tag>> = dao.observeUsedTags().map { tags -> tags.map { Tag(it.id, it.name) } }
+
+    fun observeTagUsage(): Flow<List<TagUsage>> = dao.observeTagUsage()
+
+    /** Removes the tag from one recipe only. The tag stays available as a suggestion. */
+    suspend fun removeTagFromRecipe(recipeId: Long, tagName: String) {
+        val tag = dao.findTag(tagName) ?: return
+        dao.deleteTagRef(recipeId, tag.id)
+    }
+
+    suspend fun addTagToRecipe(recipeId: Long, tagName: String) {
+        val clean = normalizeTags(listOf(tagName)).firstOrNull() ?: return
+        dao.addTagToRecipe(recipeId, clean)
+    }
+
+    /** Deletes a tag everywhere: it disappears from every recipe and from the suggestions. */
+    suspend fun deleteTag(tagId: Long) = dao.deleteTag(tagId)
+
+    suspend fun deleteTagByName(tagName: String) {
+        dao.findTag(tagName)?.let { dao.deleteTag(it.id) }
+    }
+
+    /** Renames a tag; renaming to the name of another tag merges the two. */
+    suspend fun renameTag(tagId: Long, newName: String) {
+        val clean = normalizeTags(listOf(newName)).firstOrNull() ?: return
+        dao.renameTag(tagId, clean)
+    }
 
     fun observeAllTagNames(): Flow<List<String>> = dao.observeAllTags().map { tags -> tags.map { it.name } }
 
@@ -118,6 +160,35 @@ class RecipeRepository(
 
     suspend fun setViewMode(mode: ViewMode) = dao.putSetting(SettingEntity(KEY_VIEW_MODE, mode.name))
 
+    fun observeSort(): Flow<RecipeSort> = dao.observeSetting(KEY_SORT).map { value ->
+        RecipeSort.entries.firstOrNull { it.name == value } ?: RecipeSort.FAVORITES_FIRST
+    }
+
+    suspend fun setSort(sort: RecipeSort) = dao.putSetting(SettingEntity(KEY_SORT, sort.name))
+
+    /**
+     * Follows the phone by default. Someone who switched dark mode on in the old menu
+     * (milestone 2 "dark_mode" setting) keeps dark.
+     */
+    fun observeThemeMode(): Flow<ThemeMode> =
+        combine(dao.observeSetting(KEY_THEME), dao.observeSetting(KEY_DARK_MODE)) { theme, oldDark ->
+            ThemeMode.entries.firstOrNull { it.name == theme }
+                ?: if (oldDark == "true") ThemeMode.DARK else ThemeMode.SYSTEM
+        }
+
+    suspend fun setThemeMode(mode: ThemeMode) = dao.putSetting(SettingEntity(KEY_THEME, mode.name))
+
+    /** On by default: the screen stays on while a recipe page is open. */
+    fun observeKeepScreenOn(): Flow<Boolean> = dao.observeSetting(KEY_KEEP_SCREEN_ON).map { it != "false" }
+
+    suspend fun setKeepScreenOn(on: Boolean) = dao.putSetting(SettingEntity(KEY_KEEP_SCREEN_ON, on.toString()))
+
+    fun observeLanguage(): Flow<AppLanguage> = dao.observeSetting(KEY_LANGUAGE).map { value ->
+        AppLanguage.entries.firstOrNull { it.code == value } ?: AppLanguage.ENGLISH
+    }
+
+    suspend fun setLanguage(language: AppLanguage) = dao.putSetting(SettingEntity(KEY_LANGUAGE, language.code))
+
     private fun RecipeFull.toRecipe() = Recipe(
         id = recipe.id,
         title = recipe.title,
@@ -131,6 +202,11 @@ class RecipeRepository(
 
     companion object {
         private const val KEY_VIEW_MODE = "view_mode"
+        private const val KEY_SORT = "sort"
+        private const val KEY_DARK_MODE = "dark_mode" // milestone 2, replaced by KEY_THEME
+        private const val KEY_THEME = "theme"
+        private const val KEY_KEEP_SCREEN_ON = "keep_screen_on"
+        private const val KEY_LANGUAGE = "language"
 
         /** Trims, collapses spaces and removes duplicates (case-insensitive), keeping the first spelling. */
         fun normalizeTags(tags: List<String>): List<String> =

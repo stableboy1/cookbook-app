@@ -1,0 +1,295 @@
+package io.github.stableboy1.cookbook.ui.settings
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material.icons.filled.Lightbulb
+import androidx.compose.material.icons.filled.MailOutline
+import androidx.compose.material.icons.filled.Sell
+import androidx.compose.material.icons.filled.Smartphone
+import androidx.compose.material.icons.filled.Upload
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.stableboy1.cookbook.data.AppLanguage
+import io.github.stableboy1.cookbook.data.BackupService
+import io.github.stableboy1.cookbook.data.ThemeMode
+import io.github.stableboy1.cookbook.platform.BackupResult
+import io.github.stableboy1.cookbook.platform.rememberAppVersion
+import io.github.stableboy1.cookbook.platform.rememberBackupLauncher
+import io.github.stableboy1.cookbook.resources.Res
+import io.github.stableboy1.cookbook.resources.app_version
+import io.github.stableboy1.cookbook.resources.back
+import io.github.stableboy1.cookbook.resources.backup_share_body
+import io.github.stableboy1.cookbook.resources.backup_share_subject
+import io.github.stableboy1.cookbook.resources.export_done
+import io.github.stableboy1.cookbook.resources.export_failed
+import io.github.stableboy1.cookbook.resources.export_hint
+import io.github.stableboy1.cookbook.resources.import_done
+import io.github.stableboy1.cookbook.resources.import_done_skipped
+import io.github.stableboy1.cookbook.resources.import_failed
+import io.github.stableboy1.cookbook.resources.import_hint
+import io.github.stableboy1.cookbook.resources.keep_screen_on
+import io.github.stableboy1.cookbook.resources.keep_screen_on_hint
+import io.github.stableboy1.cookbook.resources.language_dutch
+import io.github.stableboy1.cookbook.resources.language_english
+import io.github.stableboy1.cookbook.resources.manage_tags_hint
+import io.github.stableboy1.cookbook.resources.menu_export
+import io.github.stableboy1.cookbook.resources.menu_import
+import io.github.stableboy1.cookbook.resources.menu_manage_tags
+import io.github.stableboy1.cookbook.resources.settings_appearance
+import io.github.stableboy1.cookbook.resources.settings_appearance_hint
+import io.github.stableboy1.cookbook.resources.settings_cooking
+import io.github.stableboy1.cookbook.resources.settings_language
+import io.github.stableboy1.cookbook.resources.settings_recipes
+import io.github.stableboy1.cookbook.resources.settings_title
+import io.github.stableboy1.cookbook.resources.share_backup
+import io.github.stableboy1.cookbook.resources.share_backup_hint
+import io.github.stableboy1.cookbook.resources.share_chooser_backup
+import io.github.stableboy1.cookbook.resources.theme_dark
+import io.github.stableboy1.cookbook.resources.theme_light
+import io.github.stableboy1.cookbook.resources.theme_system
+import io.github.stableboy1.cookbook.ui.components.SwitchRow
+import io.github.stableboy1.cookbook.ui.theme.LocalAccent
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.getString
+import org.jetbrains.compose.resources.stringResource
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SettingsScreen(
+    viewModel: SettingsViewModel,
+    backup: BackupService,
+    onBack: () -> Unit,
+    onManageTags: () -> Unit,
+) {
+    val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
+    val keepScreenOn by viewModel.keepScreenOn.collectAsStateWithLifecycle()
+    val language by viewModel.language.collectAsStateWithLifecycle()
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val backupLauncher = rememberBackupLauncher(backup) { result ->
+        scope.launch {
+            val message = when (result) {
+                is BackupResult.Exported -> getString(Res.string.export_done, result.count)
+                is BackupResult.Imported ->
+                    if (result.skipped == 0) {
+                        getString(Res.string.import_done, result.imported)
+                    } else {
+                        getString(Res.string.import_done_skipped, result.imported, result.skipped)
+                    }
+                BackupResult.ExportFailed -> getString(Res.string.export_failed)
+                BackupResult.ImportFailed -> getString(Res.string.import_failed)
+            }
+            snackbar.showSnackbar(message)
+        }
+    }
+    val backupSubject = stringResource(Res.string.backup_share_subject)
+    val backupChooser = stringResource(Res.string.share_chooser_backup)
+
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { SnackbarHost(snackbar) },
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(Res.string.settings_title)) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+            )
+        },
+    ) { padding ->
+        Column(
+            Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding(),
+        ) {
+            SectionTitle(stringResource(Res.string.settings_appearance))
+            Hint(stringResource(Res.string.settings_appearance_hint))
+            ChoiceChips(
+                options = listOf(
+                    Choice(ThemeMode.LIGHT, Res.string.theme_light, Icons.Filled.LightMode),
+                    Choice(ThemeMode.DARK, Res.string.theme_dark, Icons.Filled.DarkMode),
+                    Choice(ThemeMode.SYSTEM, Res.string.theme_system, Icons.Filled.Smartphone),
+                ),
+                selected = themeMode,
+                onSelect = viewModel::setThemeMode,
+            )
+
+            SectionTitle(stringResource(Res.string.settings_cooking))
+            keepScreenOn?.let { on ->
+                SwitchRow(
+                    title = stringResource(Res.string.keep_screen_on),
+                    subtitle = stringResource(Res.string.keep_screen_on_hint),
+                    checked = on,
+                    onCheckedChange = viewModel::setKeepScreenOn,
+                    icon = Icons.Filled.Lightbulb,
+                )
+            }
+
+            SectionTitle(stringResource(Res.string.settings_language))
+            ChoiceChips(
+                options = listOf(
+                    Choice(AppLanguage.ENGLISH, Res.string.language_english, null),
+                    Choice(AppLanguage.DUTCH, Res.string.language_dutch, null),
+                ),
+                selected = language,
+                onSelect = viewModel::setLanguage,
+            )
+
+            SectionTitle(stringResource(Res.string.settings_recipes))
+            Surface(
+                shape = MaterialTheme.shapes.large,
+                color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth(),
+            ) {
+                Column {
+                    LinkRow(Icons.Filled.Sell, Res.string.menu_manage_tags, Res.string.manage_tags_hint, onManageTags)
+                    RowDivider()
+                    LinkRow(Icons.Filled.Upload, Res.string.menu_export, Res.string.export_hint, backupLauncher::exportRecipes)
+                    RowDivider()
+                    LinkRow(Icons.Filled.MailOutline, Res.string.share_backup, Res.string.share_backup_hint) {
+                        backupLauncher.shareBackup(
+                            subject = backupSubject,
+                            body = { count -> getString(Res.string.backup_share_body, count) },
+                            chooserTitle = backupChooser,
+                        )
+                    }
+                    RowDivider()
+                    LinkRow(Icons.Filled.Download, Res.string.menu_import, Res.string.import_hint, backupLauncher::importRecipes)
+                }
+            }
+
+            Text(
+                stringResource(Res.string.app_version, rememberAppVersion()),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
+            )
+        }
+    }
+}
+
+private data class Choice<T>(val value: T, val label: StringResource, val icon: ImageVector?)
+
+/** One-of-a-kind choice, in the same big rounded chips as the tags. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun <T> ChoiceChips(options: List<Choice<T>>, selected: T?, onSelect: (T) -> Unit) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.padding(horizontal = 20.dp),
+    ) {
+        options.forEach { option ->
+            FilterChip(
+                selected = option.value == selected,
+                onClick = { onSelect(option.value) },
+                label = { Text(stringResource(option.label), style = MaterialTheme.typography.titleSmall) },
+                leadingIcon = option.icon?.let { icon ->
+                    { Icon(icon, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
+                },
+                shape = MaterialTheme.shapes.extraLarge,
+                colors = FilterChipDefaults.filterChipColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                    selectedContainerColor = MaterialTheme.colorScheme.primary,
+                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                    selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary,
+                    iconColor = LocalAccent.current,
+                ),
+                modifier = Modifier.height(48.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun LinkRow(icon: ImageVector, title: StringResource, subtitle: StringResource, onClick: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 64.dp)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = LocalAccent.current)
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
+            Text(
+                stringResource(subtitle),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
+    }
+}
+
+@Composable
+private fun RowDivider() {
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(horizontal = 16.dp))
+}
+
+@Composable
+private fun SectionTitle(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.titleLarge,
+        color = LocalAccent.current,
+        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 8.dp),
+    )
+}
+
+@Composable
+private fun Hint(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 12.dp),
+    )
+}

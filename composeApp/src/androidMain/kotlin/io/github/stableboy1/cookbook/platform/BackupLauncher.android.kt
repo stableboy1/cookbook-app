@@ -1,7 +1,9 @@
 package io.github.stableboy1.cookbook.platform
 
 import android.content.ActivityNotFoundException
+import android.content.ClipData
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -12,6 +14,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
 import io.github.stableboy1.cookbook.data.BackupService
+import io.github.stableboy1.cookbook.data.ExportData
 import io.github.stableboy1.cookbook.data.ImportResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -19,6 +22,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.BufferedOutputStream
 import java.io.File
+import java.io.OutputStream
 import java.time.LocalDate
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
@@ -26,7 +30,8 @@ import java.util.zip.ZipOutputStream
 
 @Composable
 actual fun rememberBackupLauncher(service: BackupService, onResult: (BackupResult) -> Unit): BackupLauncher {
-    val context = LocalContext.current.applicationContext
+    val activityContext = LocalContext.current
+    val context = activityContext.applicationContext
     val scope = rememberCoroutineScope()
     val currentOnResult by rememberUpdatedState(onResult)
 
@@ -44,8 +49,7 @@ actual fun rememberBackupLauncher(service: BackupService, onResult: (BackupResul
         }
     }
 
-    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
+    fun importUri(uri: Uri) {
         scope.launch {
             val result = try {
                 val r = BackupFiles.import(context, uri, service)
@@ -59,15 +63,44 @@ actual fun rememberBackupLauncher(service: BackupService, onResult: (BackupResul
         }
     }
 
-    return remember(exportLauncher, importLauncher) {
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) importUri(uri)
+    }
+
+    return remember(exportLauncher, importLauncher, activityContext) {
         object : BackupLauncher {
             override fun exportRecipes() {
                 try {
-                    exportLauncher.launch("seppes-cookbook-${LocalDate.now()}.zip")
+                    exportLauncher.launch(BackupFiles.backupFileName())
                 } catch (e: ActivityNotFoundException) {
                     currentOnResult(BackupResult.ExportFailed)
                 }
             }
+
+            override fun shareBackup(subject: String, body: suspend (recipeCount: Int) -> String, chooserTitle: String) {
+                scope.launch {
+                    val opened = try {
+                        val (file, count) = BackupFiles.exportToShareFile(context, service)
+                        val uri = shareUri(context, file)
+                        val intent = Intent(Intent.ACTION_SEND).apply {
+                            type = "application/zip"
+                            putExtra(Intent.EXTRA_SUBJECT, subject)
+                            putExtra(Intent.EXTRA_TEXT, body(count))
+                            putExtra(Intent.EXTRA_STREAM, uri)
+                            clipData = ClipData.newRawUri(null, uri)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        startChooser(activityContext, intent, chooserTitle)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        false
+                    }
+                    if (!opened) currentOnResult(BackupResult.ExportFailed)
+                }
+            }
+
+            override fun importFrom(fileRef: String) = importUri(Uri.parse(fileRef))
 
             override fun importRecipes() {
                 try {
@@ -81,7 +114,7 @@ actual fun rememberBackupLauncher(service: BackupService, onResult: (BackupResul
     }
 }
 
-private object BackupFiles {
+internal object BackupFiles {
     private const val RECIPES_ENTRY = "recipes.json"
     private const val MAX_JSON_BYTES = 20 * 1024 * 1024
 
@@ -89,21 +122,54 @@ private object BackupFiles {
         val data = service.export()
         withContext(Dispatchers.IO) {
             val output = context.contentResolver.openOutputStream(uri, "wt") ?: error("Can't write file")
-            ZipOutputStream(BufferedOutputStream(output)).use { zip ->
-                zip.putNextEntry(ZipEntry(RECIPES_ENTRY))
-                zip.write(data.json.encodeToByteArray())
-                zip.closeEntry()
-                data.photos.forEach { (entry, path) ->
-                    val file = File(path)
-                    if (file.exists()) {
-                        zip.putNextEntry(ZipEntry(entry))
-                        file.inputStream().use { it.copyTo(zip) }
-                        zip.closeEntry()
-                    }
+            writeZip(output, data)
+        }
+        return data.recipeCount
+    }
+
+    /** Writes a backup into the app's cache (share/ folder, see file_paths.xml), replacing older ones. */
+    suspend fun exportToShareFile(context: Context, service: BackupService): Pair<File, Int> {
+        val data = service.export()
+        val file = withContext(Dispatchers.IO) {
+            val dir = File(context.cacheDir, "share/backup")
+            dir.deleteRecursively()
+            dir.mkdirs()
+            val file = File(dir, backupFileName())
+            writeZip(file.outputStream(), data)
+            file
+        }
+        return file to data.recipeCount
+    }
+
+    /** One recipe (with its photo) as a small backup file named after the recipe. */
+    suspend fun exportRecipeToShareFile(context: Context, service: BackupService, recipeId: Long, title: String): File {
+        val data = service.export(recipeId)
+        require(data.recipeCount == 1) { "Recipe not found" }
+        return withContext(Dispatchers.IO) {
+            val dir = File(context.cacheDir, "share/recipe")
+            dir.deleteRecursively()
+            dir.mkdirs()
+            val name = title.replace(Regex("[^\\p{L}\\p{N} ._-]"), "").trim().take(60).ifEmpty { "recipe" }
+            File(dir, "$name - cookbook.zip").also { writeZip(it.outputStream(), data) }
+        }
+    }
+
+    fun backupFileName() = "seppes-cookbook-${LocalDate.now()}.zip"
+
+    private fun writeZip(output: OutputStream, data: ExportData) {
+        ZipOutputStream(BufferedOutputStream(output)).use { zip ->
+            zip.putNextEntry(ZipEntry(RECIPES_ENTRY))
+            zip.write(data.json.encodeToByteArray())
+            zip.closeEntry()
+            data.photos.forEach { (entry, path) ->
+                val file = File(path)
+                if (file.exists()) {
+                    zip.putNextEntry(ZipEntry(entry))
+                    file.inputStream().use { it.copyTo(zip) }
+                    zip.closeEntry()
                 }
             }
         }
-        return data.recipeCount
     }
 
     suspend fun import(context: Context, uri: Uri, service: BackupService): ImportResult {

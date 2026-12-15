@@ -1,6 +1,11 @@
 package io.github.stableboy1.cookbook
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
@@ -9,17 +14,27 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import io.github.stableboy1.cookbook.data.ThemeMode
+import io.github.stableboy1.cookbook.platform.ProvideAppLanguage
 import io.github.stableboy1.cookbook.ui.detail.DetailScreen
 import io.github.stableboy1.cookbook.ui.detail.DetailViewModel
 import io.github.stableboy1.cookbook.ui.edit.EditScreen
 import io.github.stableboy1.cookbook.ui.edit.EditViewModel
 import io.github.stableboy1.cookbook.ui.home.HomeScreen
 import io.github.stableboy1.cookbook.ui.home.HomeViewModel
+import io.github.stableboy1.cookbook.ui.settings.SettingsScreen
+import io.github.stableboy1.cookbook.ui.share.IncomingFileDialog
+import io.github.stableboy1.cookbook.ui.settings.SettingsViewModel
+import io.github.stableboy1.cookbook.ui.tags.TagsScreen
+import io.github.stableboy1.cookbook.ui.tags.TagsViewModel
 import io.github.stableboy1.cookbook.ui.theme.CookbookTheme
 import kotlinx.serialization.Serializable
 
 @Serializable
 object HomeRoute
+
+@Serializable
+object TagsRoute
 
 @Serializable
 data class DetailRoute(val id: Long)
@@ -28,23 +43,81 @@ data class DetailRoute(val id: Long)
 @Serializable
 data class EditRoute(val id: Long = 0L)
 
+@Serializable
+object SettingsRoute
+
+/**
+ * [onDarkTheme] lets the platform match its status/navigation bar icons.
+ * [incomingFile] is a recipe file opened from another app; it's offered for import.
+ */
 @Composable
-fun App(container: AppContainer) {
-    CookbookTheme {
+fun App(
+    container: AppContainer,
+    onDarkTheme: (Boolean) -> Unit = {},
+    incomingFile: String? = null,
+    onIncomingFileHandled: () -> Unit = {},
+) {
+    val repository = container.repository
+    // null until read from the database (avoids a flash of the wrong theme or language).
+    val themeFlow = remember { repository.observeThemeMode() }
+    val languageFlow = remember { repository.observeLanguage() }
+    val keepScreenOnFlow = remember { repository.observeKeepScreenOn() }
+    val themeMode by themeFlow.collectAsState(initial = null)
+    val language by languageFlow.collectAsState(initial = null)
+    val keepScreenOn by keepScreenOnFlow.collectAsState(initial = true)
+    val mode = themeMode ?: return
+    val lang = language ?: return
+    val dark = when (mode) {
+        ThemeMode.LIGHT -> false
+        ThemeMode.DARK -> true
+        ThemeMode.SYSTEM -> isSystemInDarkTheme()
+    }
+    LaunchedEffect(dark) { onDarkTheme(dark) }
+    ProvideAppLanguage(lang.code) {
+        AppContent(container, dark, keepScreenOn, incomingFile, onIncomingFileHandled)
+    }
+}
+
+@Composable
+private fun AppContent(
+    container: AppContainer,
+    dark: Boolean,
+    keepScreenOn: Boolean,
+    incomingFile: String?,
+    onIncomingFileHandled: () -> Unit,
+) {
+    CookbookTheme(darkTheme = dark) {
+        IncomingFileDialog(container.backup, incomingFile, onIncomingFileHandled)
         val nav = rememberNavController()
         NavHost(navController = nav, startDestination = HomeRoute) {
             composable<HomeRoute> { entry ->
                 HomeScreen(
                     viewModel = viewModel { HomeViewModel(container.repository) },
-                    backup = container.backup,
                     onAddRecipe = { if (entry.isActive()) nav.navigate(EditRoute()) },
                     onOpenRecipe = { id -> if (entry.isActive()) nav.navigate(DetailRoute(id)) },
+                    onSettings = { if (entry.isActive()) nav.navigate(SettingsRoute) },
+                )
+            }
+            composable<SettingsRoute> { entry ->
+                SettingsScreen(
+                    viewModel = viewModel { SettingsViewModel(container.repository) },
+                    backup = container.backup,
+                    onBack = { nav.popIfActive(entry) },
+                    onManageTags = { if (entry.isActive()) nav.navigate(TagsRoute) },
+                )
+            }
+            composable<TagsRoute> { entry ->
+                TagsScreen(
+                    viewModel = viewModel { TagsViewModel(container.repository) },
+                    onBack = { nav.popIfActive(entry) },
                 )
             }
             composable<DetailRoute> { entry ->
                 val id = entry.toRoute<DetailRoute>().id
                 DetailScreen(
                     viewModel = viewModel { DetailViewModel(container.repository, id) },
+                    keepScreenOn = keepScreenOn,
+                    backup = container.backup,
                     onBack = { nav.popIfActive(entry) },
                     onEdit = { if (entry.isActive()) nav.navigate(EditRoute(id)) },
                 )
