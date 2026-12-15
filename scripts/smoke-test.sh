@@ -313,7 +313,7 @@ if [ -z "$POS" ]; then POS="$(find_node "Save")"; fi
 if [ -n "$POS" ]; then
   # shellcheck disable=SC2086
   adb shell input tap $POS
-  sleep 4
+  sleep 1
   shot export-result
   if [ -n "$(find_prefix "Exported")" ]; then echo "Export test passed."; else echo "WARNING: export result not confirmed."; fi
   check_alive
