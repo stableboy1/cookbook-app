@@ -106,6 +106,22 @@ tap() {
   sleep 1
 }
 
+keyboard_shown() {
+  adb shell dumpsys input_method 2>/dev/null | grep -q "mInputShown=true"
+}
+
+# Escape usually closes the keyboard; slow emulators sometimes ignore it, so check and retry.
+hide_keyboard() {
+  adb shell input keyevent 111
+  sleep 1
+  for _ in 1 2 3; do
+    keyboard_shown || return 0
+    adb shell input keyevent 111
+    sleep 1
+  done
+  if keyboard_shown; then adb shell input keyevent 4; sleep 1; fi
+}
+
 type_text() {
   adb shell input text "$(echo "$1" | sed 's/ /%s/g')"
   sleep 0.5
@@ -173,9 +189,8 @@ if [ -n "$PREVIOUS_APK" ] && [ -f "$PREVIOUS_APK" ]; then
   tap "Add recipe"
   tap "Title"
   type_text "Old version recipe"
-  adb shell input keyevent 111
-  sleep 1
-  tap "Save"
+  hide_keyboard
+    tap "Save"
   sleep 2
   adb shell am force-stop "$PKG"
   adb install -r "$APK"
@@ -219,23 +234,20 @@ check_alive
 
 tap "Title"
 type_text "Test pancakes"
-adb shell input keyevent 111
-sleep 1
+hide_keyboard
 shot add-step1-filled
 
 tap "Next"
 wait_for "Add ingredient"
 tap "Qty"
 type_text "200"
-adb shell input keyevent 111
-sleep 1
+hide_keyboard
 tap "Unit"
 shot unit-dropdown
 tap "gr"
 tap "Ingredient"
 type_text "flour"
-adb shell input keyevent 111
-sleep 1
+hide_keyboard
 shot add-step2-ingredients
 
 # Free text mode: the row becomes "200 gr flour"; add one more line.
@@ -244,8 +256,7 @@ tap "Add ingredient"
 type_text "Salt to taste"
 sleep 1
 shot add-step2-free-text-keyboard
-adb shell input keyevent 111
-sleep 1
+hide_keyboard
 shot add-step2-free-text
 
 # Paste a list: each line becomes its own ingredient.
@@ -254,8 +265,7 @@ tap "Ingredients, one per line"
 type_text "2 eggs"
 adb shell input keyevent 66
 type_text "300 ml milk"
-adb shell input keyevent 111
-sleep 1
+hide_keyboard
 shot paste-dialog
 tap "Add"
 wait_for "2 eggs"
@@ -274,15 +284,13 @@ done
 sleep 1
 wait_for "Step number 5"   # exact match: each step is its own field, not a new line
 shot add-step3-many-steps-keyboard
-adb shell input keyevent 111
-sleep 1
+hide_keyboard
 shot add-step3-many-steps
 
 tap "Next"
 tap "e.g. Make sure the chicken cooks for at least 15 minutes."
 type_text "Serve warm"
-adb shell input keyevent 111
-sleep 1
+hide_keyboard
 shot add-step4-extra-info
 
 tap "Next"
@@ -290,8 +298,7 @@ tap "Add a tag"
 type_text "Breakfast"
 adb shell input keyevent 66    # Enter adds the tag
 sleep 1
-adb shell input keyevent 111
-sleep 1
+hide_keyboard
 shot add-step5-tags
 
 tap "Save"
@@ -351,8 +358,7 @@ tap "Search recipes or ingredients"
 type_text "flour"
 sleep 1
 wait_for "Test pancakes"
-adb shell input keyevent 111
-sleep 1
+hide_keyboard
 shot search-by-ingredient
 tap "Clear search"
 
