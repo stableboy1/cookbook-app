@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Button
@@ -60,6 +61,7 @@ import io.github.stableboy1.cookbook.resources.photo_adjust_hint
 import io.github.stableboy1.cookbook.resources.photo_adjust_title
 import io.github.stableboy1.cookbook.resources.photo_use
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.max
 
@@ -72,7 +74,14 @@ private const val MAX_ZOOM = 5f
  * [onDone] gets the path of the cropped copy; [onCancel] keeps the photo as it is.
  */
 @Composable
-fun PhotoCropDialog(path: String, onDone: (String) -> Unit, onCancel: () -> Unit) {
+fun PhotoCropDialog(
+    path: String,
+    onDone: (String) -> Unit,
+    onCancel: () -> Unit,
+    frameRatio: Float = FRAME_RATIO,
+    round: Boolean = false,
+    hint: StringResource = Res.string.photo_adjust_hint,
+) {
     Dialog(onDismissRequest = onCancel, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         // Explicit size: load the whole photo (max 1600 px) before it's drawn, to know its shape.
         val context = LocalPlatformContext.current
@@ -91,14 +100,14 @@ fun PhotoCropDialog(path: String, onDone: (String) -> Unit, onCancel: () -> Unit
             modifier = Modifier.fillMaxSize().background(Color(0xFF151513)).safeDrawingPadding().padding(16.dp),
         ) {
             Text(stringResource(Res.string.photo_adjust_title), style = MaterialTheme.typography.titleLarge, color = Color.White)
-            Text(stringResource(Res.string.photo_adjust_hint), style = MaterialTheme.typography.bodyMedium, color = Color(0xFFCFC8BC))
+            Text(stringResource(hint), style = MaterialTheme.typography.bodyMedium, color = Color(0xFFCFC8BC))
             Spacer(Modifier.weight(1f))
             BoxWithConstraints(
                 Modifier
                     .fillMaxWidth()
-                    .aspectRatio(FRAME_RATIO)
+                    .aspectRatio(frameRatio)
                     .clipToBounds()
-                    .border(2.dp, Color.White.copy(alpha = 0.8f), MaterialTheme.shapes.medium),
+                    .border(2.dp, Color.White.copy(alpha = 0.8f), if (round) CircleShape else MaterialTheme.shapes.medium),
             ) {
                 val density = LocalDensity.current
                 val frameW = constraints.maxWidth.toFloat()

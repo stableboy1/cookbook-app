@@ -1,0 +1,3 @@
+# Minimal Supabase CLI config: migrations in supabase/migrations are pushed by
+# .github/workflows/supabase.yml. The live project settings stay in the dashboard.
+project_id = "cookbook"

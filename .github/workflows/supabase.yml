@@ -1,0 +1,49 @@
+name: Supabase
+
+# Applies the database migrations in supabase/migrations to the live project, and keeps the
+# free project awake (Supabase pauses free projects after a week without use).
+on:
+  push:
+    branches: ["main", "claude/**"]
+    paths: ["supabase/**", ".github/workflows/supabase.yml"]
+  schedule:
+    - cron: "17 6 * * 1,4"   # Monday and Thursday morning
+  workflow_dispatch:
+
+concurrency:
+  group: supabase
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the secrets are set
+        run: |
+          for s in SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD SUPABASE_PROJECT_REF; do
+            if [ -z "${!s}" ]; then echo "::error::GitHub secret $s is missing (Settings > Secrets and variables > Actions)"; exit 1; fi
+          done
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Apply migrations
+        run: |
+          supabase link --project-ref "$SUPABASE_PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
+          supabase db push --password "$SUPABASE_DB_PASSWORD"
+
+  keep-awake:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ping the database
+        run: |
+          URL=$(grep -oP 'SUPABASE_URL = "\K[^"]+' composeApp/src/commonMain/kotlin/io/github/stableboy1/cookbook/social/SupabaseConfig.kt)
+          KEY=$(grep -oP 'SUPABASE_KEY = "\K[^"]+' composeApp/src/commonMain/kotlin/io/github/stableboy1/cookbook/social/SupabaseConfig.kt)
+          curl -fsS "$URL/rest/v1/profiles?select=id&limit=1" -H "apikey: $KEY" -o /dev/null -w "%{http_code}\n"

@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.MailOutline
+import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Sell
 import androidx.compose.material.icons.filled.Smartphone
 import androidx.compose.material.icons.filled.Upload
@@ -66,6 +67,9 @@ import io.github.stableboy1.cookbook.resources.backup_share_subject
 import io.github.stableboy1.cookbook.resources.export_done
 import io.github.stableboy1.cookbook.resources.export_failed
 import io.github.stableboy1.cookbook.resources.export_hint
+import io.github.stableboy1.cookbook.resources.friends_row_hint
+import io.github.stableboy1.cookbook.resources.friends_row
+import io.github.stableboy1.cookbook.resources.settings_friends
 import io.github.stableboy1.cookbook.resources.import_done
 import io.github.stableboy1.cookbook.resources.import_done_skipped
 import io.github.stableboy1.cookbook.resources.import_failed
@@ -109,6 +113,7 @@ fun SettingsScreen(
     backup: BackupService,
     onBack: () -> Unit,
     onManageTags: () -> Unit,
+    onFriends: () -> Unit,
 ) {
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val keepScreenOn by viewModel.keepScreenOn.collectAsStateWithLifecycle()
@@ -153,6 +158,15 @@ fun SettingsScreen(
         Column(
             Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding(),
         ) {
+            SectionTitle(stringResource(Res.string.settings_friends))
+            Surface(
+                shape = MaterialTheme.shapes.large,
+                color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth(),
+            ) {
+                LinkRow(Icons.Filled.People, Res.string.friends_row, Res.string.friends_row_hint, onFriends)
+            }
+
             SectionTitle(stringResource(Res.string.settings_appearance))
             Hint(stringResource(Res.string.settings_appearance_hint))
             ChoiceChips(

@@ -563,4 +563,53 @@ shot import-link-shared
 tap "Cancel"
 check_alive
 
+# Friends: the account screen opens from the people icon on Home (fresh start, also checks
+# the app starts fine with the online part).
+adb shell am force-stop "$PKG"
+launch
+wait_for "Seppe’s cookbook"
+tap "Friends"
+wait_for "Create account"
+shot friends-signed-out
+# Best effort: create a throwaway account on the server, check Friends, then delete it again.
+# Needs the server tables (Supabase migration); without them this only warns.
+CI_USER="ci_$(date +%s | tail -c 9)"
+tap "Your name"
+type_text "CI test"
+hide_keyboard
+tap "Username"
+type_text "$CI_USER"
+hide_keyboard
+tap "Email"
+type_text "$CI_USER@example.com"
+hide_keyboard
+tap "Password"
+type_text "Ci-test-pass-2026"
+adb shell input keyevent 66   # keyboard "Done" = Create account
+SIGNED_IN=""
+for _ in $(seq 1 25); do
+  if [ -n "$(find_node "Your friends (0)")" ]; then SIGNED_IN=1; break; fi
+  sleep 1
+done
+shot friends-after-sign-up
+if [ -n "$SIGNED_IN" ]; then
+  echo "Account created; friends screen shown."
+  tap "Edit profile"
+  wait_for "Your profile"
+  shot profile
+  adb shell input swipe 540 1800 540 700 300
+  sleep 1
+  tap "Delete account"
+  wait_for "Delete your account?"
+  tap "Delete account"
+  wait_for "Create account"
+  echo "Account deleted again."
+else
+  echo "WARNING: sign-up didn't finish (server not ready?); see friends-after-sign-up screenshot."
+  dump > "$SHOTS/friends-ui.xml" || true
+fi
+adb shell input keyevent 4
+sleep 2
+check_alive
+
 echo "Smoke test passed."

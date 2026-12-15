@@ -79,3 +79,5 @@ actual fun rememberHtmlFilePicker(onFiles: (List<HtmlFile>) -> Unit): HtmlFilePi
         override fun pick() = onFiles(emptyList())
     }
 }
+
+actual suspend fun avatarJpeg(path: String): ByteArray? = null

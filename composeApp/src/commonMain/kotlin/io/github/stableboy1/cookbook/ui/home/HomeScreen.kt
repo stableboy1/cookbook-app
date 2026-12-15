@@ -47,6 +47,11 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material.icons.filled.People
+import io.github.stableboy1.cookbook.resources.friends_requests_badge
+import io.github.stableboy1.cookbook.resources.friends_title
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -105,6 +110,8 @@ fun HomeScreen(
     onAddRecipe: () -> Unit,
     onOpenRecipe: (Long) -> Unit,
     onSettings: () -> Unit,
+    hasFriendRequests: Boolean,
+    onFriends: () -> Unit,
 ) {
     val recipes by viewModel.recipes.collectAsStateWithLifecycle()
     val tags by viewModel.tags.collectAsStateWithLifecycle()
@@ -153,6 +160,16 @@ fun HomeScreen(
                         }
                     }
                     SortMenu(sort = sort, onSort = viewModel::setSort)
+                    IconButton(onClick = onFriends) {
+                        BadgedBox(badge = { if (hasFriendRequests) Badge() }) {
+                            Icon(
+                                Icons.Filled.People,
+                                contentDescription = stringResource(
+                                    if (hasFriendRequests) Res.string.friends_requests_badge else Res.string.friends_title,
+                                ),
+                            )
+                        }
+                    }
                     IconButton(onClick = onSettings) {
                         Icon(Icons.Filled.Settings, contentDescription = stringResource(Res.string.settings_title))
                     }

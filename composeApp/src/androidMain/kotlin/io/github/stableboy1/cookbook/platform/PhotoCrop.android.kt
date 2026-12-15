@@ -26,3 +26,21 @@ actual suspend fun cropPhoto(path: String, crop: CropRect): String? = withContex
         file.absolutePath
     }.getOrNull()
 }
+
+actual suspend fun avatarJpeg(path: String): ByteArray? = withContext(Dispatchers.IO) {
+    runCatching {
+        val bitmap = BitmapFactory.decodeFile(path) ?: return@runCatching null
+        val side = 512
+        val scaled = if (bitmap.width > side || bitmap.height > side) {
+            val scale = side.toFloat() / maxOf(bitmap.width, bitmap.height)
+            Bitmap.createScaledBitmap(bitmap, (bitmap.width * scale).roundToInt(), (bitmap.height * scale).roundToInt(), true)
+        } else {
+            bitmap
+        }
+        val out = java.io.ByteArrayOutputStream()
+        scaled.compress(Bitmap.CompressFormat.JPEG, 85, out)
+        if (scaled !== bitmap) scaled.recycle()
+        bitmap.recycle()
+        out.toByteArray()
+    }.getOrNull()
+}

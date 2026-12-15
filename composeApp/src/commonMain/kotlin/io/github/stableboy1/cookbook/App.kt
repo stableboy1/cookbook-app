@@ -23,6 +23,9 @@ import io.github.stableboy1.cookbook.ui.edit.EditViewModel
 import io.github.stableboy1.cookbook.ui.home.HomeScreen
 import io.github.stableboy1.cookbook.ui.home.HomeViewModel
 import io.github.stableboy1.cookbook.ui.settings.SettingsScreen
+import io.github.stableboy1.cookbook.ui.social.FriendsScreen
+import io.github.stableboy1.cookbook.ui.social.ProfileScreen
+import io.github.stableboy1.cookbook.ui.social.SocialViewModel
 import io.github.stableboy1.cookbook.ui.share.IncomingFileDialog
 import io.github.stableboy1.cookbook.ui.importer.rememberWebImport
 import io.github.stableboy1.cookbook.platform.findRecipeLink
@@ -47,6 +50,12 @@ data class EditRoute(val id: Long = 0L)
 
 @Serializable
 object SettingsRoute
+
+@Serializable
+object FriendsRoute
+
+@Serializable
+object ProfileRoute
 
 /**
  * [onDarkTheme] lets the platform match its status/navigation bar icons.
@@ -103,6 +112,7 @@ private fun AppContent(
             }
         }
         val nav = rememberNavController()
+        val friends by container.social.friends.collectAsState()
         NavHost(navController = nav, startDestination = HomeRoute) {
             composable<HomeRoute> { entry ->
                 HomeScreen(
@@ -110,6 +120,8 @@ private fun AppContent(
                     onAddRecipe = { if (entry.isActive()) nav.navigate(EditRoute()) },
                     onOpenRecipe = { id -> if (entry.isActive()) nav.navigate(DetailRoute(id)) },
                     onSettings = { if (entry.isActive()) nav.navigate(SettingsRoute) },
+                    hasFriendRequests = friends.incoming.isNotEmpty(),
+                    onFriends = { if (entry.isActive()) nav.navigate(FriendsRoute) },
                 )
             }
             composable<SettingsRoute> { entry ->
@@ -118,6 +130,21 @@ private fun AppContent(
                     backup = container.backup,
                     onBack = { nav.popIfActive(entry) },
                     onManageTags = { if (entry.isActive()) nav.navigate(TagsRoute) },
+                    onFriends = { if (entry.isActive()) nav.navigate(FriendsRoute) },
+                )
+            }
+            composable<FriendsRoute> { entry ->
+                FriendsScreen(
+                    viewModel = viewModel { SocialViewModel(container.social, container.photoStorage) },
+                    backup = container.backup,
+                    onBack = { nav.popIfActive(entry) },
+                    onProfile = { if (entry.isActive()) nav.navigate(ProfileRoute) },
+                )
+            }
+            composable<ProfileRoute> { entry ->
+                ProfileScreen(
+                    viewModel = viewModel { SocialViewModel(container.social, container.photoStorage) },
+                    onBack = { nav.popIfActive(entry) },
                 )
             }
             composable<TagsRoute> { entry ->
