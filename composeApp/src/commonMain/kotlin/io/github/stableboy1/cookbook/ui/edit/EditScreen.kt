@@ -571,6 +571,7 @@ private fun ExtraInfoStep(viewModel: EditViewModel) {
 
 @Composable
 private fun StepsStep(viewModel: EditViewModel) {
+    val focusManager = LocalFocusManager.current
     Column(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -578,6 +579,15 @@ private fun StepsStep(viewModel: EditViewModel) {
         viewModel.steps.forEachIndexed { index, row ->
             val requester = remember(row.key) { FocusRequester() }
             FocusWhenRequested(viewModel, row.key, requester)
+            val nextRow = viewModel.steps.getOrNull(index + 1)
+            // Keyboard "Next" confirms this step and jumps to the next one (a new one if this is the last).
+            val onNext = {
+                when {
+                    nextRow != null -> viewModel.requestFocus(nextRow.key)
+                    row.text.isBlank() -> focusManager.clearFocus()
+                    else -> viewModel.addStep()
+                }
+            }
             Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(
                     contentAlignment = Alignment.Center,
@@ -598,7 +608,11 @@ private fun StepsStep(viewModel: EditViewModel) {
                     onValueChange = { viewModel.updateStep(row.copy(text = it)) },
                     placeholder = { Text(stringResource(Res.string.step_placeholder)) },
                     minLines = 2,
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                    keyboardOptions = KeyboardOptions(
+                        capitalization = KeyboardCapitalization.Sentences,
+                        imeAction = ImeAction.Next,
+                    ),
+                    keyboardActions = KeyboardActions(onNext = { onNext() }),
                     colors = fieldColors(),
                     modifier = Modifier.weight(1f).focusRequester(requester),
                 )

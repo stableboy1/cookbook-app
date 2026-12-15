@@ -216,15 +216,14 @@ shot add-step2-free-text
 tap "Next"
 tap "Describe this step"
 type_text "Mix everything"
+# The keyboard's "Next" key (bottom right on the emulator keyboard) must open a new step.
 for n in 2 3 4 5; do
-  adb shell input keyevent 111
+  adb shell input tap 993 2181
   sleep 1
-  adb shell input swipe 540 1700 540 700 300   # scroll down to the button
-  sleep 1
-  tap "Add step"
   type_text "Step number $n"
 done
 sleep 1
+wait_for "Step number 5"   # exact match: each step is its own field, not a new line
 shot add-step3-many-steps-keyboard
 adb shell input keyevent 111
 sleep 1
