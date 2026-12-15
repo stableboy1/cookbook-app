@@ -69,3 +69,13 @@ actual fun rememberRecipeSharer(backup: BackupService): RecipeSharer = remember 
 
 // TODO(milestone 4): crop with UIKit / Core Graphics.
 actual suspend fun cropPhoto(path: String, crop: CropRect): String? = null
+
+// TODO(milestone 4): web import on iOS / web.
+actual suspend fun fetchWebPage(url: String): String = throw FetchException(FetchProblem.FAILED)
+
+@Composable
+actual fun rememberHtmlFilePicker(onFiles: (List<HtmlFile>) -> Unit): HtmlFilePicker = remember {
+    object : HtmlFilePicker {
+        override fun pick() = onFiles(emptyList())
+    }
+}

@@ -82,6 +82,26 @@
     <string name="shared_recipe_added">Het recept staat nu in je kookboek.</string>
     <string name="shared_recipe_already_there">Dit recept heb je al.</string>
 
+    <!-- Import from web pages, links and other apps -->
+    <string name="web_import_link_title">Importeren via een link</string>
+    <string name="web_import_link_row_hint">Plak het adres van een receptpagina</string>
+    <string name="web_import_link_hint">Plak het adres van een receptpagina. Alleen de tekst van de pagina wordt gelezen. Foto’s worden niet gedownload.</string>
+    <string name="web_import_link_field">Link (https://…)</string>
+    <string name="web_import_read">Recept lezen</string>
+    <string name="web_import_files">Webpagina’s of exports importeren</string>
+    <string name="web_import_files_hint">HTML-bestanden uit een andere recepten-app of bewaarde pagina’s</string>
+    <string name="web_import_reading">Recepten lezen…</string>
+    <string name="web_import_found">%1$d recepten gevonden</string>
+    <string name="web_import_found_one">1 recept gevonden</string>
+    <string name="web_import_counts">%1$d ingrediënten · %2$d stappen</string>
+    <string name="web_import_button">Importeren (%1$d)</string>
+    <string name="web_import_none">Geen recept gevonden. Misschien bevat de pagina of het bestand geen recept dat deze app kan lezen.</string>
+    <string name="web_import_error_link">Die link kan niet gebruikt worden. Alleen gewone https-webadressen werken.</string>
+    <string name="web_import_error_connection">De pagina is niet bereikbaar. Controleer je internetverbinding.</string>
+    <string name="web_import_error_not_page">Die link is geen webpagina.</string>
+    <string name="web_import_error_too_large">Die pagina is te groot om te lezen.</string>
+    <string name="web_import_error_failed">De pagina kon niet gelezen worden. Probeer het later opnieuw.</string>
+
     <!-- Manage tags -->
     <string name="tags_title">Tags beheren</string>
     <string name="tags_manage_hint">Tik op een tag om hem te hernoemen. Geef je hem de naam van een bestaande tag, dan worden ze samengevoegd.</string>

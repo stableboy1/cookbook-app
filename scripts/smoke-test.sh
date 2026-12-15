@@ -526,4 +526,41 @@ tap "Back"
 wait_for "Add recipe"
 check_alive
 
+# Import from web pages / other apps' HTML exports (best effort: the file picker varies).
+adb push "$(dirname "$0")/../demo/demo-import.html" /sdcard/Download/demo-import.html >/dev/null || true
+open_settings_item "Import web pages or exports"
+if [ -z "$(find_node "demo-import.html")" ]; then
+  [ -n "$(find_node "Show roots")" ] && adb shell input tap $(find_node "Show roots") && sleep 2
+  [ -n "$(find_node "Downloads")" ] && adb shell input tap $(find_node "Downloads") && sleep 3
+fi
+POS="$(find_node "demo-import.html")"
+if [ -n "$POS" ]; then
+  # shellcheck disable=SC2086
+  adb shell input tap $POS
+  sleep 1
+  # Multiple selection: a tap may only select the file; confirm if the picker asks.
+  [ -n "$(find_node "Select")" ] && adb shell input tap $(find_node "Select") && sleep 2
+  [ -n "$(find_node "SELECT")" ] && adb shell input tap $(find_node "SELECT") && sleep 2
+  wait_for "Found 2 recipes"
+  shot html-import-preview
+  tap "Import (2)"
+  wait_for "Imported 2 recipes"
+  shot html-import-result
+  tap "Close"
+  echo "HTML import passed."
+else
+  echo "WARNING: could not find the HTML demo file in the picker; skipped HTML import test."
+  adb shell input keyevent 4
+  sleep 2
+fi
+check_alive
+
+# A page shared from the browser opens "Import from a link" with the address filled in.
+adb shell am start -n "$PKG/.MainActivity" -a android.intent.action.SEND -t text/plain \
+  --es android.intent.extra.TEXT "'Try this https://example.com/recipe'" >/dev/null
+wait_for "Import from a link"
+shot import-link-shared
+tap "Cancel"
+check_alive
+
 echo "Smoke test passed."

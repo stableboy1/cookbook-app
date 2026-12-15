@@ -19,6 +19,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Lightbulb
@@ -88,7 +90,12 @@ import io.github.stableboy1.cookbook.resources.share_chooser_backup
 import io.github.stableboy1.cookbook.resources.theme_dark
 import io.github.stableboy1.cookbook.resources.theme_light
 import io.github.stableboy1.cookbook.resources.theme_system
+import io.github.stableboy1.cookbook.resources.web_import_files
+import io.github.stableboy1.cookbook.resources.web_import_files_hint
+import io.github.stableboy1.cookbook.resources.web_import_link_row_hint
+import io.github.stableboy1.cookbook.resources.web_import_link_title
 import io.github.stableboy1.cookbook.ui.components.SwitchRow
+import io.github.stableboy1.cookbook.ui.importer.rememberWebImport
 import io.github.stableboy1.cookbook.ui.theme.LocalAccent
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
@@ -124,6 +131,7 @@ fun SettingsScreen(
             snackbar.showSnackbar(message)
         }
     }
+    val webImport = rememberWebImport(backup)
     val backupSubject = stringResource(Res.string.backup_share_subject)
     val backupChooser = stringResource(Res.string.share_chooser_backup)
 
@@ -198,6 +206,10 @@ fun SettingsScreen(
                     }
                     RowDivider()
                     LinkRow(Icons.Filled.Download, Res.string.menu_import, Res.string.import_hint, backupLauncher::importRecipes)
+                    RowDivider()
+                    LinkRow(Icons.Filled.Link, Res.string.web_import_link_title, Res.string.web_import_link_row_hint) { webImport.askLink() }
+                    RowDivider()
+                    LinkRow(Icons.Filled.Description, Res.string.web_import_files, Res.string.web_import_files_hint, webImport::chooseFiles)
                 }
             }
 

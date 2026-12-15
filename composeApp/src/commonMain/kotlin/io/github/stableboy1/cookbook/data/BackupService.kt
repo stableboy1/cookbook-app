@@ -100,6 +100,33 @@ class BackupService(private val repository: RecipeRepository) {
         return ImportResult(imported, skipped)
     }
 
+    /** Saves recipes read from web pages or HTML files, skipping titles that already exist. */
+    suspend fun importParsed(recipes: List<ParsedRecipe>): ImportResult {
+        val existing = repository.getAllTitles().map { it.trim().lowercase() }.toMutableSet()
+        var imported = 0
+        var skipped = 0
+        for (recipe in recipes) {
+            val title = recipe.title.trim()
+            if (title.isEmpty() || !existing.add(title.lowercase())) {
+                skipped++
+                continue
+            }
+            repository.saveRecipe(
+                RecipeDraft(
+                    id = 0,
+                    title = title,
+                    photoPath = null,
+                    ingredients = recipe.ingredients.map(IngredientParser::parseLine),
+                    steps = recipe.steps,
+                    notes = recipe.notes,
+                    tags = emptyList(),
+                ),
+            )
+            imported++
+        }
+        return ImportResult(imported, skipped)
+    }
+
     companion object {
         const val FORMAT = "seppes-cookbook"
 

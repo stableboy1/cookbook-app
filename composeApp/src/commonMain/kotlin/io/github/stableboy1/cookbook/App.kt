@@ -24,6 +24,8 @@ import io.github.stableboy1.cookbook.ui.home.HomeScreen
 import io.github.stableboy1.cookbook.ui.home.HomeViewModel
 import io.github.stableboy1.cookbook.ui.settings.SettingsScreen
 import io.github.stableboy1.cookbook.ui.share.IncomingFileDialog
+import io.github.stableboy1.cookbook.ui.importer.rememberWebImport
+import io.github.stableboy1.cookbook.platform.findRecipeLink
 import io.github.stableboy1.cookbook.ui.settings.SettingsViewModel
 import io.github.stableboy1.cookbook.ui.tags.TagsScreen
 import io.github.stableboy1.cookbook.ui.tags.TagsViewModel
@@ -56,6 +58,8 @@ fun App(
     onDarkTheme: (Boolean) -> Unit = {},
     incomingFile: String? = null,
     onIncomingFileHandled: () -> Unit = {},
+    incomingText: String? = null,
+    onIncomingTextHandled: () -> Unit = {},
 ) {
     val repository = container.repository
     // null until read from the database (avoids a flash of the wrong theme or language).
@@ -74,7 +78,7 @@ fun App(
     }
     LaunchedEffect(dark) { onDarkTheme(dark) }
     ProvideAppLanguage(lang.code) {
-        AppContent(container, dark, keepScreenOn, incomingFile, onIncomingFileHandled)
+        AppContent(container, dark, keepScreenOn, incomingFile, onIncomingFileHandled, incomingText, onIncomingTextHandled)
     }
 }
 
@@ -85,9 +89,19 @@ private fun AppContent(
     keepScreenOn: Boolean,
     incomingFile: String?,
     onIncomingFileHandled: () -> Unit,
+    incomingText: String?,
+    onIncomingTextHandled: () -> Unit,
 ) {
     CookbookTheme(darkTheme = dark) {
         IncomingFileDialog(container.backup, incomingFile, onIncomingFileHandled)
+        // A page shared from the browser: offer to import it (the link dialog shows it first).
+        val webImport = rememberWebImport(container.backup)
+        LaunchedEffect(incomingText) {
+            incomingText?.let { text ->
+                webImport.askLink(findRecipeLink(text) ?: text.trim())
+                onIncomingTextHandled()
+            }
+        }
         val nav = rememberNavController()
         NavHost(navController = nav, startDestination = HomeRoute) {
             composable<HomeRoute> { entry ->
