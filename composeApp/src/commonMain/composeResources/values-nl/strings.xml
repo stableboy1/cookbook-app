@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dutch. Missing strings fall back to values/strings.xml (English). -->
+<resources>
+    <!-- The app's name stays the same in every language. -->
+    <string name="app_title">Seppe’s cookbook</string>
+
+    <!-- Common actions -->
+    <string name="back">Terug</string>
+    <string name="next">Volgende</string>
+    <string name="save">Opslaan</string>
+    <string name="cancel">Annuleren</string>
+    <string name="close">Sluiten</string>
+    <string name="edit">Bewerken</string>
+    <string name="delete">Verwijderen</string>
+    <string name="remove">Weghalen</string>
+
+    <!-- Home -->
+    <string name="add_recipe">Recept toevoegen</string>
+    <string name="show_as_list">Toon als lijst</string>
+    <string name="show_as_grid">Toon als raster</string>
+    <string name="search_placeholder">Zoek recepten of ingrediënten</string>
+    <string name="search_clear">Zoekopdracht wissen</string>
+    <string name="filter_favorites">Favorieten</string>
+    <string name="favorite">Favoriet</string>
+    <string name="home_empty_title">Je kookboek is nog leeg</string>
+    <string name="home_empty_body">Tik op “Recept toevoegen” om je eerste recept te bewaren.</string>
+    <string name="home_no_results">Geen recepten gevonden.</string>
+    <string name="clear_filter">Zoekopdracht en filter wissen</string>
+    <string name="menu_manage_tags">Tags beheren</string>
+    <string name="menu_export">Recepten exporteren</string>
+    <string name="menu_import">Recepten importeren</string>
+    <string name="export_done">%1$d recepten geëxporteerd</string>
+    <string name="export_failed">Exporteren is mislukt. Probeer het opnieuw.</string>
+    <string name="import_done">%1$d recepten geïmporteerd</string>
+    <string name="import_done_skipped">%1$d recepten geïmporteerd, %2$d overgeslagen die al in je kookboek staan</string>
+    <string name="import_failed">Dit bestand kan niet geïmporteerd worden. Kies een .zip- of .json-bestand van het kookboek.</string>
+    <string name="clear_tags">Tags wissen</string>
+    <string name="menu_sort">Recepten sorteren</string>
+    <string name="sort_favorites_first">Favorieten eerst</string>
+    <string name="sort_newest_first">Nieuwste eerst</string>
+    <string name="sort_a_to_z">A tot Z</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Instellingen</string>
+    <string name="settings_appearance">Weergave</string>
+    <string name="settings_appearance_hint">Hoe de app eruitziet.</string>
+    <string name="theme_light">Licht</string>
+    <string name="theme_dark">Donker</string>
+    <string name="theme_system">Zoals mijn telefoon</string>
+    <string name="settings_cooking">Tijdens het koken</string>
+    <string name="keep_screen_on">Scherm aan laten</string>
+    <string name="keep_screen_on_hint">Alleen zolang een recept open staat</string>
+    <string name="settings_language">Taal</string>
+    <string name="settings_recipes">Recepten &amp; tags</string>
+    <string name="manage_tags_hint">Hernoemen, samenvoegen of verwijderen</string>
+    <string name="export_hint">Bewaar een back-up met foto’s</string>
+    <string name="share_backup">Back-up delen</string>
+    <string name="share_backup_hint">Stuur een back-up per mail of naar Drive</string>
+    <string name="import_hint">Uit een back-up of het demobestand</string>
+    <string name="backup_share_subject">Back-up van Seppe’s cookbook</string>
+    <string name="backup_share_body">Een back-up van %1$d recepten, met foto’s. Terugzetten: open de app, Instellingen, Recepten importeren, en kies dit bestand.</string>
+    <string name="share_chooser_backup">Back-up sturen via</string>
+    <string name="app_version">Seppe’s cookbook · versie %1$s</string>
+
+    <!-- Share a recipe -->
+    <string name="share">Delen</string>
+    <string name="share_title">“%1$s” delen</string>
+    <string name="share_hint">Verstuurd als tekst die iedereen kan lezen, zonder de app.</string>
+    <string name="share_include_photo">Foto meesturen</string>
+    <string name="share_include_photo_hint">WhatsApp en mail tonen hem bij de tekst</string>
+    <string name="share_include_extra">Extra info meesturen</string>
+    <string name="share_button">Delen…</string>
+    <string name="share_chooser">Recept delen via</string>
+    <string name="share_footer">— uit Seppe’s cookbook</string>
+    <string name="share_failed">Delen is mislukt. Probeer het opnieuw.</string>
+
+    <!-- Manage tags -->
+    <string name="tags_title">Tags beheren</string>
+    <string name="tags_manage_hint">Tik op een tag om hem te hernoemen. Geef je hem de naam van een bestaande tag, dan worden ze samengevoegd.</string>
+    <string name="tags_empty">Nog geen tags. Voeg ze toe in de laatste stap als je een recept toevoegt.</string>
+    <string name="tag_recipe_count">%1$d recepten</string>
+    <string name="tag_recipe_count_one">1 recept</string>
+    <string name="tag_rename_title">Tag hernoemen</string>
+    <string name="tag_name">Naam van de tag</string>
+    <string name="rename">Hernoemen</string>
+    <string name="tag_delete_everywhere">Tag overal verwijderen</string>
+    <string name="tag_delete_title">“%1$s” verwijderen?</string>
+    <string name="tag_delete_body">De tag verdwijnt van alle %1$d recepten die hem hebben. De recepten zelf blijven.</string>
+    <string name="tag_delete_body_one">De tag verdwijnt van het ene recept dat hem heeft. Het recept zelf blijft.</string>
+    <string name="tag_delete_body_none">Geen enkel recept gebruikt deze tag. Hij verdwijnt uit de suggesties.</string>
+
+    <!-- Detail -->
+    <string name="section_ingredients">Ingrediënten</string>
+    <string name="section_steps">Stappen</string>
+    <string name="section_extra_info">Extra info</string>
+    <string name="favorite_add">Toevoegen aan favorieten</string>
+    <string name="favorite_remove">Verwijderen uit favorieten</string>
+    <string name="delete_confirm_title">Recept verwijderen?</string>
+    <string name="tag_remove_here">Weghalen bij dit recept</string>
+    <string name="tag_removed">“%1$s” weggehaald bij dit recept</string>
+    <string name="undo">Ongedaan maken</string>
+    <string name="tag_options">Opties voor tag %1$s</string>
+    <string name="delete_confirm_body">“%1$s” en de foto worden verwijderd. Dit kan niet ongedaan worden gemaakt.</string>
+
+    <!-- Add / edit -->
+    <string name="new_recipe">Nieuw recept</string>
+    <string name="edit_recipe">Recept bewerken</string>
+    <string name="step_label_basics">Foto, titel</string>
+    <string name="step_label_ingredients">Ingrediënten</string>
+    <string name="step_label_steps">Stappen</string>
+    <string name="step_label_extra">Extra info</string>
+    <string name="step_label_tags">Tags</string>
+    <string name="photo_take">Foto nemen</string>
+    <string name="photo_from_gallery">Galerij</string>
+    <string name="photo_remove">Foto verwijderen</string>
+    <string name="photo_error">Die foto kon niet geladen worden. Probeer het opnieuw.</string>
+    <string name="title">Titel</string>
+    <string name="title_required">Geef een titel om het recept te bewaren</string>
+    <string name="ingredients_hint">Hoeveelheid en eenheid zijn optioneel, bv. “1/2” of “een snuifje”.</string>
+    <string name="ingredient_quantity">Hoev.</string>
+    <string name="ingredient_unit">Eenheid</string>
+    <string name="ingredient_name">Ingrediënt</string>
+    <string name="unit_none">Geen eenheid</string>
+    <string name="unit_tbsp">el</string>
+    <string name="unit_tsp">tl</string>
+    <string name="ingredients_mode_structured">Hoeveelheid + eenheid</string>
+    <string name="ingredients_mode_free">Vrije tekst</string>
+    <string name="ingredients_free_hint">Eén ingrediënt per regel, geschreven zoals je wilt.</string>
+    <string name="paste_list">Lijst plakken</string>
+    <string name="paste_title">Ingrediënten plakken</string>
+    <string name="paste_hint">Eén ingrediënt per regel. Hoeveelheden zoals “200 gr” worden herkend.</string>
+    <string name="paste_field">Ingrediënten, één per regel</string>
+    <string name="paste_add">Toevoegen</string>
+    <string name="steps_hint">Eén stap tegelijk. De Volgende-toets van het toetsenbord start de volgende stap.</string>
+    <string name="basics_hint">Alleen de titel is nodig. Je kunt bij elke stap opslaan.</string>
+    <string name="ingredient_free_placeholder">bv. 2 teentjes look, geplet</string>
+    <string name="extra_info_hint">Tips, waarschuwingen of serveerideeën. Staat onder de stappen.</string>
+    <string name="extra_info_placeholder">bv. Laat de kip minstens 15 minuten garen.</string>
+    <string name="add_ingredient">Ingrediënt toevoegen</string>
+    <string name="step_placeholder">Beschrijf deze stap</string>
+    <string name="add_step">Stap toevoegen</string>
+    <string name="tags_hint">Met tags vind je recepten later terug, bv. Avondeten, Vegetarisch, Snel.</string>
+    <string name="tag_input_label">Tag toevoegen</string>
+    <string name="add_tag">Tag toevoegen</string>
+    <string name="tags_suggestions">Jouw tags</string>
+    <string name="save_error">Het recept kon niet opgeslagen worden. Probeer het opnieuw.</string>
+    <string name="discard_title">Wijzigingen weggooien?</string>
+    <string name="discard_body">Wat je hier invulde, wordt niet bewaard.</string>
+    <string name="discard">Weggooien</string>
+    <string name="keep_editing">Verder bewerken</string>
+</resources>

@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -71,6 +72,8 @@ import io.github.stableboy1.cookbook.resources.favorite_remove
 import io.github.stableboy1.cookbook.resources.section_extra_info
 import io.github.stableboy1.cookbook.resources.section_ingredients
 import io.github.stableboy1.cookbook.resources.section_steps
+import io.github.stableboy1.cookbook.resources.share
+import io.github.stableboy1.cookbook.resources.share_failed
 import io.github.stableboy1.cookbook.resources.tag_delete_everywhere
 import io.github.stableboy1.cookbook.resources.tag_options
 import io.github.stableboy1.cookbook.resources.tag_remove_here
@@ -79,6 +82,10 @@ import io.github.stableboy1.cookbook.resources.undo
 import io.github.stableboy1.cookbook.platform.KeepScreenOn
 import io.github.stableboy1.cookbook.ui.components.DeleteTagDialog
 import io.github.stableboy1.cookbook.ui.components.RecipeImage
+import io.github.stableboy1.cookbook.ui.components.unitLabel
+import io.github.stableboy1.cookbook.ui.share.ShareOptions
+import io.github.stableboy1.cookbook.ui.share.ShareSheet
+import io.github.stableboy1.cookbook.ui.share.rememberShareRecipe
 import io.github.stableboy1.cookbook.ui.theme.LocalAccent
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
@@ -88,6 +95,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun DetailScreen(
     viewModel: DetailViewModel,
+    keepScreenOn: Boolean,
     onBack: () -> Unit,
     onEdit: () -> Unit,
 ) {
@@ -99,7 +107,11 @@ fun DetailScreen(
     val scope = rememberCoroutineScope()
 
     // Someone looking at a recipe is probably cooking: don't let the screen dim or lock.
-    KeepScreenOn()
+    if (keepScreenOn) KeepScreenOn()
+    var sharing by rememberSaveable { mutableStateOf(false) }
+    val shareRecipe = rememberShareRecipe(onFailed = {
+        scope.launch { snackbar.showSnackbar(getString(Res.string.share_failed)) }
+    })
 
     // Recipe gone (deleted): leave the screen.
     LaunchedEffect(state) {
@@ -121,6 +133,18 @@ fun DetailScreen(
                 },
                 actions = {
                     if (recipe != null) {
+                        IconButton(
+                            onClick = {
+                                // Nothing to choose (no photo, no extra info): go straight to the share sheet.
+                                if (recipe.photoPath == null && recipe.notes.isBlank()) {
+                                    shareRecipe(recipe, ShareOptions())
+                                } else {
+                                    sharing = true
+                                }
+                            },
+                        ) {
+                            Icon(Icons.Filled.Share, contentDescription = stringResource(Res.string.share))
+                        }
                         IconButton(onClick = viewModel::toggleFavorite) {
                             Icon(
                                 imageVector = if (recipe.isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
@@ -161,6 +185,17 @@ fun DetailScreen(
                 modifier = Modifier.padding(padding),
             )
         }
+    }
+
+    if (sharing && recipe != null) {
+        ShareSheet(
+            recipe = recipe,
+            onShare = { options ->
+                sharing = false
+                shareRecipe(recipe, options)
+            },
+            onDismiss = { sharing = false },
+        )
     }
 
     deleteTag?.let { tag ->
@@ -286,7 +321,7 @@ private fun SectionTitle(text: String) {
 
 @Composable
 private fun IngredientLine(ingredient: Ingredient) {
-    val amount = listOf(ingredient.quantity, ingredient.unit).filter { it.isNotBlank() }.joinToString(" ")
+    val amount = listOf(ingredient.quantity, unitLabel(ingredient.unit)).filter { it.isNotBlank() }.joinToString(" ")
     Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp)) {
         if (amount.isNotEmpty()) {
             Text(

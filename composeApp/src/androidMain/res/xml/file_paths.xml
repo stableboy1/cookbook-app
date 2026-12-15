@@ -2,4 +2,8 @@
 <paths>
     <!-- Temporary camera captures, before compression into app storage. -->
     <cache-path name="camera" path="camera/" />
+    <!-- Backup files made for the share sheet (mail, Drive). -->
+    <cache-path name="share" path="share/" />
+    <!-- Recipe photos, shared read-only with the app the user picks in the share sheet. -->
+    <files-path name="photos" path="photos/" />
 </paths>

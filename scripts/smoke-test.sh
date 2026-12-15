@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Installs the APK on a running emulator and walks through the main flows:
 # update over the previous build (data kept), add a recipe, force-stop and reopen,
-# search, and import/export (best effort, the system file picker varies).
+# search, import/export (best effort, the system file picker varies), settings,
+# sharing and the Dutch translation.
 # Saves screenshots along the way. Exits non-zero on any failure.
 set -euo pipefail
 
@@ -136,10 +137,31 @@ launch() {
   adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null
 }
 
-open_menu_item() {
-  tap "Menu"
+# Settings is taller than the screen: scroll down if the item isn't visible yet.
+tap_in_settings() {
+  sleep 1
+  if [ -z "$(find_node "$1")" ]; then
+    adb shell input swipe 540 1800 540 700 300   # scroll down
+    sleep 1
+  fi
+  if [ -z "$(find_node "$1")" ]; then
+    adb shell input swipe 540 700 540 1800 300   # scroll up
+    adb shell input swipe 540 700 540 1800 300
+    sleep 1
+  fi
   tap "$1"
+}
+
+open_settings_item() {
+  tap "Settings"
+  tap_in_settings "$1"
   sleep 3
+}
+
+sort_by() {
+  tap "Sort recipes"
+  tap "$1"
+  sleep 2
 }
 
 adb logcat -c
@@ -284,6 +306,19 @@ else
   echo "WARNING: could not confirm keep-screen-on from dumpsys."
 fi
 
+# Share: options sheet, then Android's share sheet (best effort: its look varies).
+tap "Share"
+wait_for "Share…"
+shot share-options
+tap "Share…"
+sleep 3
+shot share-chooser
+if [ -n "$(find_node "Share recipe via")" ]; then echo "Share sheet opened."; else echo "WARNING: share sheet not confirmed."; fi
+adb shell input keyevent 4
+sleep 2
+wait_for "Add to favorites"
+check_alive
+
 # Remove a tag from this recipe, then undo.
 tap "Options for tag Breakfast"
 shot tag-menu
@@ -323,7 +358,7 @@ tap "Clear search"
 
 # Import the demo recipes (best effort: depends on the system file picker).
 adb push "$(dirname "$0")/../demo/demo-recipes.json" /sdcard/Download/demo-recipes.json >/dev/null || true
-open_menu_item "Import recipes"
+open_settings_item "Import recipes"
 shot import-picker
 if [ -z "$(find_node "demo-recipes.json")" ]; then
   [ -n "$(find_node "Show roots")" ] && adb shell input tap $(find_node "Show roots") && sleep 2
@@ -346,10 +381,11 @@ else
   adb shell input keyevent 4
   sleep 2
 fi
-shot home-after-import
+shot settings-after-import
 
 # Export (best effort).
-open_menu_item "Export recipes"
+tap_in_settings "Export recipes"
+sleep 3
 shot export-picker
 POS="$(find_node "SAVE")"
 if [ -z "$POS" ]; then POS="$(find_node "Save")"; fi
@@ -365,7 +401,17 @@ else
   adb shell input keyevent 4
 fi
 
+# Share backup (best effort): the share sheet should open with the zip.
+tap_in_settings "Share backup"
+sleep 4
+shot share-backup-chooser
+if [ -n "$(find_node "Send backup via")" ]; then echo "Backup share sheet opened."; else echo "WARNING: backup share sheet not confirmed."; fi
+adb shell input keyevent 4
+sleep 2
+check_alive
+
 # Milestone 2: combined tag filters, sorting, manage tags, dark mode.
+tap "Back"
 launch
 wait_for "Seppe’s cookbook"
 tap "Breakfast"
@@ -382,25 +428,65 @@ tap "Clear tags"
 sleep 1
 shot filters-cleared
 
-open_menu_item "Newest first"
+sort_by "Newest first"
 shot sort-newest-first
-open_menu_item "Favorites first"
+sort_by "Favorites first"
 
-open_menu_item "Manage tags"
+open_settings_item "Manage tags"
 wait_for "Breakfast"
 check_alive
 shot manage-tags
 tap "Back"
+wait_for "Settings"
+shot settings
 
-open_menu_item "Dark mode"
-wait_for "Seppe’s cookbook"
+# Theme: dark, then back to following the phone (the default).
+tap_in_settings "Dark"
+sleep 2
 check_alive
+shot settings-dark
+tap "Back"
+wait_for "Seppe’s cookbook"
 shot home-dark
 tap "Test pancakes"
 wait_for "Edit"
 shot detail-dark
 tap "Back"
-open_menu_item "Dark mode"   # back to light for the next run
+open_settings_item "Like my phone"
+check_alive
+
+# Keep screen on can be switched off.
+tap_in_settings "Keep screen on"
+sleep 1
+shot keep-screen-off
+tap "Back"
+tap "Test pancakes"
+wait_for "Edit"
+if adb shell dumpsys window windows 2>/dev/null | grep -q "KEEP_SCREEN_ON"; then
+  echo "WARNING: screen still kept on after switching it off."
+else
+  echo "Keep-screen-on switched off."
+fi
+tap "Back"
+open_settings_item "Keep screen on"   # back on for the next run
+
+# Dutch: the whole app switches, then back to English.
+tap_in_settings "Nederlands"
+wait_for "Instellingen"
+check_alive
+shot settings-dutch
+tap "Terug"
+wait_for "Recept toevoegen"
+shot home-dutch
+tap "Test pancakes"
+wait_for "Bewerken"
+shot detail-dutch
+tap "Terug"
+tap "Instellingen"
+tap_in_settings "English"
+wait_for "Settings"
+tap "Back"
+wait_for "Add recipe"
 check_alive
 
 echo "Smoke test passed."

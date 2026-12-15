@@ -55,9 +55,6 @@ class HomeViewModel(private val repository: RecipeRepository) : ViewModel() {
     val viewMode: StateFlow<ViewMode?> =
         repository.observeViewMode().stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    val darkMode: StateFlow<Boolean> =
-        repository.observeDarkMode().stateIn(viewModelScope, SharingStarted.Eagerly, false)
-
     fun onQueryChange(value: String) {
         query = value
     }
@@ -89,9 +86,5 @@ class HomeViewModel(private val repository: RecipeRepository) : ViewModel() {
 
     fun setSort(sort: RecipeSort) {
         viewModelScope.launch { repository.setSort(sort) }
-    }
-
-    fun setDarkMode(dark: Boolean) {
-        viewModelScope.launch { repository.setDarkMode(dark) }
     }
 }

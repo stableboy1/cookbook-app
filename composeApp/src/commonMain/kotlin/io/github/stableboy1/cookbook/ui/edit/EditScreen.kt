@@ -113,6 +113,7 @@ import io.github.stableboy1.cookbook.resources.ingredients_free_hint
 import io.github.stableboy1.cookbook.resources.ingredients_mode_free
 import io.github.stableboy1.cookbook.resources.ingredients_mode_structured
 import io.github.stableboy1.cookbook.resources.unit_none
+import io.github.stableboy1.cookbook.ui.components.unitLabel
 import io.github.stableboy1.cookbook.resources.ingredient_name
 import io.github.stableboy1.cookbook.resources.ingredient_quantity
 import io.github.stableboy1.cookbook.resources.ingredient_unit
@@ -577,7 +578,7 @@ private fun UnitPicker(unit: String, onUnit: (String) -> Unit, modifier: Modifie
             modifier = Modifier.fillMaxWidth().height(56.dp),
         ) {
             Text(
-                unit.ifBlank { stringResource(Res.string.ingredient_unit) },
+                if (unit.isBlank()) stringResource(Res.string.ingredient_unit) else unitLabel(unit),
                 style = MaterialTheme.typography.bodyLarge,
                 color = if (unit.isBlank()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
@@ -596,7 +597,7 @@ private fun UnitPicker(unit: String, onUnit: (String) -> Unit, modifier: Modifie
             )
             EditViewModel.UNITS.forEach { option ->
                 DropdownMenuItem(
-                    text = { Text(option) },
+                    text = { Text(unitLabel(option)) },
                     onClick = {
                         onUnit(option)
                         open = false

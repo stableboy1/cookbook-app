@@ -2,6 +2,7 @@ package io.github.stableboy1.cookbook.data
 
 import io.github.stableboy1.cookbook.platform.PhotoStorage
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
@@ -45,6 +46,12 @@ data class RecipeDraft(
 )
 
 enum class ViewMode { GRID, LIST }
+
+/** Light, dark, or follow the phone's setting (the default). */
+enum class ThemeMode { LIGHT, DARK, SYSTEM }
+
+/** App languages. English is the default. */
+enum class AppLanguage(val code: String) { ENGLISH("en"), DUTCH("nl") }
 
 /** Home screen order. Favorites first is the default. */
 enum class RecipeSort { FAVORITES_FIRST, NEWEST_FIRST, A_TO_Z }
@@ -159,10 +166,28 @@ class RecipeRepository(
 
     suspend fun setSort(sort: RecipeSort) = dao.putSetting(SettingEntity(KEY_SORT, sort.name))
 
-    /** Light is the default. */
-    fun observeDarkMode(): Flow<Boolean> = dao.observeSetting(KEY_DARK_MODE).map { it == "true" }
+    /**
+     * Follows the phone by default. Someone who switched dark mode on in the old menu
+     * (milestone 2 "dark_mode" setting) keeps dark.
+     */
+    fun observeThemeMode(): Flow<ThemeMode> =
+        combine(dao.observeSetting(KEY_THEME), dao.observeSetting(KEY_DARK_MODE)) { theme, oldDark ->
+            ThemeMode.entries.firstOrNull { it.name == theme }
+                ?: if (oldDark == "true") ThemeMode.DARK else ThemeMode.SYSTEM
+        }
 
-    suspend fun setDarkMode(dark: Boolean) = dao.putSetting(SettingEntity(KEY_DARK_MODE, dark.toString()))
+    suspend fun setThemeMode(mode: ThemeMode) = dao.putSetting(SettingEntity(KEY_THEME, mode.name))
+
+    /** On by default: the screen stays on while a recipe page is open. */
+    fun observeKeepScreenOn(): Flow<Boolean> = dao.observeSetting(KEY_KEEP_SCREEN_ON).map { it != "false" }
+
+    suspend fun setKeepScreenOn(on: Boolean) = dao.putSetting(SettingEntity(KEY_KEEP_SCREEN_ON, on.toString()))
+
+    fun observeLanguage(): Flow<AppLanguage> = dao.observeSetting(KEY_LANGUAGE).map { value ->
+        AppLanguage.entries.firstOrNull { it.code == value } ?: AppLanguage.ENGLISH
+    }
+
+    suspend fun setLanguage(language: AppLanguage) = dao.putSetting(SettingEntity(KEY_LANGUAGE, language.code))
 
     private fun RecipeFull.toRecipe() = Recipe(
         id = recipe.id,
@@ -178,7 +203,10 @@ class RecipeRepository(
     companion object {
         private const val KEY_VIEW_MODE = "view_mode"
         private const val KEY_SORT = "sort"
-        private const val KEY_DARK_MODE = "dark_mode"
+        private const val KEY_DARK_MODE = "dark_mode" // milestone 2, replaced by KEY_THEME
+        private const val KEY_THEME = "theme"
+        private const val KEY_KEEP_SCREEN_ON = "keep_screen_on"
+        private const val KEY_LANGUAGE = "language"
 
         /** Trims, collapses spaces and removes duplicates (case-insensitive), keeping the first spelling. */
         fun normalizeTags(tags: List<String>): List<String> =

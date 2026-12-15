@@ -11,7 +11,6 @@
     <string name="edit">Edit</string>
     <string name="delete">Delete</string>
     <string name="remove">Remove</string>
-    <string name="menu">Menu</string>
 
     <!-- Home -->
     <string name="add_recipe">Add recipe</string>
@@ -38,7 +37,43 @@
     <string name="sort_favorites_first">Favorites first</string>
     <string name="sort_newest_first">Newest first</string>
     <string name="sort_a_to_z">A to Z</string>
-    <string name="menu_dark_mode">Dark mode</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_appearance_hint">How the app looks.</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_system">Like my phone</string>
+    <string name="settings_cooking">While cooking</string>
+    <string name="keep_screen_on">Keep screen on</string>
+    <string name="keep_screen_on_hint">Only while a recipe page is open</string>
+    <string name="settings_language">Language</string>
+    <!-- Each language in its own words: not translated. -->
+    <string name="language_english">English</string>
+    <string name="language_dutch">Nederlands</string>
+    <string name="settings_recipes">Recipes &amp; tags</string>
+    <string name="manage_tags_hint">Rename, merge or delete</string>
+    <string name="export_hint">Save a backup file with photos</string>
+    <string name="share_backup">Share backup</string>
+    <string name="share_backup_hint">Send a backup by mail or to Drive</string>
+    <string name="import_hint">From a backup or the demo file</string>
+    <string name="backup_share_subject">Backup of Seppe’s cookbook</string>
+    <string name="backup_share_body">A backup of %1$d recipes, with photos. To restore it: open the app, Settings, Import recipes, and choose this file.</string>
+    <string name="share_chooser_backup">Send backup via</string>
+    <string name="app_version">Seppe’s cookbook · version %1$s</string>
+
+    <!-- Share a recipe -->
+    <string name="share">Share</string>
+    <string name="share_title">Share “%1$s”</string>
+    <string name="share_hint">Sent as text anyone can read, without the app.</string>
+    <string name="share_include_photo">Include photo</string>
+    <string name="share_include_photo_hint">WhatsApp and mail show it with the text</string>
+    <string name="share_include_extra">Include extra info</string>
+    <string name="share_button">Share…</string>
+    <string name="share_chooser">Share recipe via</string>
+    <string name="share_footer">— from Seppe’s cookbook</string>
+    <string name="share_failed">Couldn’t share. Please try again.</string>
 
     <!-- Manage tags -->
     <string name="tags_title">Manage tags</string>
@@ -87,6 +122,9 @@
     <string name="ingredient_unit">Unit</string>
     <string name="ingredient_name">Ingredient</string>
     <string name="unit_none">No unit</string>
+    <!-- Units are saved as tbsp/tsp; these are how they are shown. -->
+    <string name="unit_tbsp">tbsp</string>
+    <string name="unit_tsp">tsp</string>
     <string name="ingredients_mode_structured">Amount + unit</string>
     <string name="ingredients_mode_free">Free text</string>
     <string name="ingredients_free_hint">One ingredient per line, written any way you like.</string>
