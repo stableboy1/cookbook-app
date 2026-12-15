@@ -37,8 +37,15 @@ jobs:
           version: latest
       - name: Apply migrations
         run: |
-          supabase link --project-ref "$SUPABASE_PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
-          supabase db push --password "$SUPABASE_DB_PASSWORD"
+          # On failure, show the last lines as annotations (job logs can't be read from everywhere).
+          run() {
+            "$@" > out.log 2>&1 && { cat out.log; return 0; }
+            cat out.log
+            tail -15 out.log | while IFS= read -r line; do echo "::error::${line:0:900}"; done
+            exit 1
+          }
+          run supabase link --project-ref "$SUPABASE_PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
+          run supabase db push --password "$SUPABASE_DB_PASSWORD"
 
   keep-awake:
     if: github.event_name == 'schedule'
