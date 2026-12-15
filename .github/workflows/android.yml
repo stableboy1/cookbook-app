@@ -28,7 +28,15 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Unit tests and release APK
-        run: ./gradlew :composeApp:testReleaseUnitTest :composeApp:assembleRelease --stacktrace
+        run: |
+          set -o pipefail
+          ./gradlew :composeApp:testReleaseUnitTest :composeApp:assembleRelease --stacktrace 2>&1 | tee build.log || {
+            # Show the errors as annotations (job logs can't be read from everywhere).
+            grep -E '^e: |^ERROR|What went wrong|Missing class|FAILED|Could not resolve|Caused by' build.log \
+              | grep -v '^\s*at ' | head -25 | while IFS= read -r line; do echo "::error::${line:0:900}"; done
+            grep -A6 'What went wrong' build.log | head -20 | while IFS= read -r line; do echo "::error::${line:0:900}"; done
+            exit 1
+          }
 
       - name: Rename APK
         run: |
