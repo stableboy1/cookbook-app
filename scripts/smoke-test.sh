@@ -81,7 +81,15 @@ check_alive() {
 }
 
 # A large test photo in the gallery (checks picking + downscaling).
-adb push "$(dirname "$0")/test-photo.jpg" /sdcard/Pictures/test-photo.jpg >/dev/null
+# Shared storage can take a moment after boot; retry, and never fail the test on this.
+for _ in $(seq 1 20); do
+  if adb shell mkdir -p /sdcard/Pictures >/dev/null 2>&1 &&
+     adb push "$(dirname "$0")/test-photo.jpg" /sdcard/Pictures/test-photo.jpg >/dev/null 2>&1; then
+    echo "Test photo pushed."
+    break
+  fi
+  sleep 3
+done
 adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/test-photo.jpg >/dev/null || true
 adb shell content call --uri content://media/external/file --method scan_volume --arg external_primary >/dev/null 2>&1 || true
 sleep 3
