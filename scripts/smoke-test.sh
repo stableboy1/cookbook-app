@@ -48,9 +48,32 @@ for n in root.iter("node"):
 ' "$1"
 }
 
+# Slow CI emulators sometimes show "<system app> isn't responding": tap "Wait" and go on.
+dismiss_anr() {
+  local pos
+  pos="$(dump | python3 -c '
+import sys, re, xml.etree.ElementTree as ET
+root = ET.fromstring(sys.stdin.read())
+texts = [n.get("text") for n in root.iter("node")]
+if any((t or "").endswith("isn\x27t responding") for t in texts):
+    for n in root.iter("node"):
+        if n.get("text") == "Wait":
+            x1, y1, x2, y2 = map(int, re.findall(r"\d+", n.get("bounds")))
+            print((x1 + x2) // 2, (y1 + y2) // 2)
+            break
+')"
+  if [ -n "$pos" ]; then
+    echo "Dismissed a system 'not responding' dialog."
+    # shellcheck disable=SC2086
+    adb shell input tap $pos
+    sleep 2
+  fi
+}
+
 wait_for() {
   for _ in $(seq 1 30); do
     if [ -n "$(find_node "$1")" ]; then return 0; fi
+    dismiss_anr
     sleep 1
   done
   echo "FAILED: '$1' not found on screen"
