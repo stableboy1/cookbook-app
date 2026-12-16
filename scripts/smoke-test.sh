@@ -201,11 +201,19 @@ open_settings_item() {
 }
 
 # For parts that run without "core": a favorite recipe called "Test pancakes".
-quick_recipe() {
-  sleep 2   # the first tap after a cold start can get lost
-  tap "Add recipe"
-  if [ -z "$(find_node "New recipe")" ]; then sleep 2; [ -n "$(find_node "Add recipe")" ] && tap "Add recipe"; fi
+# Opens the add-recipe screen. The first tap after a cold start can get lost: try again.
+new_recipe() {
+  sleep 2
+  for _ in 1 2 3; do
+    tap "Add recipe"
+    sleep 1.5
+    [ -n "$(find_node "New recipe")" ] && return 0
+  done
   wait_for "New recipe"
+}
+
+quick_recipe() {
+  new_recipe
   tap "Title"
   type_text "Test pancakes"
   hide_keyboard
@@ -230,8 +238,10 @@ adb uninstall "$PKG" >/dev/null 2>&1 || true
 # 1. Update test: a recipe made in the previous build must survive installing this one.
 if has_part core && [ -n "$PREVIOUS_APK" ] && [ -f "$PREVIOUS_APK" ]; then
   adb install "$PREVIOUS_APK"
+  echo "Update test: installing the previous build first."
   launch
-  tap "Add recipe"
+  wait_for "Add recipe"
+  new_recipe
   tap "Title"
   type_text "Old version recipe"
   hide_keyboard
@@ -267,8 +277,7 @@ if ! has_part core; then
   quick_recipe
 else
 # ---------- Part: core (add, edit, detail, cooking, share, search) ----------
-tap "Add recipe"
-wait_for "New recipe"
+new_recipe
 shot add-step1
 
 # Photo from gallery. The system picker UI differs per version, so this part is best effort.
