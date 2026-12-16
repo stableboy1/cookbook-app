@@ -665,13 +665,14 @@ if [ -n "$SIGNED_IN" ]; then
   wait_for "Post on your Feed"
   shot share-with-friends
   tap "Share"
-  wait_for "Shared with your friends"
-  echo "Shared on the Feed."
+  sleep 6   # the "Shared" message can fade before a screen dump; the Feed check below is what counts
   adb shell input keyevent 4
   sleep 2
   tap "Feed"
   wait_for_prefix "Test pancakes"
+  wait_for "Show recipe"
   shot feed-with-post
+  echo "Post shows on the Feed."
   tap "Friends"
   tap "Edit profile"
   wait_for "Your profile"
