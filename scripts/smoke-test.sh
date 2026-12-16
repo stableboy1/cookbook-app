@@ -240,7 +240,7 @@ PREV_OK=""
 if has_part core && [ -n "$PREVIOUS_APK" ] && [ -f "$PREVIOUS_APK" ]; then
   echo "Update test: installing the previous build first."
   PREV_OUT=$(adb install "$PREVIOUS_APK" 2>&1) && PREV_OK=1
-  echo "$PREV_OUT"
+  echo "$PREV_OUT" | tee "$SHOTS/update-test.txt"
   [ -n "$PREV_OK" ] || echo "::warning::Couldn't install the previous build (${PREV_OUT//$'\n'/ }); update test skipped."
 fi
 if [ -n "$PREV_OK" ]; then
