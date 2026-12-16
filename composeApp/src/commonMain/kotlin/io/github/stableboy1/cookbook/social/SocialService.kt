@@ -25,6 +25,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 
@@ -219,7 +221,7 @@ class SocialService {
     }
 
     private suspend fun isUsernameTaken(username: String): Boolean =
-        client.from("profiles").select { filter { eq("username", username) } }.decodeList<Profile>().isNotEmpty()
+        !client.postgrest.rpc("username_available", buildJsonObject { put("name", username) }).decodeAs<Boolean>()
 
     // ---- Friends ----
 
