@@ -1,6 +1,11 @@
 package io.github.stableboy1.cookbook.ui.social
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material.icons.automirrored.filled.MenuBook
+import io.github.stableboy1.cookbook.resources.share_recipes_hint
+import io.github.stableboy1.cookbook.resources.share_recipes_title
+import io.github.stableboy1.cookbook.ui.components.SwitchRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -103,6 +108,7 @@ fun FriendsScreen(
     backup: BackupService,
     onBack: () -> Unit,
     onProfile: () -> Unit,
+    onOpenFriend: (Profile) -> Unit,
 ) {
     val account by viewModel.account.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
@@ -133,7 +139,7 @@ fun FriendsScreen(
                 Account.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
                 Account.SignedOut -> SignInForms(viewModel)
                 is Account.NeedsProfile -> FinishProfile(viewModel)
-                is Account.SignedIn -> FriendsContent(viewModel, a.profile, backup, onProfile)
+                is Account.SignedIn -> FriendsContent(viewModel, a.profile, backup, onProfile, onOpenFriend)
             }
         }
     }
@@ -159,7 +165,13 @@ private fun FinishProfile(viewModel: SocialViewModel) {
 }
 
 @Composable
-private fun FriendsContent(viewModel: SocialViewModel, me: Profile, backup: BackupService, onProfile: () -> Unit) {
+private fun FriendsContent(
+    viewModel: SocialViewModel,
+    me: Profile,
+    backup: BackupService,
+    onProfile: () -> Unit,
+    onOpenFriend: (Profile) -> Unit,
+) {
     val friends by viewModel.friends.collectAsStateWithLifecycle()
     var removing by remember { mutableStateOf<Profile?>(null) }
     val sharer = rememberRecipeSharer(backup)
@@ -188,6 +200,13 @@ private fun FriendsContent(viewModel: SocialViewModel, me: Profile, backup: Back
                         Icon(Icons.Filled.Edit, contentDescription = stringResource(Res.string.profile_edit), tint = LocalAccent.current)
                     }
                 }
+                SwitchRow(
+                    title = stringResource(Res.string.share_recipes_title),
+                    subtitle = stringResource(Res.string.share_recipes_hint),
+                    checked = me.shareRecipes,
+                    onCheckedChange = viewModel::setShareRecipes,
+                    icon = Icons.AutoMirrored.Filled.MenuBook,
+                )
                 OutlinedButton(
                     onClick = {
                         sharer.share(
@@ -265,7 +284,7 @@ private fun FriendsContent(viewModel: SocialViewModel, me: Profile, backup: Back
             Hint(stringResource(Res.string.friends_empty))
         }
         friends.friends.forEach { person ->
-            PersonRow(person) {
+            PersonRow(person, onClick = { onOpenFriend(person) }) {
                 IconButton(onClick = { removing = person }) {
                     Icon(Icons.Filled.PersonRemove, contentDescription = stringResource(Res.string.friend_remove))
                 }
@@ -301,11 +320,13 @@ private fun FriendsContent(viewModel: SocialViewModel, me: Profile, backup: Back
 }
 
 @Composable
-private fun PersonRow(person: Profile, actions: @Composable () -> Unit) {
+private fun PersonRow(person: Profile, onClick: (() -> Unit)? = null, actions: @Composable () -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 20.dp, vertical = 6.dp),
+        modifier = Modifier.fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .heightIn(min = 64.dp).padding(horizontal = 20.dp, vertical = 6.dp),
     ) {
         Avatar(person.name, person.avatarUrl, size = 44.dp)
         Column(Modifier.weight(1f)) {

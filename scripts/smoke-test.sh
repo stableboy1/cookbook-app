@@ -715,7 +715,27 @@ if [ -n "$SIGNED_IN" ]; then
   wait_for "Show recipe"
   shot feed-with-post
   echo "Post shows on the Feed."
+  # Step 3: like, comment, Chats tab, "Friends can see my recipes".
+  tap "Like"
+  wait_for "Unlike"
+  tap "Comments"
+  wait_for "Add a comment"
+  tap "Add a comment"
+  type_text "Looks good"
+  hide_keyboard
+  tap "Send comment"
+  wait_for_prefix "Looks"
+  shot comments
+  adb shell input keyevent 4
+  sleep 1
+  tap "Chats"
+  wait_for_prefix "No chats yet"
+  shot chats-tab
   tap "Friends"
+  tap "Friends can see my recipes"
+  sleep 8
+  shot share-recipes-on
+  echo "Like, comment, Chats and recipe sharing ran."
   tap "Edit profile"
   wait_for "Your profile"
   adb shell input swipe 540 1800 540 700 300

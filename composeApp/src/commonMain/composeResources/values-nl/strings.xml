@@ -321,4 +321,25 @@
     </plurals>
     <string name="time_minutes">%1$d min</string>
     <string name="time_hours">%1$d u</string>
+    <string name="chats_start">Begin een chat</string>
+    <string name="chat_empty">Zeg hallo tegen %1$s, of stuur een recept via de knop Delen.</string>
+    <string name="chat_placeholder">Bericht</string>
+    <string name="chat_send">Versturen</string>
+    <string name="chat_delete_title">Dit bericht verwijderen?</string>
+    <string name="post_like">Leuk</string>
+    <string name="post_unlike">Niet meer leuk</string>
+    <string name="post_comments">Reacties</string>
+    <string name="post_made_it">Ik heb dit gemaakt</string>
+    <string name="post_made_it_count">%1$d keer gemaakt</string>
+    <string name="comments_title">Over “%1$s”</string>
+    <string name="comments_empty">Nog geen reacties.</string>
+    <string name="comment_placeholder">Schrijf een reactie</string>
+    <string name="comment_send">Reactie versturen</string>
+    <string name="comment_delete">Reactie verwijderen</string>
+    <string name="made_it_badge">heeft dit gemaakt</string>
+    <string name="made_it_hint">Voeg een foto van je gerecht toe. Wat je hieronder typt, komt erbij.</string>
+    <string name="share_recipes_title">Vrienden zien mijn recepten</string>
+    <string name="share_recipes_hint">Je vrienden kunnen je kookboek bekijken en recepten bewaren. Uit: ze zien alleen wat je deelt.</string>
+    <string name="friend_recipes_empty">%1$s heeft nog geen recepten.</string>
+    <string name="friend_recipes_not_shared">%1$s deelt zijn of haar kookboek niet. Je ziet wel wat er op de Feed komt.</string>
 </resources>

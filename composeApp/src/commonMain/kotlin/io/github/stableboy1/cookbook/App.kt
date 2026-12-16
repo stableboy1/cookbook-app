@@ -26,6 +26,7 @@ import io.github.stableboy1.cookbook.ui.home.HomeViewModel
 import io.github.stableboy1.cookbook.ui.settings.SettingsScreen
 import io.github.stableboy1.cookbook.ui.social.FeedScreen
 import io.github.stableboy1.cookbook.ui.social.FeedViewModel
+import io.github.stableboy1.cookbook.ui.social.FriendRecipesScreen
 import io.github.stableboy1.cookbook.ui.social.FriendsScreen
 import io.github.stableboy1.cookbook.ui.social.ProfileScreen
 import io.github.stableboy1.cookbook.ui.social.SocialViewModel
@@ -62,6 +63,9 @@ object ProfileRoute
 
 @Serializable
 object FeedRoute
+
+@Serializable
+data class FriendRecipesRoute(val friendId: String)
 
 /**
  * [onDarkTheme] lets the platform match its status/navigation bar icons.
@@ -117,12 +121,15 @@ private fun AppContent(
                 onIncomingTextHandled()
             }
         }
+        LaunchedEffect(Unit) { container.recipeSharing.run() }
         val nav = rememberNavController()
         val friends by container.social.friends.collectAsState()
         val feed by container.social.feed.collectAsState()
         val feedSeenFlow = remember { container.repository.observeFeedSeen() }
         val feedSeen by feedSeenFlow.collectAsState(initial = Long.MAX_VALUE)
-        val newPosts = feed.orEmpty().any { !it.mine && it.createdAt > feedSeen }
+        val chatMessages by container.social.messages.collectAsState()
+        val newPosts = feed.orEmpty().any { !it.mine && it.createdAt > feedSeen } ||
+            chatMessages.orEmpty().any { !it.mine && it.createdAt > feedSeen }
         NavHost(navController = nav, startDestination = HomeRoute) {
             composable<HomeRoute> { entry ->
                 // Coming back to Home: check for new posts and friend requests (quietly).
@@ -164,6 +171,15 @@ private fun AppContent(
                     backup = container.backup,
                     onBack = { nav.popIfActive(entry) },
                     onProfile = { if (entry.isActive()) nav.navigate(ProfileRoute) },
+                    onOpenFriend = { friend -> if (entry.isActive()) nav.navigate(FriendRecipesRoute(friend.id)) },
+                )
+            }
+            composable<FriendRecipesRoute> { entry ->
+                val route = entry.toRoute<FriendRecipesRoute>()
+                FriendRecipesScreen(
+                    viewModel = viewModel { FeedViewModel(container.social, container.backup, container.repository) },
+                    friendId = route.friendId,
+                    onBack = { nav.popIfActive(entry) },
                 )
             }
             composable<ProfileRoute> { entry ->

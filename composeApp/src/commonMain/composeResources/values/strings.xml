@@ -323,4 +323,25 @@
     </plurals>
     <string name="time_minutes">%1$d min</string>
     <string name="time_hours">%1$d h</string>
+    <string name="chats_start">Start a chat</string>
+    <string name="chat_empty">Say hi to %1$s, or send a recipe from its Share button.</string>
+    <string name="chat_placeholder">Message</string>
+    <string name="chat_send">Send</string>
+    <string name="chat_delete_title">Delete this message?</string>
+    <string name="post_like">Like</string>
+    <string name="post_unlike">Unlike</string>
+    <string name="post_comments">Comments</string>
+    <string name="post_made_it">I made this</string>
+    <string name="post_made_it_count">%1$d made this</string>
+    <string name="comments_title">About “%1$s”</string>
+    <string name="comments_empty">No comments yet.</string>
+    <string name="comment_placeholder">Add a comment</string>
+    <string name="comment_send">Send comment</string>
+    <string name="comment_delete">Delete comment</string>
+    <string name="made_it_badge">made this</string>
+    <string name="made_it_hint">Add a photo of your dish. What you typed below goes with it.</string>
+    <string name="share_recipes_title">Friends can see my recipes</string>
+    <string name="share_recipes_hint">Your friends can browse your cookbook and save recipes. Off: they only see what you share.</string>
+    <string name="friend_recipes_empty">%1$s has no recipes yet.</string>
+    <string name="friend_recipes_not_shared">%1$s doesn’t share their cookbook. You still see what they post on the Feed.</string>
 </resources>

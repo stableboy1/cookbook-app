@@ -32,6 +32,7 @@ data class Recipe(
     val createdAt: Long = 0,
     val servings: Int? = null,
     val totalMinutes: Int? = null,
+    val updatedAt: Long = 0,
 )
 
 /**
@@ -243,6 +244,10 @@ class RecipeRepository(
         if (dao.observeSetting(KEY_BACKUP_MARK).first() == null) setBackupMark(recipeCount())
     }
 
+    /** Emits whenever a recipe is added, changed or deleted. */
+    fun observeChanges(): Flow<Pair<Int, Long>> =
+        combine(dao.observeRecipeCount(), dao.observeLastUpdate()) { count, last -> count to last }
+
     suspend fun recipeCount(): Int = dao.observeRecipeCount().first()
 
     private fun RecipeFull.toRecipe() = Recipe(
@@ -257,6 +262,7 @@ class RecipeRepository(
         createdAt = recipe.createdAt,
         servings = recipe.servings,
         totalMinutes = recipe.totalMinutes,
+        updatedAt = recipe.updatedAt,
     )
 
     companion object {

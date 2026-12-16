@@ -161,6 +161,8 @@ class SocialViewModel(val social: SocialService, private val photos: PhotoStorag
 
     fun add(profile: Profile) = launchCall { social.sendRequest(profile) }
 
+    fun setShareRecipes(on: Boolean) = launchCall { social.setShareRecipes(on) }
+
     fun accept(profile: Profile) = launchCall { social.accept(profile) }
 
     fun remove(profile: Profile) = launchCall { social.remove(profile) }

@@ -12,7 +12,13 @@ import io.github.stableboy1.cookbook.platform.downloadPhoto
 import io.github.stableboy1.cookbook.resources.Res
 import io.github.stableboy1.cookbook.resources.feed_already_have
 import io.github.stableboy1.cookbook.resources.feed_saved
+import io.github.stableboy1.cookbook.social.ChatMessage
+import io.github.stableboy1.cookbook.social.Comment
 import io.github.stableboy1.cookbook.social.FeedPost
+import io.github.stableboy1.cookbook.social.FriendRecipe
+import io.github.stableboy1.cookbook.social.PostRecipe
+import io.github.stableboy1.cookbook.social.Profile
+import io.github.stableboy1.cookbook.platform.shareJpeg
 import io.github.stableboy1.cookbook.social.SocialException
 import io.github.stableboy1.cookbook.social.SocialProblem
 import io.github.stableboy1.cookbook.social.SocialService
@@ -48,6 +54,7 @@ class FeedViewModel(
             try {
                 social.refreshFeed()
                 social.refreshFriends()
+                social.refreshMessages()
             } catch (e: SocialException) {
                 _messages.send(SocialViewModel.Message(e.problem.message(), e.detail.takeIf { e.problem == SocialProblem.FAILED }))
             } finally {
@@ -63,26 +70,74 @@ class FeedViewModel(
     }
 
     /** Copies a friend's recipe (and photo) into your own cookbook. */
-    fun save(post: FeedPost) {
-        if (post.id in saving) return
+    fun save(post: FeedPost) = save(post.id, post.title, post.recipe, post.photoUrl)
+
+    fun save(recipe: FriendRecipe) = save("${recipe.owner.id}/${recipe.localId}", recipe.title, recipe.recipe, recipe.photoUrl)
+
+    private fun save(key: String, title: String, recipe: PostRecipe, photoUrl: String?) {
+        if (key in saving) return
         viewModelScope.launch {
-            saving = saving + post.id
+            saving = saving + key
             try {
-                val photo = post.photoUrl?.let { downloadPhoto(it) }
+                val photo = photoUrl?.let { downloadPhoto(it) }
                 val saved = backup.importShared(
-                    title = post.title,
-                    ingredients = post.recipe.ingredients.map { Ingredient(it.quantity, it.unit, it.name) },
-                    steps = post.recipe.steps,
-                    notes = post.recipe.notes,
-                    tags = post.recipe.tags,
+                    title = title,
+                    ingredients = recipe.ingredients.map { Ingredient(it.quantity, it.unit, it.name) },
+                    steps = recipe.steps,
+                    notes = recipe.notes,
+                    tags = recipe.tags,
                     photoPath = photo,
+                    servings = recipe.servings,
+                    totalMinutes = recipe.minutes,
                 )
                 _messages.send(SocialViewModel.Message(if (saved) Res.string.feed_saved else Res.string.feed_already_have))
             } finally {
-                saving = saving - post.id
+                saving = saving - key
             }
         }
     }
+
+    private fun attempt(block: suspend () -> Unit) {
+        viewModelScope.launch {
+            try {
+                block()
+            } catch (e: SocialException) {
+                _messages.send(SocialViewModel.Message(e.problem.message(), e.detail.takeIf { e.problem == SocialProblem.FAILED }))
+            }
+        }
+    }
+
+    fun toggleLike(post: FeedPost) = attempt { social.toggleLike(post) }
+
+    /** True while a comment or "I made this" photo is being sent. */
+    var sending by mutableStateOf(false)
+        private set
+
+    /** A comment; [photoPath] (a photo in app storage) makes it an "I made this" reply. */
+    fun comment(post: FeedPost, body: String, photoPath: String? = null, onDone: () -> Unit = {}) {
+        if (sending) return
+        viewModelScope.launch {
+            sending = true
+            try {
+                val jpeg = photoPath?.let { shareJpeg(it) }
+                social.comment(post, body, jpeg, madeIt = photoPath != null)
+                onDone()
+            } catch (e: SocialException) {
+                _messages.send(SocialViewModel.Message(e.problem.message(), e.detail.takeIf { e.problem == SocialProblem.FAILED }))
+            } finally {
+                photoPath?.let { repository.deletePhoto(it) }
+                sending = false
+            }
+        }
+    }
+
+    fun deleteComment(comment: Comment) = attempt { social.deleteComment(comment) }
+
+    val chatMessages = social.messages
+
+    fun sendMessage(to: Profile, body: String) = attempt { social.sendMessage(to, body) }
+
+    fun deleteMessage(message: ChatMessage) = attempt { social.deleteMessage(message) }
 
     fun delete(post: FeedPost) {
         viewModelScope.launch {

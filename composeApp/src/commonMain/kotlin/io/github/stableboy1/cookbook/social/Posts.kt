@@ -18,6 +18,8 @@ data class PostRecipe(
     val steps: List<String> = emptyList(),
     val notes: String = "",
     val tags: List<String> = emptyList(),
+    val servings: Int? = null,
+    val minutes: Int? = null,
 )
 
 @Serializable
@@ -57,4 +59,101 @@ data class FeedPost(
     /** Milliseconds since 1970. */
     val createdAt: Long,
     val mine: Boolean,
+    val likes: Int = 0,
+    val likedByMe: Boolean = false,
+    /** Oldest first. */
+    val comments: List<Comment> = emptyList(),
+)
+
+/** A comment, or an "I made this" reply ([madeIt], usually with a photo). */
+data class Comment(
+    val id: String,
+    val postId: String,
+    val author: Profile,
+    val body: String,
+    val photoPath: String?,
+    val photoUrl: String?,
+    val madeIt: Boolean,
+    val createdAt: Long,
+    val mine: Boolean,
+    /** Yours, or on your post. */
+    val canDelete: Boolean,
+)
+
+/** A message between two friends (shown in Chats). */
+data class ChatMessage(
+    val id: String,
+    val from: Profile,
+    val to: Profile,
+    val body: String,
+    val createdAt: Long,
+    val mine: Boolean,
+)
+
+/** A recipe from a friend who shares their cookbook. */
+data class FriendRecipe(
+    val owner: Profile,
+    val localId: Long,
+    val title: String,
+    val recipe: PostRecipe,
+    val photoUrl: String?,
+)
+
+/** One of your own recipes, as uploaded while "Friends can see my recipes" is on. */
+class RecipeUpload(
+    val localId: Long,
+    val updatedAt: Long,
+    val title: String,
+    val recipe: PostRecipe,
+    val photo: suspend () -> ByteArray?,
+)
+
+@Serializable
+internal data class LikeRow(
+    @SerialName("post_id") val postId: String,
+    @SerialName("user_id") val userId: String,
+)
+
+@Serializable
+internal data class NewLike(@SerialName("post_id") val postId: String)
+
+@Serializable
+internal data class CommentRow(
+    val id: String,
+    @SerialName("post_id") val postId: String,
+    val author: String,
+    val body: String = "",
+    @SerialName("photo_path") val photoPath: String? = null,
+    @SerialName("made_it") val madeIt: Boolean = false,
+    @SerialName("created_at") val createdAt: String,
+)
+
+@Serializable
+internal data class NewComment(
+    @SerialName("post_id") val postId: String,
+    val body: String,
+    @SerialName("photo_path") val photoPath: String?,
+    @SerialName("made_it") val madeIt: Boolean,
+)
+
+@Serializable
+internal data class MessageRow(
+    val id: String,
+    val sender: String,
+    val recipient: String,
+    val body: String,
+    @SerialName("created_at") val createdAt: String,
+)
+
+@Serializable
+internal data class NewMessage(val recipient: String, val body: String)
+
+@Serializable
+internal data class SharedRecipeRow(
+    val owner: String,
+    @SerialName("local_id") val localId: Long,
+    val title: String = "",
+    val recipe: PostRecipe = PostRecipe(),
+    @SerialName("photo_path") val photoPath: String? = null,
+    @SerialName("updated_at") val updatedAt: Long = 0,
 )

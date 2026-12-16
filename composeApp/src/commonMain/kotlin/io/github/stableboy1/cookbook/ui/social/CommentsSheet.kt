@@ -1,0 +1,157 @@
+package io.github.stableboy1.cookbook.ui.social
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.filled.Restaurant
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
+import io.github.stableboy1.cookbook.platform.rememberPhotoPicker
+import io.github.stableboy1.cookbook.resources.Res
+import io.github.stableboy1.cookbook.resources.comment_delete
+import io.github.stableboy1.cookbook.resources.comment_placeholder
+import io.github.stableboy1.cookbook.resources.comment_send
+import io.github.stableboy1.cookbook.resources.comments_empty
+import io.github.stableboy1.cookbook.resources.comments_title
+import io.github.stableboy1.cookbook.resources.made_it_badge
+import io.github.stableboy1.cookbook.resources.made_it_hint
+import io.github.stableboy1.cookbook.resources.photo_from_gallery
+import io.github.stableboy1.cookbook.resources.photo_take
+import io.github.stableboy1.cookbook.resources.post_made_it
+import io.github.stableboy1.cookbook.social.Comment
+import io.github.stableboy1.cookbook.social.FeedPost
+import io.github.stableboy1.cookbook.ui.components.Avatar
+import org.jetbrains.compose.resources.stringResource
+
+/**
+ * Comments on a post, oldest first, with a field to add one. "I made this" adds your photo of
+ * the dish (camera or gallery) with the text as its caption. You can remove your own comments,
+ * and any comment on your own post.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun CommentsSheet(post: FeedPost, viewModel: FeedViewModel, onDismiss: () -> Unit) {
+    var text by rememberSaveable(post.id) { mutableStateOf("") }
+    var madeIt by rememberSaveable(post.id) { mutableStateOf(false) }
+    val picker = rememberPhotoPicker(
+        onPhoto = { path -> viewModel.comment(post, text, path) { text = ""; madeIt = false } },
+        onError = {},
+    )
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(Modifier.padding(horizontal = 16.dp).imePadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(stringResource(Res.string.comments_title, post.title), style = MaterialTheme.typography.titleLarge)
+            LazyColumn(Modifier.weight(1f, fill = false).heightIn(max = 480.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                if (post.comments.isEmpty()) {
+                    item { Text(stringResource(Res.string.comments_empty), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                }
+                items(post.comments, key = { it.id }) { comment ->
+                    CommentRow(comment, onDelete = { viewModel.deleteComment(comment) })
+                }
+            }
+            if (madeIt) {
+                Text(stringResource(Res.string.made_it_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = picker::takePicture, enabled = !viewModel.sending, shape = MaterialTheme.shapes.large, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) {
+                        Icon(Icons.Filled.PhotoCamera, contentDescription = null)
+                        Text(stringResource(Res.string.photo_take), modifier = Modifier.padding(start = 6.dp))
+                    }
+                    OutlinedButton(onClick = picker::pickFromGallery, enabled = !viewModel.sending, shape = MaterialTheme.shapes.large, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) {
+                        Icon(Icons.Filled.PhotoLibrary, contentDescription = null)
+                        Text(stringResource(Res.string.photo_from_gallery), modifier = Modifier.padding(start = 6.dp))
+                    }
+                }
+            } else {
+                OutlinedButton(onClick = { madeIt = true }, shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                    Icon(Icons.Filled.Restaurant, contentDescription = null)
+                    Text(stringResource(Res.string.post_made_it), modifier = Modifier.padding(start = 8.dp))
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 16.dp)) {
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it.take(1000) },
+                    placeholder = { Text(stringResource(Res.string.comment_placeholder)) },
+                    shape = MaterialTheme.shapes.extraLarge,
+                    maxLines = 4,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                    modifier = Modifier.weight(1f),
+                )
+                if (viewModel.sending) {
+                    CircularProgressIndicator(Modifier.padding(12.dp).size(24.dp), strokeWidth = 2.dp)
+                } else {
+                    IconButton(onClick = { viewModel.comment(post, text) { text = "" } }, enabled = text.isNotBlank()) {
+                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(Res.string.comment_send), tint = MaterialTheme.colorScheme.primary)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CommentRow(comment: Comment, onDelete: () -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Avatar(comment.author.name, comment.author.avatarUrl, size = 36.dp)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(comment.author.name, style = MaterialTheme.typography.titleSmall)
+                if (comment.madeIt) {
+                    Text(
+                        "  🍳 " + stringResource(Res.string.made_it_badge),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                Text("  · " + timeAgo(comment.createdAt), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (comment.photoUrl != null) {
+                AsyncImage(
+                    model = comment.photoUrl,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxWidth().aspectRatio(4f / 3f).clip(MaterialTheme.shapes.medium),
+                )
+            }
+            if (comment.body.isNotBlank()) Text(comment.body, style = MaterialTheme.typography.bodyLarge)
+        }
+        if (comment.canDelete) {
+            IconButton(onClick = onDelete, modifier = Modifier.size(36.dp)) {
+                Icon(Icons.Filled.Close, contentDescription = stringResource(Res.string.comment_delete), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}

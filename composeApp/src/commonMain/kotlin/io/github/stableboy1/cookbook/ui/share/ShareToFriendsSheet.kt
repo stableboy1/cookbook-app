@@ -53,8 +53,7 @@ import io.github.stableboy1.cookbook.resources.share_friends_title
 import io.github.stableboy1.cookbook.resources.share_friends_to
 import io.github.stableboy1.cookbook.resources.share_include_photo
 import io.github.stableboy1.cookbook.social.Account
-import io.github.stableboy1.cookbook.social.PostIngredient
-import io.github.stableboy1.cookbook.social.PostRecipe
+import io.github.stableboy1.cookbook.social.toPostRecipe
 import io.github.stableboy1.cookbook.social.SocialException
 import io.github.stableboy1.cookbook.social.SocialService
 import io.github.stableboy1.cookbook.ui.components.Avatar
@@ -169,12 +168,7 @@ fun ShareToFriendsSheet(
                             val photo = if (includePhoto) recipe.photoPath?.let { shareJpeg(it) } else null
                             social.share(
                                 title = recipe.title,
-                                recipe = PostRecipe(
-                                    ingredients = recipe.ingredients.map { PostIngredient(it.quantity, it.unit, it.name) },
-                                    steps = recipe.steps,
-                                    notes = recipe.notes,
-                                    tags = recipe.tags,
-                                ),
+                                recipe = recipe.toPostRecipe(),
                                 photoJpeg = photo,
                                 caption = caption,
                                 toFeed = toFeed,

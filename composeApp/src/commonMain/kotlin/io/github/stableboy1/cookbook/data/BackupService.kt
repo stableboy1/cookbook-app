@@ -127,13 +127,17 @@ class BackupService(private val repository: RecipeRepository) {
         notes: String,
         tags: List<String>,
         photoPath: String?,
+        servings: Int? = null,
+        totalMinutes: Int? = null,
     ): Boolean {
         val clean = title.trim()
         if (clean.isEmpty() || repository.getAllTitles().any { it.trim().equals(clean, ignoreCase = true) }) {
             photoPath?.let { repository.deletePhoto(it) }
             return false
         }
-        repository.saveRecipe(RecipeDraft(0, clean, photoPath, ingredients, steps, notes, tags))
+        repository.saveRecipe(
+            RecipeDraft(0, clean, photoPath, ingredients, steps, notes, tags, servings = servings, totalMinutes = totalMinutes),
+        )
         return true
     }
 

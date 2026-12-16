@@ -116,6 +116,10 @@ class SocialService {
     /** Newest first; null until loaded. */
     val feed: StateFlow<List<FeedPost>?> = _feed.asStateFlow()
 
+    private val _messages = MutableStateFlow<List<ChatMessage>?>(null)
+    /** Messages to and from you, newest first; null until loaded. */
+    val messages: StateFlow<List<ChatMessage>?> = _messages.asStateFlow()
+
     init {
         scope.launch {
             client.auth.sessionStatus
@@ -134,11 +138,13 @@ class SocialService {
                             _account.value = Account.SignedOut
                             _friends.value = FriendsState()
                             _feed.value = null
+                            _messages.value = null
                         }
                         else -> {
                             loadAccount(userId)
                             runCatching { refreshFriends() }
                             runCatching { refreshFeed() }
+                            runCatching { refreshMessages() }
                         }
                     }
                 }
@@ -253,10 +259,12 @@ class SocialService {
     /** Removes your photos, then your account (and with it your profile and friendships). */
     suspend fun deleteAccount() = call {
         val id = myId()
-        runCatching {
-            val posts = client.storage.from(POST_PHOTOS)
-            val mine = posts.list(id).map { "$id/${it.name}" }
-            if (mine.isNotEmpty()) posts.delete(mine)
+        for (name in listOf(POST_PHOTOS, RECIPE_PHOTOS)) {
+            runCatching {
+                val bucket = client.storage.from(name)
+                val mine = bucket.list(id).map { "$id/${it.name}" }
+                if (mine.isNotEmpty()) bucket.delete(mine)
+            }
         }
         val bucket = client.storage.from(AVATARS)
         val files = bucket.list(id).map { "$id/${it.name}" }
@@ -381,24 +389,24 @@ class SocialService {
             order("created_at", Order.DESCENDING)
             limit(FEED_SIZE.toLong())
         }.decodeList<PostRow>()
-        val ids = rows.flatMap { listOfNotNull(it.author, it.recipient) }.distinct()
-        val people = if (ids.isEmpty()) {
-            emptyMap()
-        } else {
-            client.from("profiles").select { filter { isIn("id", ids) } }.decodeList<Profile>().associateBy { it.id }
-        }
-        val paths = rows.mapNotNull { it.photoPath }.distinct()
-        val urls = if (paths.isEmpty()) {
-            emptyMap()
-        } else {
-            runCatching {
-                client.storage.from(POST_PHOTOS).createSignedUrls(1.hours, paths)
-                    .filter { it.error == null }
-                    .associate { it.path to it.signedURL }
-            }.getOrDefault(emptyMap())
-        }
+        val postIds = rows.map { it.id }
+        // Likes and comments are extras: the Feed still loads if they can't be read.
+        val likes = if (postIds.isEmpty()) emptyList() else runCatching {
+            client.from("post_likes").select { filter { isIn("post_id", postIds) } }.decodeList<LikeRow>()
+        }.onFailure { log(it) }.getOrDefault(emptyList())
+        val comments = if (postIds.isEmpty()) emptyList() else runCatching {
+            client.from("post_comments").select {
+                filter { isIn("post_id", postIds) }
+                order("created_at", Order.ASCENDING)
+            }.decodeList<CommentRow>()
+        }.onFailure { log(it) }.getOrDefault(emptyList())
+        val people = profiles(rows.flatMap { listOfNotNull(it.author, it.recipient) } + comments.map { it.author })
+        val urls = signedUrls(POST_PHOTOS, rows.mapNotNull { it.photoPath } + comments.mapNotNull { it.photoPath })
+        val likesByPost = likes.groupBy { it.postId }
+        val commentsByPost = comments.groupBy { it.postId }
         _feed.value = rows.mapNotNull { row ->
             val author = people[row.author] ?: return@mapNotNull null
+            val mine = row.author == me
             FeedPost(
                 id = row.id,
                 author = author,
@@ -408,10 +416,190 @@ class SocialService {
                 photoPath = row.photoPath,
                 photoUrl = row.photoPath?.let { urls[it] },
                 caption = row.caption,
-                createdAt = runCatching { Instant.parse(row.createdAt).toEpochMilliseconds() }.getOrDefault(0L),
-                mine = row.author == me,
+                createdAt = millis(row.createdAt),
+                mine = mine,
+                likes = likesByPost[row.id].orEmpty().size,
+                likedByMe = likesByPost[row.id].orEmpty().any { it.userId == me },
+                comments = commentsByPost[row.id].orEmpty().mapNotNull { c ->
+                    Comment(
+                        id = c.id,
+                        postId = c.postId,
+                        author = people[c.author] ?: return@mapNotNull null,
+                        body = c.body,
+                        photoPath = c.photoPath,
+                        photoUrl = c.photoPath?.let { urls[it] },
+                        madeIt = c.madeIt,
+                        createdAt = millis(c.createdAt),
+                        mine = c.author == me,
+                        canDelete = c.author == me || mine,
+                    )
+                },
             )
         }
+    }
+
+    private suspend fun profiles(ids: List<String>): Map<String, Profile> {
+        val unique = ids.distinct()
+        if (unique.isEmpty()) return emptyMap()
+        return client.from("profiles").select { filter { isIn("id", unique) } }.decodeList<Profile>().associateBy { it.id }
+    }
+
+    /** Temporary links (an hour) to private photos; missing ones are left out. */
+    private suspend fun signedUrls(bucket: String, paths: List<String>): Map<String, String> {
+        val unique = paths.distinct()
+        if (unique.isEmpty()) return emptyMap()
+        return runCatching {
+            client.storage.from(bucket).createSignedUrls(1.hours, unique)
+                .filter { it.error == null }
+                .associate { it.path to it.signedURL }
+        }.getOrDefault(emptyMap())
+    }
+
+    @OptIn(ExperimentalTime::class)
+    private fun millis(timestamp: String): Long =
+        runCatching { Instant.parse(timestamp).toEpochMilliseconds() }.getOrDefault(0L)
+
+    private fun updatePost(id: String, change: (FeedPost) -> FeedPost) {
+        _feed.value = _feed.value?.map { if (it.id == id) change(it) else it }
+    }
+
+    // ---- Likes and comments ----
+
+    suspend fun toggleLike(post: FeedPost) = call {
+        val me = myId()
+        if (post.likedByMe) {
+            client.from("post_likes").delete {
+                filter {
+                    eq("post_id", post.id)
+                    eq("user_id", me)
+                }
+            }
+            updatePost(post.id) { it.copy(likedByMe = false, likes = (it.likes - 1).coerceAtLeast(0)) }
+        } else {
+            client.from("post_likes").insert(NewLike(post.id))
+            updatePost(post.id) { it.copy(likedByMe = true, likes = it.likes + 1) }
+        }
+    }
+
+    /** A comment; with [madeIt] it's an "I made this" reply, with an optional photo. */
+    @OptIn(ExperimentalUuidApi::class)
+    suspend fun comment(post: FeedPost, body: String, photoJpeg: ByteArray? = null, madeIt: Boolean = false) = call {
+        val me = myId()
+        val text = body.trim().take(1000)
+        if (text.isEmpty() && photoJpeg == null && !madeIt) return@call
+        val photoPath = photoJpeg?.let { jpeg ->
+            "$me/${Uuid.random()}.jpg".also { client.storage.from(POST_PHOTOS).upload(it, jpeg) { upsert = false } }
+        }
+        try {
+            client.from("post_comments").insert(NewComment(post.id, text, photoPath, madeIt))
+        } catch (e: Exception) {
+            photoPath?.let { runCatching { client.storage.from(POST_PHOTOS).delete(it) } }
+            throw e
+        }
+        refreshFeed()
+    }
+
+    suspend fun deleteComment(comment: Comment) = call {
+        client.from("post_comments").delete { filter { eq("id", comment.id) } }
+        if (comment.mine) comment.photoPath?.let { runCatching { client.storage.from(POST_PHOTOS).delete(it) } }
+        updatePost(comment.postId) { post -> post.copy(comments = post.comments.filterNot { it.id == comment.id }) }
+    }
+
+    // ---- Messages (Chats) ----
+
+    @OptIn(ExperimentalTime::class)
+    suspend fun refreshMessages() = call {
+        val me = myId()
+        val rows = client.from("messages").select {
+            order("created_at", Order.DESCENDING)
+            limit(MESSAGES_SIZE.toLong())
+        }.decodeList<MessageRow>()
+        val people = profiles(rows.flatMap { listOf(it.sender, it.recipient) })
+        _messages.value = rows.mapNotNull { row ->
+            ChatMessage(
+                id = row.id,
+                from = people[row.sender] ?: return@mapNotNull null,
+                to = people[row.recipient] ?: return@mapNotNull null,
+                body = row.body,
+                createdAt = millis(row.createdAt),
+                mine = row.sender == me,
+            )
+        }
+    }
+
+    suspend fun sendMessage(to: Profile, body: String) = call {
+        val text = body.trim().take(2000)
+        if (text.isEmpty()) return@call
+        client.from("messages").insert(NewMessage(to.id, text))
+        refreshMessages()
+    }
+
+    suspend fun deleteMessage(message: ChatMessage) = call {
+        client.from("messages").delete { filter { eq("id", message.id) } }
+        _messages.value = _messages.value?.filterNot { it.id == message.id }
+    }
+
+    // ---- "Friends can see my recipes" ----
+
+    /** Turns sharing your cookbook on or off. Off removes your uploaded copy right away. */
+    suspend fun setShareRecipes(on: Boolean) = call {
+        val current = (account.value as? Account.SignedIn)?.profile ?: throw SocialException(SocialProblem.FAILED)
+        client.from("profiles").update({ set("share_recipes", on) }) { filter { eq("id", current.id) } }
+        _account.value = Account.SignedIn(current.copy(shareRecipes = on))
+        if (!on) removeSharedRecipes()
+    }
+
+    private suspend fun removeSharedRecipes() {
+        val me = myId()
+        val rows = client.from("shared_recipes").select { filter { eq("owner", me) } }.decodeList<SharedRecipeRow>()
+        client.from("shared_recipes").delete { filter { eq("owner", me) } }
+        val photos = rows.mapNotNull { it.photoPath }
+        if (photos.isNotEmpty()) runCatching { client.storage.from(RECIPE_PHOTOS).delete(photos) }
+    }
+
+    /**
+     * Brings your shared copy up to date with [recipes]: uploads new and changed ones (by
+     * updatedAt), removes deleted ones. Does nothing unless sharing is on.
+     */
+    suspend fun syncMyRecipes(recipes: List<RecipeUpload>) = call {
+        val profile = (account.value as? Account.SignedIn)?.profile ?: return@call
+        if (!profile.shareRecipes) return@call
+        val me = profile.id
+        val server = client.from("shared_recipes").select { filter { eq("owner", me) } }
+            .decodeList<SharedRecipeRow>().associateBy { it.localId }
+        val local = recipes.associateBy { it.localId }
+        for (recipe in recipes) {
+            val old = server[recipe.localId]
+            if (old != null && old.updatedAt == recipe.updatedAt) continue
+            val photoPath = recipe.photo()?.let { jpeg ->
+                "$me/${recipe.localId}-${recipe.updatedAt}.jpg".also {
+                    client.storage.from(RECIPE_PHOTOS).upload(it, jpeg) { upsert = true }
+                }
+            }
+            client.from("shared_recipes").upsert(
+                SharedRecipeRow(me, recipe.localId, recipe.title.trim().take(200).ifEmpty { "?" }, recipe.recipe, photoPath, recipe.updatedAt),
+            )
+            old?.photoPath?.takeIf { it != photoPath }?.let { runCatching { client.storage.from(RECIPE_PHOTOS).delete(it) } }
+        }
+        val gone = server.values.filter { it.localId !in local }
+        if (gone.isNotEmpty()) {
+            client.from("shared_recipes").delete {
+                filter {
+                    eq("owner", me)
+                    isIn("local_id", gone.map { it.localId })
+                }
+            }
+            val photos = gone.mapNotNull { it.photoPath }
+            if (photos.isNotEmpty()) runCatching { client.storage.from(RECIPE_PHOTOS).delete(photos) }
+        }
+    }
+
+    /** A friend's shared recipes (empty when they don't share), A to Z. */
+    suspend fun friendRecipes(friend: Profile): List<FriendRecipe> = call {
+        val rows = client.from("shared_recipes").select { filter { eq("owner", friend.id) } }.decodeList<SharedRecipeRow>()
+        val urls = signedUrls(RECIPE_PHOTOS, rows.mapNotNull { it.photoPath })
+        rows.map { FriendRecipe(friend, it.localId, it.title, it.recipe, it.photoPath?.let { p -> urls[p] }) }
+            .sortedBy { it.title.lowercase() }
     }
 
     /** Removes a post (yours, or one sent to you). Your photo goes when no post of yours uses it. */
@@ -480,7 +668,9 @@ class SocialService {
     companion object {
         private const val AVATARS = "avatars"
         private const val POST_PHOTOS = "post-photos"
+        private const val RECIPE_PHOTOS = "recipe-photos"
         private const val FEED_SIZE = 60
+        private const val MESSAGES_SIZE = 300
         private const val MIN_PASSWORD = 8
 
         /** 3 to 20 characters: lowercase letters, digits, dot and underscore. */

@@ -70,6 +70,9 @@ abstract class RecipeDao {
     @Query("SELECT * FROM recipes ORDER BY title COLLATE NOCASE")
     abstract suspend fun getAllRecipes(): List<RecipeFull>
 
+    @Query("SELECT COALESCE(MAX(updatedAt), 0) FROM recipes")
+    abstract fun observeLastUpdate(): Flow<Long>
+
     @Query("SELECT COUNT(*) FROM recipes")
     abstract fun observeRecipeCount(): Flow<Int>
 

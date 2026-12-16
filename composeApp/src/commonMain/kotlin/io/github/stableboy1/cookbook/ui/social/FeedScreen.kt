@@ -1,6 +1,31 @@
 package io.github.stableboy1.cookbook.ui.social
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Restaurant
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import io.github.stableboy1.cookbook.social.ChatMessage
+import io.github.stableboy1.cookbook.social.PostRecipe
+import io.github.stableboy1.cookbook.resources.chat_delete_title
+import io.github.stableboy1.cookbook.resources.chat_empty
+import io.github.stableboy1.cookbook.resources.chat_placeholder
+import io.github.stableboy1.cookbook.resources.chat_send
+import io.github.stableboy1.cookbook.resources.chats_start
+import io.github.stableboy1.cookbook.resources.post_comments
+import io.github.stableboy1.cookbook.resources.post_like
+import io.github.stableboy1.cookbook.resources.post_made_it
+import io.github.stableboy1.cookbook.resources.post_made_it_count
+import io.github.stableboy1.cookbook.resources.post_unlike
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -98,15 +123,24 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 
-/** One person you swapped recipes with directly, and everything sent between you (newest first). */
-private class Chat(val with: Profile, val posts: List<FeedPost>)
+/** Something in a chat: a recipe sent straight to one person, or a message. */
+private sealed interface ChatItem {
+    val time: Long
+    class Recipe(val post: FeedPost) : ChatItem { override val time get() = post.createdAt }
+    class Text(val message: ChatMessage) : ChatItem { override val time get() = message.createdAt }
+}
 
-/** Direct shares grouped by the other person; the chat with the newest post comes first. */
-private fun chats(posts: List<FeedPost>): List<Chat> =
-    posts.filter { it.sentTo != null }
-        .groupBy { if (it.mine) it.sentTo!!.id else it.author.id }
-        .map { (_, list) -> Chat(list.first().let { if (it.mine) it.sentTo!! else it.author }, list.sortedByDescending { it.createdAt }) }
-        .sortedByDescending { it.posts.first().createdAt }
+/** You and one friend: recipes sent straight between you and messages, newest first. */
+private class Chat(val with: Profile, val items: List<ChatItem>)
+
+/** Chats with the newest activity first. Direct shares never show on the Feed. */
+private fun chats(posts: List<FeedPost>, messages: List<ChatMessage>): List<Chat> {
+    val items = posts.filter { it.sentTo != null }.map { (if (it.mine) it.sentTo!! else it.author) to ChatItem.Recipe(it) } +
+        messages.map { (if (it.mine) it.to else it.from) to ChatItem.Text(it) }
+    return items.groupBy { it.first.id }
+        .map { (_, list) -> Chat(list.first().first, list.map { it.second }.sortedByDescending { it.time }) }
+        .sortedByDescending { it.items.first().time }
+}
 
 /**
  * Two tabs: the Feed (everything you and your friends posted for all friends) and Chats
@@ -127,8 +161,12 @@ fun FeedScreen(viewModel: FeedViewModel, onBack: () -> Unit, onFriends: () -> Un
     LaunchedEffect(signedIn) { if (signedIn) viewModel.refresh() }
     var tab by rememberSaveable { mutableStateOf(0) }
     var chatWith by rememberSaveable { mutableStateOf<String?>(null) }
-    val allChats = remember(feed) { chats(feed.orEmpty()) }
-    val openChat = allChats.firstOrNull { it.with.id == chatWith }
+    val chatMessages by viewModel.chatMessages.collectAsStateWithLifecycle()
+    val allChats = remember(feed, chatMessages) { chats(feed.orEmpty(), chatMessages.orEmpty()) }
+    val openChat = chatWith?.let { id ->
+        allChats.firstOrNull { it.with.id == id } ?: friends.friends.firstOrNull { it.id == id }?.let { Chat(it, emptyList()) }
+    }
+    var commentsFor by rememberSaveable { mutableStateOf<String?>(null) }
     PlatformBackHandler(enabled = openChat != null) { chatWith = null }
 
     Scaffold(
@@ -171,11 +209,16 @@ fun FeedScreen(viewModel: FeedViewModel, onBack: () -> Unit, onFriends: () -> Un
                     onRefresh = viewModel::refresh,
                     modifier = Modifier.fillMaxSize(),
                 ) {
-                    val posts = when {
-                        openChat != null -> openChat.posts
-                        tab == 0 -> feed?.filter { it.sentTo == null }
-                        else -> null
+                    if (openChat != null) {
+                        ChatView(
+                            chat = openChat,
+                            viewModel = viewModel,
+                            onDeletePost = { deleting = it },
+                            onComments = { commentsFor = it.id },
+                        )
+                        return@PullToRefreshBox
                     }
+                    val posts = if (tab == 0) feed?.filter { it.sentTo == null } else null
                     LazyColumn(
                         contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -200,6 +243,13 @@ fun FeedScreen(viewModel: FeedViewModel, onBack: () -> Unit, onFriends: () -> Un
                                 }
                             }
                             items(allChats, key = { it.with.id }) { chat -> ChatRow(chat) { chatWith = chat.with.id } }
+                            val others = friends.friends.filter { f -> allChats.none { it.with.id == f.id } }
+                            if (others.isNotEmpty()) {
+                                item { SectionTitle(stringResource(Res.string.chats_start)) }
+                                items(others, key = { "friend-" + it.id }) { friend ->
+                                    ChatRow(Chat(friend, emptyList())) { chatWith = friend.id }
+                                }
+                            }
                         }
                         if (posts != null && posts.isEmpty()) {
                             item {
@@ -216,11 +266,22 @@ fun FeedScreen(viewModel: FeedViewModel, onBack: () -> Unit, onFriends: () -> Un
                                 saving = post.id in viewModel.saving,
                                 onSave = { viewModel.save(post) },
                                 onDelete = { deleting = post },
+                                onLike = { viewModel.toggleLike(post) },
+                                onComments = { commentsFor = post.id },
                             )
                         }
                     }
                 }
             }
+        }
+    }
+
+    commentsFor?.let { id ->
+        val post = feed?.firstOrNull { it.id == id }
+        if (post == null) {
+            commentsFor = null
+        } else {
+            CommentsSheet(post = post, viewModel = viewModel, onDismiss = { commentsFor = null })
         }
     }
 
@@ -242,7 +303,7 @@ fun FeedScreen(viewModel: FeedViewModel, onBack: () -> Unit, onFriends: () -> Un
 
 @Composable
 private fun ChatRow(chat: Chat, onClick: () -> Unit) {
-    val last = chat.posts.first()
+    val last = chat.items.firstOrNull()
     Surface(
         onClick = onClick,
         shape = MaterialTheme.shapes.large,
@@ -253,20 +314,134 @@ private fun ChatRow(chat: Chat, onClick: () -> Unit) {
             Avatar(chat.with.name, chat.with.avatarUrl, size = 48.dp)
             Column(Modifier.weight(1f)) {
                 Text(chat.with.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (last != null) {
+                    val (mine, text) = when (last) {
+                        is ChatItem.Recipe -> last.post.mine to "\uD83C\uDF73 " + last.post.title
+                        is ChatItem.Text -> last.message.mine to last.message.body
+                    }
+                    Text(
+                        (if (mine) stringResource(Res.string.chats_you) + " " else "") + text,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                } else {
+                    Text("@" + chat.with.username, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                }
+            }
+            if (last != null) {
+                Text(timeAgo(last.time), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+/** One chat: newest at the bottom, a message field below. */
+@Composable
+private fun ChatView(chat: Chat, viewModel: FeedViewModel, onDeletePost: (FeedPost) -> Unit, onComments: (FeedPost) -> Unit) {
+    var text by rememberSaveable(chat.with.id) { mutableStateOf("") }
+    var deleting by remember { mutableStateOf<ChatMessage?>(null) }
+    Column(Modifier.fillMaxSize()) {
+        LazyColumn(
+            reverseLayout = true,
+            contentPadding = PaddingValues(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+        ) {
+            if (chat.items.isEmpty()) {
+                item {
+                    Text(
+                        stringResource(Res.string.chat_empty, chat.with.name),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(8.dp),
+                    )
+                }
+            }
+            items(chat.items, key = { (it as? ChatItem.Recipe)?.post?.id ?: (it as ChatItem.Text).message.id }) { item ->
+                when (item) {
+                    is ChatItem.Recipe -> PostCard(
+                        post = item.post,
+                        saving = item.post.id in viewModel.saving,
+                        onSave = { viewModel.save(item.post) },
+                        onDelete = { onDeletePost(item.post) },
+                        onLike = { viewModel.toggleLike(item.post) },
+                        onComments = { onComments(item.post) },
+                    )
+                    is ChatItem.Text -> Bubble(item.message, onLongPress = { if (item.message.mine) deleting = item.message })
+                }
+            }
+        }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(start = 12.dp, end = 4.dp, bottom = 8.dp),
+        ) {
+            OutlinedTextField(
+                value = text,
+                onValueChange = { text = it.take(2000) },
+                placeholder = { Text(stringResource(Res.string.chat_placeholder)) },
+                shape = MaterialTheme.shapes.extraLarge,
+                maxLines = 4,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                modifier = Modifier.weight(1f),
+            )
+            IconButton(
+                onClick = {
+                    viewModel.sendMessage(chat.with, text)
+                    text = ""
+                },
+                enabled = text.isNotBlank(),
+            ) {
+                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(Res.string.chat_send), tint = MaterialTheme.colorScheme.primary)
+            }
+        }
+    }
+    deleting?.let { message ->
+        AlertDialog(
+            onDismissRequest = { deleting = null },
+            title = { Text(stringResource(Res.string.chat_delete_title)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.deleteMessage(message)
+                    deleting = null
+                }) { Text(stringResource(Res.string.delete), color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(Res.string.cancel)) } },
+        )
+    }
+}
+
+/** A message: yours on the right in green, theirs on the left. Long-press yours to delete it. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun Bubble(message: ChatMessage, onLongPress: () -> Unit) {
+    Box(Modifier.fillMaxWidth(), contentAlignment = if (message.mine) Alignment.CenterEnd else Alignment.CenterStart) {
+        Surface(
+            shape = MaterialTheme.shapes.large,
+            color = if (message.mine) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = if (message.mine) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.widthIn(max = 300.dp).combinedClickable(onClick = {}, onLongClick = onLongPress),
+        ) {
+            Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
+                Text(message.body, style = MaterialTheme.typography.bodyLarge)
                 Text(
-                    (if (last.mine) stringResource(Res.string.chats_you) + " " else "") + last.title,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    timeAgo(message.createdAt),
+                    style = MaterialTheme.typography.labelSmall,
+                    modifier = Modifier.align(Alignment.End).padding(top = 2.dp),
                 )
             }
-            Text(timeAgo(last.createdAt), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
 
 @Composable
-private fun PostCard(post: FeedPost, saving: Boolean, onSave: () -> Unit, onDelete: () -> Unit) {
+internal fun PostCard(
+    post: FeedPost,
+    saving: Boolean,
+    onSave: () -> Unit,
+    onDelete: () -> Unit,
+    onLike: () -> Unit,
+    onComments: () -> Unit,
+) {
     var expanded by rememberSaveable(post.id) { mutableStateOf(false) }
     Surface(
         shape = MaterialTheme.shapes.large,
@@ -313,7 +488,7 @@ private fun PostCard(post: FeedPost, saving: Boolean, onSave: () -> Unit, onDele
                 if (post.caption.isNotBlank()) {
                     Text(post.caption, style = MaterialTheme.typography.bodyLarge, fontStyle = FontStyle.Italic)
                 }
-                if (expanded) RecipeDetails(post)
+                if (expanded) RecipeDetails(post.recipe)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = { expanded = !expanded }) {
                         Icon(if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, contentDescription = null)
@@ -332,13 +507,36 @@ private fun PostCard(post: FeedPost, saving: Boolean, onSave: () -> Unit, onDele
                     }
                 }
             }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(horizontal = 12.dp))
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 4.dp)) {
+                TextButton(onClick = onLike) {
+                    Icon(
+                        if (post.likedByMe) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                        contentDescription = stringResource(if (post.likedByMe) Res.string.post_unlike else Res.string.post_like),
+                        tint = if (post.likedByMe) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (post.likes > 0) Text(post.likes.toString(), modifier = Modifier.padding(start = 6.dp))
+                }
+                TextButton(onClick = onComments) {
+                    Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = stringResource(Res.string.post_comments), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (post.comments.isNotEmpty()) Text(post.comments.size.toString(), modifier = Modifier.padding(start = 6.dp))
+                }
+                val madeIt = post.comments.count { it.madeIt }
+                Box(Modifier.weight(1f))
+                TextButton(onClick = onComments) {
+                    Icon(Icons.Filled.Restaurant, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Text(
+                        if (madeIt > 0) stringResource(Res.string.post_made_it_count, madeIt) else stringResource(Res.string.post_made_it),
+                        modifier = Modifier.padding(start = 6.dp),
+                    )
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun RecipeDetails(post: FeedPost) {
-    val recipe = post.recipe
+internal fun RecipeDetails(recipe: PostRecipe) {
     if (recipe.ingredients.isNotEmpty()) {
         Text(stringResource(Res.string.section_ingredients), style = MaterialTheme.typography.titleMedium, color = LocalAccent.current)
         recipe.ingredients.forEach { ing ->
@@ -358,7 +556,7 @@ private fun RecipeDetails(post: FeedPost) {
 
 @OptIn(ExperimentalTime::class)
 @Composable
-private fun timeAgo(millis: Long): String {
+internal fun timeAgo(millis: Long): String {
     val minutes = ((Clock.System.now().toEpochMilliseconds() - millis) / 60_000).coerceAtLeast(0)
     return when {
         minutes < 1 -> stringResource(Res.string.feed_time_now)
