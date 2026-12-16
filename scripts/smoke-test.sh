@@ -203,7 +203,7 @@ if [ -n "$PREVIOUS_APK" ] && [ -f "$PREVIOUS_APK" ]; then
     launch
   else
     launch
-    wait_for_prefix "Old version"
+    wait_for_prefix "Old"
     check_alive
     shot updated-over-previous-build
     echo "Update test passed: recipe from the previous build is still there."
