@@ -1,6 +1,19 @@
 package io.github.stableboy1.cookbook.ui.detail
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Restaurant
+import androidx.compose.material.icons.outlined.Circle
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.style.TextDecoration
+import io.github.stableboy1.cookbook.data.QuantityScaler
+import io.github.stableboy1.cookbook.platform.PlatformBackHandler
+import io.github.stableboy1.cookbook.resources.cook_start
+import io.github.stableboy1.cookbook.resources.scale_label
 import io.github.stableboy1.cookbook.resources.share_friends_done
 import io.github.stableboy1.cookbook.social.SocialService
 import io.github.stableboy1.cookbook.ui.share.ShareToFriendsSheet
@@ -120,6 +133,10 @@ fun DetailScreen(
     onFriends: () -> Unit,
 ) {
     var sharingWithFriends by rememberSaveable { mutableStateOf(false) }
+    var scale by rememberSaveable { mutableStateOf(1.0) }
+    var checked by rememberSaveable { mutableStateOf(listOf<Int>()) }
+    var cooking by rememberSaveable { mutableStateOf(false) }
+    PlatformBackHandler(enabled = cooking) { cooking = false }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val runningTimers by timers.timers.collectAsStateWithLifecycle()
     var timerSheet by rememberSaveable { mutableStateOf(false) }
@@ -186,9 +203,28 @@ fun DetailScreen(
     ) { padding ->
         if (recipe != null) {
             val stepLabel = stringResource(Res.string.timer_step_label)
-            RecipeContent(
+            val startTimer = { step: Int, seconds: Int ->
+                timers.start(stepLabel.replace("%1\$d", step.toString()).replace("%2\$s", recipe.title), seconds.toLong())
+            }
+            val toggle = { index: Int -> checked = if (index in checked) checked - index else checked + index }
+            if (cooking) {
+                CookingMode(
+                    recipe = recipe,
+                    scale = scale,
+                    checked = checked.toSet(),
+                    onToggle = toggle,
+                    onStepTime = startTimer,
+                    onClose = { cooking = false },
+                    modifier = Modifier.padding(padding),
+                )
+            } else RecipeContent(
                 recipe = recipe,
-                onStepTime = { step, seconds -> timers.start(stepLabel.replace("%1\$d", step.toString()).replace("%2\$s", recipe.title), seconds.toLong()) },
+                scale = scale,
+                onScale = { scale = it },
+                checked = checked.toSet(),
+                onToggle = toggle,
+                onCook = { cooking = true },
+                onStepTime = startTimer,
                 onRemoveTag = { tag ->
                     viewModel.removeTag(tag)
                     scope.launch {
@@ -295,6 +331,11 @@ fun DetailScreen(
 @Composable
 private fun RecipeContent(
     recipe: Recipe,
+    scale: Double,
+    onScale: (Double) -> Unit,
+    checked: Set<Int>,
+    onToggle: (Int) -> Unit,
+    onCook: () -> Unit,
     onStepTime: (step: Int, seconds: Int) -> Unit,
     onRemoveTag: (String) -> Unit,
     onDeleteTag: (String) -> Unit,
@@ -331,10 +372,25 @@ private fun RecipeContent(
                 }
             }
         }
+        if (recipe.steps.isNotEmpty()) {
+            item {
+                Button(
+                    onClick = onCook,
+                    shape = MaterialTheme.shapes.large,
+                    modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp).heightIn(min = 56.dp),
+                ) {
+                    Icon(Icons.Filled.Restaurant, contentDescription = null)
+                    Text(stringResource(Res.string.cook_start), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 10.dp))
+                }
+            }
+        }
         if (recipe.ingredients.isNotEmpty()) {
             item { SectionTitle(stringResource(Res.string.section_ingredients)) }
+            if (recipe.ingredients.any { QuantityScaler.scale(it.quantity, 2.0) != it.quantity }) {
+                item { ScaleChips(scale, onScale, Modifier.padding(start = 20.dp, end = 20.dp, bottom = 4.dp)) }
+            }
             itemsIndexed(recipe.ingredients) { index, ingredient ->
-                IngredientLine(ingredient)
+                IngredientLine(ingredient, scale, index in checked) { onToggle(index) }
                 if (index < recipe.ingredients.lastIndex) {
                     HorizontalDivider(
                         color = MaterialTheme.colorScheme.outlineVariant,
@@ -379,44 +435,41 @@ private fun SectionTitle(text: String) {
     )
 }
 
+/** One ingredient. Tapping it ticks it off (struck through) while cooking. */
 @Composable
-private fun IngredientLine(ingredient: Ingredient) {
-    val amount = listOf(ingredient.quantity, unitLabel(ingredient.unit)).filter { it.isNotBlank() }.joinToString(" ")
-    Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp)) {
+internal fun IngredientLine(ingredient: Ingredient, scale: Double, checked: Boolean, onToggle: () -> Unit) {
+    val amount = amountText(ingredient, scale)
+    val faded = if (checked) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f) else MaterialTheme.colorScheme.onSurface
+    val strike = if (checked) TextDecoration.LineThrough else TextDecoration.None
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth()
+            .toggleable(value = checked, onValueChange = { onToggle() }, role = Role.Checkbox)
+            .padding(horizontal = 20.dp, vertical = 10.dp),
+    ) {
+        Icon(
+            if (checked) Icons.Filled.CheckCircle else Icons.Outlined.Circle,
+            contentDescription = null,
+            tint = if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+            modifier = Modifier.padding(end = 12.dp).size(22.dp),
+        )
         if (amount.isNotEmpty()) {
             Text(
                 amount,
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.widthIn(min = 96.dp, max = 140.dp).padding(end = 12.dp),
+                color = if (scale != 1.0 && !checked) MaterialTheme.colorScheme.primary else faded,
+                textDecoration = strike,
+                modifier = Modifier.widthIn(min = 80.dp, max = 140.dp).padding(end = 12.dp),
             )
         }
-        Text(ingredient.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Text(ingredient.name, style = MaterialTheme.typography.bodyLarge, color = faded, textDecoration = strike, modifier = Modifier.weight(1f))
     }
 }
 
 @Composable
 private fun StepLine(number: Int, text: String, onTime: (Int) -> Unit) {
-    // Times like "20 min" become tap-to-start timer buttons.
-    val accent = MaterialTheme.colorScheme.primary
-    val chipBackground = MaterialTheme.colorScheme.primaryContainer
-    val annotated = remember(text, accent, chipBackground) {
-        buildAnnotatedString {
-            var last = 0
-            StepTimes.find(text).forEach { time ->
-                append(text.substring(last, time.range.first))
-                withLink(
-                    LinkAnnotation.Clickable(
-                        tag = "timer",
-                        styles = TextLinkStyles(SpanStyle(color = accent, background = chipBackground, fontWeight = FontWeight.Bold)),
-                        linkInteractionListener = { onTime(time.seconds) },
-                    ),
-                ) { append("\u23F1\u00A0" + text.substring(time.range)) }
-                last = time.range.last + 1
-            }
-            append(text.substring(last))
-        }
-    }
+    val annotated = stepText(text, onTime)
     Row(
         verticalAlignment = Alignment.Top,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
@@ -439,6 +492,51 @@ private fun StepLine(number: Int, text: String, onTime: (Int) -> Unit) {
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.weight(1f).padding(start = 14.dp, top = 2.dp),
         )
+    }
+}
+
+/** A step with its times ("20 min") as tap-to-start timer buttons. */
+@Composable
+internal fun stepText(text: String, onTime: (Int) -> Unit): AnnotatedString {
+    val accent = MaterialTheme.colorScheme.primary
+    val chipBackground = MaterialTheme.colorScheme.primaryContainer
+    return remember(text, accent, chipBackground) {
+        buildAnnotatedString {
+            var last = 0
+            StepTimes.find(text).forEach { time ->
+                append(text.substring(last, time.range.first))
+                withLink(
+                    LinkAnnotation.Clickable(
+                        tag = "timer",
+                        styles = TextLinkStyles(SpanStyle(color = accent, background = chipBackground, fontWeight = FontWeight.Bold)),
+                        linkInteractionListener = { onTime(time.seconds) },
+                    ),
+                ) { append("\u23F1\u00A0" + text.substring(time.range)) }
+                last = time.range.last + 1
+            }
+            append(text.substring(last))
+        }
+    }
+}
+
+/** Amount as shown: scaled by [scale], unit in the app language ("el" in Dutch). */
+@Composable
+internal fun amountText(ingredient: Ingredient, scale: Double): String =
+    listOf(QuantityScaler.scale(ingredient.quantity, scale), unitLabel(ingredient.unit))
+        .filter { it.isNotBlank() }.joinToString(" ")
+
+/** "½×", "1×", "2×", "3×": tapping one scales every amount. */
+@Composable
+internal fun ScaleChips(scale: Double, onScale: (Double) -> Unit, modifier: Modifier = Modifier) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
+        Text(stringResource(Res.string.scale_label), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        listOf(0.5 to "½×", 1.0 to "1×", 2.0 to "2×", 3.0 to "3×").forEach { (value, label) ->
+            FilterChip(
+                selected = scale == value,
+                onClick = { onScale(value) },
+                label = { Text(label, style = MaterialTheme.typography.titleSmall) },
+            )
+        }
     }
 }
 

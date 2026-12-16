@@ -1,5 +1,12 @@
 package io.github.stableboy1.cookbook.ui.edit
 
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.SwapVert
+import io.github.stableboy1.cookbook.resources.move_down
+import io.github.stableboy1.cookbook.resources.move_up
+import io.github.stableboy1.cookbook.resources.reorder
+import io.github.stableboy1.cookbook.resources.reorder_done
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -359,6 +366,36 @@ private fun fieldColors() = OutlinedTextFieldDefaults.colors(
 )
 
 /** Short grey line at the top of each step, like the tags step. */
+/** The step's hint, with a "Change order" switch on the right once there are two rows. */
+@Composable
+private fun HintWithReorder(hint: String, show: Boolean, reordering: Boolean, onToggle: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.weight(1f)) { StepHint(hint) }
+        if (show || reordering) {
+            TextButton(onClick = onToggle) {
+                Icon(if (reordering) Icons.Filled.Check else Icons.Filled.SwapVert, contentDescription = null, modifier = Modifier.size(18.dp))
+                Text(
+                    stringResource(if (reordering) Res.string.reorder_done else Res.string.reorder),
+                    modifier = Modifier.padding(start = 6.dp),
+                )
+            }
+        }
+    }
+}
+
+/** Up and down arrows that move a row one place. */
+@Composable
+private fun MoveButtons(first: Boolean, last: Boolean, onMove: (Int) -> Unit) {
+    Column {
+        IconButton(onClick = { onMove(-1) }, enabled = !first, modifier = Modifier.size(36.dp)) {
+            Icon(Icons.Filled.KeyboardArrowUp, contentDescription = stringResource(Res.string.move_up))
+        }
+        IconButton(onClick = { onMove(1) }, enabled = !last, modifier = Modifier.size(36.dp)) {
+            Icon(Icons.Filled.KeyboardArrowDown, contentDescription = stringResource(Res.string.move_down))
+        }
+    }
+}
+
 @Composable
 private fun StepHint(text: String) {
     Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -493,7 +530,13 @@ private fun IngredientsStep(viewModel: EditViewModel) {
                 onClick = { viewModel.updateFreeTextIngredients(true) },
             )
         }
-        StepHint(stringResource(if (free) Res.string.ingredients_free_hint else Res.string.ingredients_hint))
+        var reordering by rememberSaveable { mutableStateOf(false) }
+        HintWithReorder(
+            hint = stringResource(if (free) Res.string.ingredients_free_hint else Res.string.ingredients_hint),
+            show = viewModel.ingredients.size > 1,
+            reordering = reordering,
+            onToggle = { reordering = !reordering },
+        )
         viewModel.ingredients.forEachIndexed { index, row ->
             val firstField = remember(row.key) { FocusRequester() }
             val nameField = remember(row.key) { FocusRequester() }
@@ -554,8 +597,16 @@ private fun IngredientsStep(viewModel: EditViewModel) {
                         modifier = Modifier.weight(1f).focusRequester(nameField),
                     )
                 }
-                IconButton(onClick = { viewModel.removeIngredient(row.key) }, modifier = Modifier.size(40.dp)) {
-                    Icon(Icons.Filled.Close, contentDescription = stringResource(Res.string.remove))
+                if (reordering) {
+                    MoveButtons(
+                        first = index == 0,
+                        last = index == viewModel.ingredients.lastIndex,
+                        onMove = { delta -> viewModel.moveIngredient(row.key, delta) },
+                    )
+                } else {
+                    IconButton(onClick = { viewModel.removeIngredient(row.key) }, modifier = Modifier.size(40.dp)) {
+                        Icon(Icons.Filled.Close, contentDescription = stringResource(Res.string.remove))
+                    }
                 }
             }
         }
@@ -652,7 +703,13 @@ private fun StepsStep(viewModel: EditViewModel) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
     ) {
-        StepHint(stringResource(Res.string.steps_hint))
+        var reordering by rememberSaveable { mutableStateOf(false) }
+        HintWithReorder(
+            hint = stringResource(Res.string.steps_hint),
+            show = viewModel.steps.size > 1,
+            reordering = reordering,
+            onToggle = { reordering = !reordering },
+        )
         viewModel.steps.forEachIndexed { index, row ->
             val requester = remember(row.key) { FocusRequester() }
             FocusWhenRequested(viewModel, row.key, requester)
@@ -694,11 +751,19 @@ private fun StepsStep(viewModel: EditViewModel) {
                     shape = MaterialTheme.shapes.medium,
                     modifier = Modifier.weight(1f).focusRequester(requester),
                 )
-                IconButton(
-                    onClick = { viewModel.removeStep(row.key) },
-                    modifier = Modifier.padding(top = 8.dp).size(40.dp),
-                ) {
-                    Icon(Icons.Filled.Close, contentDescription = stringResource(Res.string.remove))
+                if (reordering) {
+                    MoveButtons(
+                        first = index == 0,
+                        last = index == viewModel.steps.lastIndex,
+                        onMove = { delta -> viewModel.moveStep(row.key, delta) },
+                    )
+                } else {
+                    IconButton(
+                        onClick = { viewModel.removeStep(row.key) },
+                        modifier = Modifier.padding(top = 8.dp).size(40.dp),
+                    ) {
+                        Icon(Icons.Filled.Close, contentDescription = stringResource(Res.string.remove))
+                    }
                 }
             }
         }

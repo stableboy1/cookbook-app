@@ -19,6 +19,10 @@ object IngredientParser {
         "grammen" to "gr", "kilogram" to "kg", "milliliter" to "ml", "liters" to "l", "litres" to "l",
         "tablespoon" to "tbsp", "tablespoons" to "tbsp", "eetlepel" to "tbsp", "eetlepels" to "tbsp",
         "teaspoon" to "tsp", "teaspoons" to "tsp", "theelepel" to "tsp", "theelepels" to "tsp",
+        "dl" to "dl", "deciliter" to "dl", "cl" to "cl", "centiliter" to "cl",
+        "pc" to "piece", "pcs" to "piece", "piece" to "piece", "pieces" to "piece", "stuk" to "piece", "stuks" to "piece",
+        "pinch" to "pinch", "pinches" to "pinch", "snufje" to "pinch", "snuifje" to "pinch",
+        "cup" to "cup", "cups" to "cup", "kop" to "cup", "kopje" to "cup", "kopjes" to "cup",
     )
 
     /** Non-empty lines, without bullets or numbering. */

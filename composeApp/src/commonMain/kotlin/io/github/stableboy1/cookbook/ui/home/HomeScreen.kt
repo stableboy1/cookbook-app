@@ -93,6 +93,10 @@ import io.github.stableboy1.cookbook.resources.sort_favorites_first
 import io.github.stableboy1.cookbook.resources.sort_newest_first
 import io.github.stableboy1.cookbook.resources.favorite
 import io.github.stableboy1.cookbook.resources.filter_favorites
+import io.github.stableboy1.cookbook.resources.backup_later
+import io.github.stableboy1.cookbook.resources.backup_now
+import io.github.stableboy1.cookbook.resources.backup_reminder
+import androidx.compose.material.icons.filled.Backup
 import io.github.stableboy1.cookbook.resources.home_empty_body
 import io.github.stableboy1.cookbook.resources.home_empty_title
 import io.github.stableboy1.cookbook.resources.home_no_results
@@ -121,6 +125,7 @@ fun HomeScreen(
     val tags by viewModel.tags.collectAsStateWithLifecycle()
     val viewMode by viewModel.viewMode.collectAsStateWithLifecycle()
     val sort by viewModel.sort.collectAsStateWithLifecycle()
+    val backupReminder by viewModel.backupReminder.collectAsStateWithLifecycle()
 
     // A new sort order or filter starts at the top of the list (not wherever the old first item went).
     // Coming back from a recipe is not a new filter: the list stays where it was.
@@ -217,6 +222,9 @@ fun HomeScreen(
             if (viewModel.hasChipFilter) {
                 ClearTagsRow(onClear = viewModel::clearChips)
             }
+            backupReminder?.let { count ->
+                BackupReminder(count, onBackup = onSettings, onLater = viewModel::snoozeBackupReminder)
+            }
             val list = recipes
             when {
                 list == null || viewMode == null -> Unit
@@ -228,6 +236,28 @@ fun HomeScreen(
                 viewMode == ViewMode.GRID -> RecipeGrid(list, gridState, onOpenRecipe)
                 else -> RecipeList(list, listState, onOpenRecipe)
             }
+        }
+    }
+}
+
+/** "12 new recipes since your last backup": photos only live on this phone. */
+@Composable
+private fun BackupReminder(count: Int, onBackup: () -> Unit, onLater: () -> Unit) {
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.primaryContainer,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp)) {
+            Icon(Icons.Filled.Backup, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+            Text(
+                stringResource(Res.string.backup_reminder, count),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.weight(1f).padding(start = 12.dp),
+            )
+            TextButton(onClick = onLater) { Text(stringResource(Res.string.backup_later)) }
+            TextButton(onClick = onBackup) { Text(stringResource(Res.string.backup_now)) }
         }
     }
 }

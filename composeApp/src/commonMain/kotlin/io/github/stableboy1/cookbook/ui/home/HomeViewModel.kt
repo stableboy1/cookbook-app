@@ -55,6 +55,19 @@ class HomeViewModel(private val repository: RecipeRepository) : ViewModel() {
     val viewMode: StateFlow<ViewMode?> =
         repository.observeViewMode().stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
+    /** Recipes added since the last backup, when it's time to remind (else null). */
+    val backupReminder: StateFlow<Int?> =
+        repository.observeBackupReminder().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    init {
+        viewModelScope.launch { repository.ensureBackupMark() }
+    }
+
+    /** "Later": remind again after the next batch of new recipes. */
+    fun snoozeBackupReminder() {
+        viewModelScope.launch { repository.setBackupMark(repository.recipeCount()) }
+    }
+
     private var shownFilter: Any? = null
 
     /**

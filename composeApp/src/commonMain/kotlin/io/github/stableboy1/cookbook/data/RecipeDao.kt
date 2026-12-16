@@ -41,6 +41,20 @@ abstract class RecipeDao {
         sort: Int,
     ): Flow<List<RecipeWithTags>>
 
+    /** Title, extra info, ingredient names, steps and tags of every recipe, for searching in Kotlin. */
+    @Query(
+        """
+        SELECT r.id AS id,
+          r.title || ' ' || r.notes
+          || ' ' || COALESCE((SELECT group_concat(i.name, ' ') FROM ingredients i WHERE i.recipeId = r.id), '')
+          || ' ' || COALESCE((SELECT group_concat(s.text, ' ') FROM steps s WHERE s.recipeId = r.id), '')
+          || ' ' || COALESCE((SELECT group_concat(t.name, ' ') FROM tags t
+                              JOIN recipe_tags rt ON rt.tagId = t.id WHERE rt.recipeId = r.id), '') AS text
+        FROM recipes r
+        """,
+    )
+    abstract fun observeSearchText(): Flow<List<SearchText>>
+
     @Transaction
     @Query("SELECT * FROM recipes WHERE id = :id")
     abstract fun observeRecipe(id: Long): Flow<RecipeFull?>
@@ -55,6 +69,9 @@ abstract class RecipeDao {
     @Transaction
     @Query("SELECT * FROM recipes ORDER BY title COLLATE NOCASE")
     abstract suspend fun getAllRecipes(): List<RecipeFull>
+
+    @Query("SELECT COUNT(*) FROM recipes")
+    abstract fun observeRecipeCount(): Flow<Int>
 
     @Query("SELECT title FROM recipes")
     abstract suspend fun getAllTitles(): List<String>

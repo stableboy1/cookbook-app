@@ -159,6 +159,9 @@
     <string name="ingredient_name">Ingrediënt</string>
     <string name="unit_none">Geen eenheid</string>
     <string name="unit_tbsp">el</string>
+    <string name="unit_cup">kop</string>
+    <string name="unit_pinch">snuf</string>
+    <string name="unit_piece">st</string>
     <string name="unit_tsp">tl</string>
     <string name="ingredients_mode_structured">Hoeveelheid + eenheid</string>
     <string name="ingredients_mode_free">Vrije tekst</string>
@@ -296,4 +299,18 @@
     <string name="chats_tab">Chats</string>
     <string name="chats_you">Jij:</string>
     <string name="chats_empty">Nog geen chats. Recepten die je rechtstreeks naar een vriend stuurt, of die jij krijgt, komen hier en niet op de Feed.</string>
+    <string name="scale_label">Hoeveelheden</string>
+    <string name="cook_start">Begin met koken</string>
+    <string name="cook_stop">Stop met koken</string>
+    <string name="cook_step_of">Stap %1$d van %2$d</string>
+    <string name="cook_previous">Vorige</string>
+    <string name="cook_next">Volgende</string>
+    <string name="cook_done">Klaar</string>
+    <string name="reorder">Volgorde wijzigen</string>
+    <string name="reorder_done">Klaar</string>
+    <string name="move_up">Omhoog</string>
+    <string name="move_down">Omlaag</string>
+    <string name="backup_reminder">%1$d nieuwe recepten sinds je laatste back-up. Foto’s staan alleen op deze telefoon.</string>
+    <string name="backup_later">Later</string>
+    <string name="backup_now">Back-up</string>
 </resources>

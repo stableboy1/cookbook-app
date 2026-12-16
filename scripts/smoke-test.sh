@@ -343,6 +343,19 @@ else
   echo "WARNING: could not confirm keep-screen-on from dumpsys."
 fi
 
+# Cooking mode: one step at a time; scale chips double the amounts.
+adb shell input swipe 540 1800 540 700 300
+sleep 1
+if [ -n "$(find_node "2×")" ]; then tap "2×"; sleep 1; shot scaled-x2; tap "1×"; fi
+tap "Start cooking"
+wait_for_prefix "Step 1 of"
+shot cooking-mode
+tap "Stop cooking"
+wait_for "Add to favorites"
+adb shell input swipe 540 700 540 1800 300
+sleep 1
+check_alive
+
 # Share: options sheet, then Android's share sheet (best effort: its look varies).
 tap "Share"
 wait_for "Share…"
@@ -414,6 +427,14 @@ sleep 1
 wait_for "Test pancakes"
 hide_keyboard
 shot search-by-ingredient
+tap "Clear search"
+# Search also looks in the steps (accents: see TextSearchTest).
+tap "Search recipes or ingredients"
+type_text "everything"
+sleep 1
+wait_for "Test pancakes"
+hide_keyboard
+shot search-in-steps
 tap "Clear search"
 
 # Import the demo recipes (best effort: depends on the system file picker).

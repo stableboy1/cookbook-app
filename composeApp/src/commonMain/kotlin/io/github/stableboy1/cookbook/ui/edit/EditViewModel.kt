@@ -218,6 +218,23 @@ class EditViewModel(
         changed()
     }
 
+    /** Moves a row one place up ([delta] -1) or down (+1). */
+    fun moveIngredient(key: Long, delta: Int) {
+        val from = ingredients.indexOfFirst { it.key == key }
+        val to = from + delta
+        if (from < 0 || to !in ingredients.indices) return
+        ingredients.add(to, ingredients.removeAt(from))
+        changed()
+    }
+
+    fun moveStep(key: Long, delta: Int) {
+        val from = steps.indexOfFirst { it.key == key }
+        val to = from + delta
+        if (from < 0 || to !in steps.indices) return
+        steps.add(to, steps.removeAt(from))
+        changed()
+    }
+
     fun removeIngredient(key: Long) {
         ingredients.removeAll { it.key == key }
         if (ingredients.isEmpty()) ingredients.add(IngredientRow(newKey()))
@@ -335,6 +352,6 @@ class EditViewModel(
         const val LAST_STEP = 4
 
         /** Quick choices in the unit dropdown (metric first). */
-        val UNITS = listOf("gr", "kg", "ml", "l", "tbsp", "tsp")
+        val UNITS = listOf("gr", "kg", "ml", "cl", "dl", "l", "tbsp", "tsp", "cup", "pinch", "piece")
     }
 }

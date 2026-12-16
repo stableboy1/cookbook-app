@@ -161,6 +161,9 @@
     <string name="unit_none">No unit</string>
     <!-- Units are saved as tbsp/tsp; these are how they are shown. -->
     <string name="unit_tbsp">tbsp</string>
+    <string name="unit_cup">cup</string>
+    <string name="unit_pinch">pinch</string>
+    <string name="unit_piece">pc</string>
     <string name="unit_tsp">tsp</string>
     <string name="ingredients_mode_structured">Amount + unit</string>
     <string name="ingredients_mode_free">Free text</string>
@@ -298,4 +301,18 @@
     <string name="chats_tab">Chats</string>
     <string name="chats_you">You:</string>
     <string name="chats_empty">No chats yet. Recipes you send straight to a friend, or they send to you, show up here and not on the Feed.</string>
+    <string name="scale_label">Amounts</string>
+    <string name="cook_start">Start cooking</string>
+    <string name="cook_stop">Stop cooking</string>
+    <string name="cook_step_of">Step %1$d of %2$d</string>
+    <string name="cook_previous">Previous</string>
+    <string name="cook_next">Next</string>
+    <string name="cook_done">Done</string>
+    <string name="reorder">Change order</string>
+    <string name="reorder_done">Done</string>
+    <string name="move_up">Move up</string>
+    <string name="move_down">Move down</string>
+    <string name="backup_reminder">%1$d new recipes since your last backup. Photos only live on this phone.</string>
+    <string name="backup_later">Later</string>
+    <string name="backup_now">Back up</string>
 </resources>

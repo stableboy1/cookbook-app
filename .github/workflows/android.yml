@@ -160,13 +160,29 @@ jobs:
           name: Cookbook-apk
           path: out
 
+      - name: Never publish a database downgrade
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          # An older database version than the installed app's makes the app crash at start.
+          NEW=$(grep -oE '^\s*version = [0-9]+' composeApp/src/commonMain/kotlin/io/github/stableboy1/cookbook/data/AppDatabase.kt | grep -oE '[0-9]+')
+          echo "$NEW" > out/db-version.txt
+          OLD=$(gh release download latest --pattern db-version.txt --output - 2>/dev/null || echo 0)
+          OLD=$(echo "${OLD:-0}" | tr -dc 0-9); OLD=${OLD:-0}
+          echo "Database version: published $OLD, this build $NEW"
+          if [ "$NEW" -lt "$OLD" ]; then
+            echo "::error::This build has database version $NEW but the published app has $OLD. Publishing it would crash the app on your phone."
+            exit 1
+          fi
+
       - name: Publish as the "latest" release (direct APK download for your phone)
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest out/Cookbook.apk demo/demo-recipes.json \
+          gh release create latest out/Cookbook.apk demo/demo-recipes.json out/db-version.txt \
             --target "$GITHUB_SHA" \
             --prerelease \
             --title "Cookbook build ${GITHUB_RUN_NUMBER}" \

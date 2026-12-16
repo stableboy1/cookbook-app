@@ -128,3 +128,9 @@ data class TagUsage(
     val name: String,
     val recipeCount: Int,
 )
+
+/** Everything searchable in one recipe, as one text (query result, not a table). */
+data class SearchText(
+    val id: Long,
+    val text: String,
+)

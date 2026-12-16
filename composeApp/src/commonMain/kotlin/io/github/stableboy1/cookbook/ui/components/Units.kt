@@ -2,6 +2,9 @@ package io.github.stableboy1.cookbook.ui.components
 
 import androidx.compose.runtime.Composable
 import io.github.stableboy1.cookbook.resources.Res
+import io.github.stableboy1.cookbook.resources.unit_cup
+import io.github.stableboy1.cookbook.resources.unit_piece
+import io.github.stableboy1.cookbook.resources.unit_pinch
 import io.github.stableboy1.cookbook.resources.unit_tbsp
 import io.github.stableboy1.cookbook.resources.unit_tsp
 import org.jetbrains.compose.resources.stringResource
@@ -14,6 +17,9 @@ import org.jetbrains.compose.resources.stringResource
 fun unitLabels(): Map<String, String> = mapOf(
     "tbsp" to stringResource(Res.string.unit_tbsp),
     "tsp" to stringResource(Res.string.unit_tsp),
+    "cup" to stringResource(Res.string.unit_cup),
+    "pinch" to stringResource(Res.string.unit_pinch),
+    "piece" to stringResource(Res.string.unit_piece),
 )
 
 @Composable

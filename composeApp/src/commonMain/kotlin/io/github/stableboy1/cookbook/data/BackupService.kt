@@ -66,6 +66,7 @@ class BackupService(private val repository: RecipeRepository) {
                 createdAt = recipe.createdAt.takeIf { it > 0 && recipeId == null },
             )
         }
+        if (recipeId == null) repository.setBackupMark(items.size)
         return ExportData(json.encodeToString(BackupFile.serializer(), BackupFile(recipes = items)), photos, items.size)
     }
 

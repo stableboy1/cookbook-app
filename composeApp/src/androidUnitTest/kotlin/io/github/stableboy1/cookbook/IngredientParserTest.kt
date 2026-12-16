@@ -37,6 +37,10 @@ class IngredientParserTest {
         assertEquals(Ingredient("1", "tbsp", "suiker"), line("1 eetlepel suiker"))
         assertEquals(Ingredient("2", "tsp", "zout"), line("2 theelepels zout"))
         assertEquals(Ingredient("1,5", "kg", "aardappelen"), line("1,5 kg aardappelen"))
+        assertEquals(Ingredient("2", "dl", "melk"), line("2 dl melk"))
+        assertEquals(Ingredient("1", "pinch", "salt"), line("1 pinch salt"))
+        assertEquals(Ingredient("2", "cup", "flour"), line("2 cups flour"))
+        assertEquals(Ingredient("3", "piece", "chicken"), line("3 pcs chicken"))
     }
 
     @Test

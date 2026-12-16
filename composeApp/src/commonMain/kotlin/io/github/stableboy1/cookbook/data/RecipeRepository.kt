@@ -3,6 +3,7 @@ package io.github.stableboy1.cookbook.data
 import io.github.stableboy1.cookbook.platform.PhotoStorage
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
@@ -63,24 +64,45 @@ class RecipeRepository(
     private val dao: RecipeDao,
     private val photoStorage: PhotoStorage,
 ) {
-    /** Recipes matching [query] that have all [tagIds] (and are favorites, if [favoritesOnly]). */
+    /**
+     * Recipes matching [query] that have all [tagIds] (and are favorites, if [favoritesOnly]).
+     * The query is looked up in the title, ingredients, steps, extra info and tags, ignoring
+     * accents; titles sort the same way ("Éclair" next to "Eclair", not after Z).
+     */
     fun observeRecipes(
         query: String,
         favoritesOnly: Boolean,
         tagIds: Set<Long>,
         sort: RecipeSort,
-    ): Flow<List<RecipeSummary>> =
-        dao.observeRecipes(likePattern(query), favoritesOnly, tagIds.toList(), tagIds.size, sort.ordinal).map { rows ->
-            rows.map { row ->
+    ): Flow<List<RecipeSummary>> {
+        val rows = dao.observeRecipes("", favoritesOnly, tagIds.toList(), tagIds.size, sort.ordinal)
+        val filtered = if (query.isBlank()) {
+            rows
+        } else {
+            combine(rows, dao.observeSearchText()) { list, texts ->
+                val found = texts.filter { TextSearch.matches(it.text, query) }.mapTo(HashSet()) { it.id }
+                list.filter { it.recipe.id in found }
+            }
+        }
+        return filtered.map { list ->
+            val byTitle = compareBy<RecipeWithTags> { TextSearch.normalize(it.recipe.title) }
+            list.sortedWith(
+                when (sort) {
+                    RecipeSort.FAVORITES_FIRST -> compareByDescending<RecipeWithTags> { it.recipe.isFavorite }.then(byTitle)
+                    RecipeSort.NEWEST_FIRST -> compareByDescending<RecipeWithTags> { it.recipe.createdAt }.then(byTitle)
+                    RecipeSort.A_TO_Z -> byTitle
+                },
+            ).map { row ->
                 RecipeSummary(
                     id = row.recipe.id,
                     title = row.recipe.title,
                     photoPath = row.recipe.photoPath,
                     isFavorite = row.recipe.isFavorite,
-                    tags = row.tags.map { it.name }.sortedBy { it.lowercase() },
+                    tags = row.tags.map { it.name }.sortedBy { TextSearch.normalize(it) },
                 )
             }
         }
+    }
 
     fun observeRecipe(id: Long): Flow<Recipe?> = dao.observeRecipe(id).map { it?.toRecipe() }
 
@@ -197,6 +219,26 @@ class RecipeRepository(
 
     suspend fun setFeedSeen(millis: Long) = dao.putSetting(SettingEntity(KEY_FEED_SEEN, millis.toString()))
 
+    /**
+     * How many recipes were added since the last backup (export, or import of a backup file),
+     * or null while that's fewer than [BACKUP_REMINDER_AFTER]. Photos only live on the phone.
+     */
+    fun observeBackupReminder(): Flow<Int?> =
+        combine(dao.observeRecipeCount(), dao.observeSetting(KEY_BACKUP_MARK)) { count, mark ->
+            val since = count - (mark?.toIntOrNull() ?: 0)
+            since.takeIf { it >= BACKUP_REMINDER_AFTER }
+        }
+
+    /** Called after a backup (or "Later"): the reminder counts from [recipeCount] again. */
+    suspend fun setBackupMark(recipeCount: Int) = dao.putSetting(SettingEntity(KEY_BACKUP_MARK, recipeCount.toString()))
+
+    /** The first time: count from the recipes already there, so a new install isn't nagged at once. */
+    suspend fun ensureBackupMark() {
+        if (dao.observeSetting(KEY_BACKUP_MARK).first() == null) setBackupMark(recipeCount())
+    }
+
+    suspend fun recipeCount(): Int = dao.observeRecipeCount().first()
+
     private fun RecipeFull.toRecipe() = Recipe(
         id = recipe.id,
         title = recipe.title,
@@ -217,6 +259,10 @@ class RecipeRepository(
         private const val KEY_KEEP_SCREEN_ON = "keep_screen_on"
         private const val KEY_LANGUAGE = "language"
         private const val KEY_FEED_SEEN = "feed_seen"
+        private const val KEY_BACKUP_MARK = "backup_mark"
+
+        /** Remind about a backup after this many recipes were added since the last one. */
+        const val BACKUP_REMINDER_AFTER = 10
 
         /** Trims, collapses spaces and removes duplicates (case-insensitive), keeping the first spelling. */
         fun normalizeTags(tags: List<String>): List<String> =
