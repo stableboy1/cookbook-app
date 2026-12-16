@@ -79,7 +79,6 @@ class BackupService(private val repository: RecipeRepository) {
         for (item in backup.recipes) {
             val title = item.title.trim()
             if (title.isEmpty() || !existing.add(title.lowercase())) {
-                recipe.photoPath?.let { repository.deletePhoto(it) }
                 skipped++
                 continue
             }
@@ -101,10 +100,10 @@ class BackupService(private val repository: RecipeRepository) {
         return ImportResult(imported, skipped)
     }
 
-    /** Saves recipes read from web pages or HTML files, skipping titles that already exist. */
     /** Removes photos that were downloaded for a preview but not used. */
     suspend fun discardPhotos(paths: List<String>) = paths.forEach { repository.deletePhoto(it) }
 
+    /** Saves recipes read from web pages or HTML files, skipping titles that already exist. */
     suspend fun importParsed(recipes: List<ParsedRecipe>): ImportResult {
         val existing = repository.getAllTitles().map { it.trim().lowercase() }.toMutableSet()
         var imported = 0
