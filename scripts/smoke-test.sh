@@ -236,9 +236,14 @@ adb logcat -c
 adb uninstall "$PKG" >/dev/null 2>&1 || true
 
 # 1. Update test: a recipe made in the previous build must survive installing this one.
+PREV_OK=""
 if has_part core && [ -n "$PREVIOUS_APK" ] && [ -f "$PREVIOUS_APK" ]; then
-  adb install "$PREVIOUS_APK"
   echo "Update test: installing the previous build first."
+  PREV_OUT=$(adb install "$PREVIOUS_APK" 2>&1) && PREV_OK=1
+  echo "$PREV_OUT"
+  [ -n "$PREV_OK" ] || echo "::warning::Couldn't install the previous build (${PREV_OUT//$'\n'/ }); update test skipped."
+fi
+if [ -n "$PREV_OK" ]; then
   launch
   wait_for "Add recipe"
   new_recipe
