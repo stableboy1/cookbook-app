@@ -18,6 +18,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextDecoration
 import io.github.stableboy1.cookbook.data.QuantityScaler
+import io.github.stableboy1.cookbook.data.IngredientParser
 import io.github.stableboy1.cookbook.platform.PlatformBackHandler
 import io.github.stableboy1.cookbook.resources.cook_start
 import io.github.stableboy1.cookbook.resources.scale_label
@@ -407,7 +408,7 @@ private fun RecipeContent(
         }
         if (recipe.ingredients.isNotEmpty()) {
             item { SectionTitle(stringResource(Res.string.section_ingredients)) }
-            if (recipe.ingredients.any { QuantityScaler.scale(it.quantity, 2.0) != it.quantity }) {
+            if (recipe.ingredients.any { scalable(it).let { i -> QuantityScaler.scale(i.quantity, 2.0) != i.quantity } }) {
                 item { ScaleChips(scale, onScale, Modifier.padding(start = 20.dp, end = 20.dp, bottom = 4.dp)) }
             }
             itemsIndexed(recipe.ingredients) { index, ingredient ->
@@ -458,7 +459,9 @@ private fun SectionTitle(text: String) {
 
 /** One ingredient. Tapping it ticks it off (struck through) while cooking. */
 @Composable
-internal fun IngredientLine(ingredient: Ingredient, scale: Double, checked: Boolean, onToggle: () -> Unit) {
+internal fun IngredientLine(original: Ingredient, scale: Double, checked: Boolean, onToggle: () -> Unit) {
+    // A free-text line ("200 gr flour") is split only when scaled, so its amount can change.
+    val ingredient = if (scale != 1.0) scalable(original) else original
     val amount = amountText(ingredient, scale)
     val faded = if (checked) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f) else MaterialTheme.colorScheme.onSurface
     val strike = if (checked) TextDecoration.LineThrough else TextDecoration.None
@@ -559,6 +562,10 @@ internal fun stepText(text: String, onTime: (Int) -> Unit): AnnotatedString {
         }
     }
 }
+
+/** Splits a free-text line into amount, unit and name when it starts with an amount. */
+internal fun scalable(ingredient: Ingredient): Ingredient =
+    if (ingredient.quantity.isBlank() && ingredient.unit.isBlank()) IngredientParser.parseLine(ingredient.name) else ingredient
 
 /** Amount as shown: scaled by [scale], unit in the app language ("el" in Dutch). */
 @Composable

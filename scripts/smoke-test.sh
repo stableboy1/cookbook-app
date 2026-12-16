@@ -357,6 +357,9 @@ if [ -n "$(find_node "2×")" ]; then
   adb shell input swipe 540 1800 540 700 300; sleep 1; tap "1×"
 fi
 tap "Start cooking"
+wait_for "Ingredients"
+shot cooking-ingredients
+tap "Steps"
 wait_for_prefix "Step 1 of"
 shot cooking-mode
 tap "Stop cooking"
