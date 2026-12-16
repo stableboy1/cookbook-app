@@ -75,6 +75,7 @@ class SocialException(val problem: SocialProblem, cause: Throwable? = null) : Ex
  */
 class SocialService {
     private val client = createSupabaseClient(SUPABASE_URL, SUPABASE_KEY) {
+        httpEngine = socialHttpEngine()
         install(Auth)
         install(Postgrest)
         install(Storage)
@@ -286,8 +287,10 @@ class SocialService {
     } catch (e: kotlinx.coroutines.CancellationException) {
         throw e
     } catch (e: HttpRequestException) {
+        log(e)
         throw SocialException(SocialProblem.NO_CONNECTION, e)
     } catch (e: RestException) {
+        log(e)
         val text = "${e.error} ${e.message}".lowercase()
         throw SocialException(
             when {
@@ -302,7 +305,13 @@ class SocialService {
             e,
         )
     } catch (e: Exception) {
+        log(e)
         throw SocialException(if (isNetworkError(e)) SocialProblem.NO_CONNECTION else SocialProblem.FAILED, e)
+    }
+
+    /** Shows up in the phone's log (logcat, tag System.out); never includes passwords. */
+    private fun log(e: Throwable) {
+        println("CookbookSocial: ${e::class.simpleName}: ${e.message?.take(500)} / cause: ${e.cause?.let { "${it::class.simpleName}: ${it.message?.take(300)}" }}")
     }
 
     private fun isNetworkError(e: Throwable): Boolean {

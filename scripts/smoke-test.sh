@@ -604,6 +604,7 @@ for _ in $(seq 1 25); do
   sleep 1
 done
 shot friends-after-sign-up
+adb logcat -d | grep -E "CookbookSocial|AndroidRuntime|FATAL" | tail -40 > "$SHOTS/social-log.txt" || true
 if [ -n "$SIGNED_IN" ]; then
   echo "Account created; friends screen shown."
   tap "Edit profile"

@@ -6,3 +6,9 @@
 -dontwarn org.slf4j.**
 -dontwarn java.lang.management.**
 -dontwarn io.ktor.util.debug.**
+
+# supabase-kt and Ktor use reflection and service lookup in places; keep them whole (stability first).
+-keep class io.github.jan.supabase.** { *; }
+-keep class io.ktor.** { *; }
+-keep class io.github.stableboy1.cookbook.social.** { *; }
+-dontwarn io.ktor.**
