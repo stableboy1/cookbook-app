@@ -107,7 +107,7 @@ fun FriendsScreen(
     val account by viewModel.account.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(Unit) {
-        viewModel.messages.collect { snackbar.showSnackbar(getString(it)) }
+        viewModel.messages.collect { m -> snackbar.showSnackbar(getString(m.text) + (m.detail?.let { "\n($it)" } ?: "")) }
     }
     LaunchedEffect(account is Account.SignedIn) {
         if (account is Account.SignedIn) viewModel.refresh()

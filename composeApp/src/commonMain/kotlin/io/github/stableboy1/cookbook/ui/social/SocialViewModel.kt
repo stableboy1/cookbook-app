@@ -42,7 +42,10 @@ class SocialViewModel(private val social: SocialService, private val photos: Pho
     var busy by mutableStateOf(false)
         private set
 
-    private val _messages = Channel<StringResource>(Channel.BUFFERED)
+    /** A message, with an optional technical detail added after it. */
+    data class Message(val text: StringResource, val detail: String? = null)
+
+    private val _messages = Channel<Message>(Channel.BUFFERED)
     val messages = _messages.receiveAsFlow()
 
     // ---- Search ----
@@ -92,21 +95,21 @@ class SocialViewModel(private val social: SocialService, private val photos: Pho
 
     fun resetPassword(email: String) = launchCall {
         social.sendPasswordReset(email)
-        _messages.send(Res.string.password_reset_sent)
+        _messages.send(Message(Res.string.password_reset_sent))
     }
 
     fun createProfile(username: String, displayName: String) = launchCall { social.createProfile(username, displayName) }
 
     fun saveProfile(username: String, displayName: String) = launchCall {
         social.updateProfile(username, displayName)
-        _messages.send(Res.string.profile_saved)
+        _messages.send(Message(Res.string.profile_saved))
     }
 
     fun signOut() = launchCall { social.signOut() }
 
     fun deleteAccount() = launchCall {
         social.deleteAccount()
-        _messages.send(Res.string.account_deleted)
+        _messages.send(Message(Res.string.account_deleted))
     }
 
     // ---- Profile picture: pick → frame (round) → upload ----
@@ -133,7 +136,7 @@ class SocialViewModel(private val social: SocialService, private val photos: Pho
         try {
             val jpeg = avatarJpeg(path)
             if (jpeg == null) {
-                _messages.send(Res.string.social_error_photo)
+                _messages.send(Message(Res.string.social_error_photo))
             } else {
                 social.setAvatar(jpeg)
             }
@@ -157,7 +160,7 @@ class SocialViewModel(private val social: SocialService, private val photos: Pho
             try {
                 block()
             } catch (e: SocialException) {
-                _messages.send(e.problem.message())
+                _messages.send(Message(e.problem.message(), e.detail.takeIf { e.problem == SocialProblem.FAILED }))
             } finally {
                 busy = false
             }

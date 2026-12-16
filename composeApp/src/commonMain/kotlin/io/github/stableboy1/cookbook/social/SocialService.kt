@@ -19,6 +19,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.serialization.SerialName
@@ -67,7 +69,12 @@ enum class SocialProblem {
     NO_CONNECTION, WRONG_LOGIN, EMAIL_TAKEN, USERNAME_TAKEN, USERNAME_INVALID, WEAK_PASSWORD, EMAIL_INVALID, FAILED,
 }
 
-class SocialException(val problem: SocialProblem, cause: Throwable? = null) : Exception(problem.name, cause)
+class SocialException(
+    val problem: SocialProblem,
+    cause: Throwable? = null,
+    /** Short technical reason, shown with "Something went wrong" so problems can be reported. */
+    val detail: String? = cause?.let { "${it::class.simpleName}: ${it.message?.lineSequence()?.firstOrNull()?.take(160)}" },
+) : Exception(problem.name, cause)
 
 /**
  * Accounts and friends on the Supabase server. Your own cookbook never goes through here:
@@ -125,7 +132,14 @@ class SocialService {
         _account.value = if (profile != null) Account.SignedIn(profile) else Account.NeedsProfile(userId)
     }
 
-    private fun myId(): String = client.auth.currentUserOrNull()?.id ?: throw SocialException(SocialProblem.FAILED)
+    private fun myId(): String = client.auth.currentUserOrNull()?.id
+        ?: throw SocialException(SocialProblem.FAILED, detail = "not signed in (${client.auth.sessionStatus.value::class.simpleName})")
+
+    /** Right after signing up/in the session can still be settling; wait for it briefly. */
+    private suspend fun awaitMyId(): String =
+        withTimeoutOrNull(10_000) {
+            client.auth.sessionStatus.first { it is SessionStatus.Authenticated }
+        }.let { myId() }
 
     // ---- Account ----
 
@@ -144,6 +158,7 @@ class SocialService {
                 this.password = password
             }
         }
+        awaitMyId()
         createProfile(clean, displayName)
     }
 
@@ -283,6 +298,7 @@ class SocialService {
     private suspend fun <T> call(block: suspend () -> T): T = try {
         block()
     } catch (e: SocialException) {
+        log(e)
         throw e
     } catch (e: kotlinx.coroutines.CancellationException) {
         throw e
@@ -311,7 +327,7 @@ class SocialService {
 
     /** Shows up in the phone's log (logcat, tag System.out); never includes passwords. */
     private fun log(e: Throwable) {
-        println("CookbookSocial: ${e::class.simpleName}: ${e.message?.take(500)} / cause: ${e.cause?.let { "${it::class.simpleName}: ${it.message?.take(300)}" }}")
+        println("CookbookSocial: ${(e as? SocialException)?.let { "${it.problem} ${it.detail} / " }.orEmpty()}${e::class.simpleName}: ${e.message?.take(500)} / cause: ${e.cause?.let { "${it::class.simpleName}: ${it.message?.take(300)}" }}")
     }
 
     private fun isNetworkError(e: Throwable): Boolean {
