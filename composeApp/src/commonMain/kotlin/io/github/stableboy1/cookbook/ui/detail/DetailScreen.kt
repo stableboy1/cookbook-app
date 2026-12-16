@@ -6,7 +6,6 @@ import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withLink
 import io.github.stableboy1.cookbook.resources.timer_step_label
 import io.github.stableboy1.cookbook.resources.timer_title
