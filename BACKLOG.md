@@ -14,9 +14,15 @@
 - Kitchen timer: tap a time in a step, or the ⏱ sheet; running timers float at the bottom and ring when done
 - Import: choose one of the page’s photos (downloaded only after “Show photos”)
 
-## Next: friends step 2
-- Share a recipe to a friend; Feed with everything you and your friends share
-- Then: likes, comments, “I made this” photos, private messages
+## Friends step 2 + review round (built, waiting for Seppe’s test)
+- Share a recipe on the Feed or to friends; direct shares live in a Chats tab, not on the Feed
+- Review fixes; release key in GitHub Secrets (`SIGNING_PASSWORD`); CI refuses database downgrades
+- Search everywhere (steps, extra info, tags) ignoring accents; units dl, cl, cup, pinch, piece
+- Scale ½×–3×, cooking mode, tick off ingredients, reorder rows, backup reminder, servings + time (DB v3)
+
+## Next
+- “Friends can see my recipes” setting; likes, comments, “I made this” photos, private messages (in Chats)
+- Store photo file names instead of full paths (needed before the iPhone/PWA version)
 
 ## Milestone 2 (done)
 - Tag filters combine (AND) with “Clear tags”; sort: favorites first (default), newest first, A to Z
@@ -32,3 +38,4 @@
 - Push notifications (friend requests, comments) and timers that ring with the app in the background
 - “Download my data” for the online account; own email sender (Brevo) for password reset mails
 - Keep an unsaved draft if Android closes the app while the camera is open
+- Web import: fill servings and time from the page (recipeYield, totalTime)
