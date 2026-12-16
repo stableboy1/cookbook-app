@@ -154,14 +154,16 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       # A booted emulator saved as a snapshot: later runs start in seconds instead of minutes.
+      # Restore only: the cache is saved right after the snapshot is made, never after a test
+      # (a test changes the emulator's storage, and the next run must start clean).
       - name: Emulator snapshot cache
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         id: avd-cache
         with:
           path: |
             ~/.android/avd/*
             ~/.android/adb*
-          key: avd-34-google_apis-x86_64-pixel_6-v1
+          key: avd-34-google_apis-x86_64-pixel_6-v2
 
       - name: Make the emulator snapshot (only when not cached)
         if: steps.avd-cache.outputs.cache-hit != 'true'
@@ -175,6 +177,16 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: false
           script: echo "Snapshot made."
+
+      - name: Save the emulator snapshot
+        if: steps.avd-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        continue-on-error: true   # the parallel parts race to save the same key; one wins
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-34-google_apis-x86_64-pixel_6-v2
 
       - name: Run app on emulator (${{ matrix.part }})
         uses: reactivecircus/android-emulator-runner@v2

@@ -224,6 +224,8 @@ sort_by() {
 }
 
 adb logcat -c
+# Start clean, whatever the emulator image holds.
+adb uninstall "$PKG" >/dev/null 2>&1 || true
 
 # 1. Update test: a recipe made in the previous build must survive installing this one.
 if has_part core && [ -n "$PREVIOUS_APK" ] && [ -f "$PREVIOUS_APK" ]; then
