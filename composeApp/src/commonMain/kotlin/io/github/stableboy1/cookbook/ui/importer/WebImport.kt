@@ -93,6 +93,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
@@ -170,7 +171,7 @@ fun rememberWebImport(backup: BackupService): WebImport {
                 val result = backup.importParsed(withPhotos)
                 import.stage = WebImport.Stage.Message(
                     if (result.skipped == 0) {
-                        getString(Res.string.import_done, result.imported)
+                        getPluralString(Res.plurals.import_done, result.imported, result.imported)
                     } else {
                         getString(Res.string.import_done_skipped, result.imported, result.skipped)
                     },
