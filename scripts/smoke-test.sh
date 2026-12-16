@@ -102,11 +102,29 @@ wait_for_prefix() {
   exit 1
 }
 
+# Taps the spot found by the same screen dump (a second dump can miss it mid-animation).
 tap() {
-  wait_for "$1"
-  # shellcheck disable=SC2046
-  adb shell input tap $(find_node "$1")
+  local pos=""
+  for _ in $(seq 1 30); do
+    pos="$(find_node "$1")"
+    [ -n "$pos" ] && break
+    dismiss_anr
+    sleep 1
+  done
+  [ -n "$pos" ] || wait_for "$1"   # reports the failure with a screenshot
+  # shellcheck disable=SC2086
+  adb shell input tap $pos
   sleep 0.4
+}
+
+# Opens a recipe from Home, scrolling down when the list is longer than the screen.
+open_recipe() {
+  for _ in 1 2 3 4; do
+    [ -n "$(find_node "$1")" ] && break
+    adb shell input swipe 540 1700 540 900 300
+    sleep 1
+  done
+  tap "$1"
 }
 
 keyboard_shown() {
@@ -566,7 +584,7 @@ shot settings-dark
 tap "Back"
 wait_for "Seppe’s cookbook"
 shot home-dark
-tap "Test pancakes"
+open_recipe "Test pancakes"
 wait_for "Edit"
 shot detail-dark
 tap "Back"
@@ -578,7 +596,7 @@ tap_in_settings "Keep screen on"
 sleep 1
 shot keep-screen-off
 tap "Back"
-tap "Test pancakes"
+open_recipe "Test pancakes"
 wait_for "Edit"
 if adb shell dumpsys window windows 2>/dev/null | grep -q "KEEP_SCREEN_ON"; then
   echo "WARNING: screen still kept on after switching it off."
@@ -596,7 +614,7 @@ shot settings-dutch
 tap "Terug"
 wait_for "Recept toevoegen"
 shot home-dutch
-tap "Test pancakes"
+open_recipe "Test pancakes"
 wait_for "Bewerken"
 shot detail-dutch
 tap "Terug"
