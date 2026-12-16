@@ -111,6 +111,8 @@ class BackupService(private val repository: RecipeRepository) {
             )
             imported++
         }
+        // Restoring a backup: those recipes are already safe in that file.
+        if (backup.recipes.size > 1) repository.setBackupMark(repository.recipeCount())
         return ImportResult(imported, skipped)
     }
 
