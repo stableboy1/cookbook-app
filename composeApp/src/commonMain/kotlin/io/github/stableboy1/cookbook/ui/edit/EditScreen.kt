@@ -1,6 +1,11 @@
 package io.github.stableboy1.cookbook.ui.edit
 
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.ui.text.input.KeyboardType
+import io.github.stableboy1.cookbook.resources.minutes_label
+import io.github.stableboy1.cookbook.resources.servings_label
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.SwapVert
 import io.github.stableboy1.cookbook.resources.move_down
@@ -681,6 +686,30 @@ private fun ExtraInfoStep(viewModel: EditViewModel) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
     ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            OutlinedTextField(
+                value = viewModel.servings,
+                onValueChange = viewModel::updateServings,
+                label = { Text(stringResource(Res.string.servings_label)) },
+                leadingIcon = { Icon(Icons.Filled.People, contentDescription = null) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
+                colors = fieldColors(),
+                shape = MaterialTheme.shapes.medium,
+                modifier = Modifier.weight(1f),
+            )
+            OutlinedTextField(
+                value = viewModel.minutes,
+                onValueChange = viewModel::updateMinutes,
+                label = { Text(stringResource(Res.string.minutes_label)) },
+                leadingIcon = { Icon(Icons.Filled.Schedule, contentDescription = null) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
+                colors = fieldColors(),
+                shape = MaterialTheme.shapes.medium,
+                modifier = Modifier.weight(1f),
+            )
+        }
         StepHint(stringResource(Res.string.extra_info_hint))
         OutlinedTextField(
             value = viewModel.notes,

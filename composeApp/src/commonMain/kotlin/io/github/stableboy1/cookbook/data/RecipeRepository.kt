@@ -30,6 +30,8 @@ data class Recipe(
     val notes: String,
     val tags: List<String>,
     val createdAt: Long = 0,
+    val servings: Int? = null,
+    val totalMinutes: Int? = null,
 )
 
 /**
@@ -47,6 +49,8 @@ data class RecipeDraft(
     val tags: List<String>,
     val isFavorite: Boolean = false,
     val createdAt: Long? = null,
+    val servings: Int? = null,
+    val totalMinutes: Int? = null,
 )
 
 enum class ViewMode { GRID, LIST }
@@ -162,6 +166,8 @@ class RecipeRepository(
                 createdAt = draft.createdAt ?: now,
                 updatedAt = now,
                 notes = draft.notes.trim(),
+                servings = draft.servings?.takeIf { it > 0 },
+                totalMinutes = draft.totalMinutes?.takeIf { it > 0 },
             ),
             ingredients = ingredients,
             steps = steps,
@@ -249,6 +255,8 @@ class RecipeRepository(
         notes = recipe.notes,
         tags = tags.map { it.name }.sortedBy { it.lowercase() },
         createdAt = recipe.createdAt,
+        servings = recipe.servings,
+        totalMinutes = recipe.totalMinutes,
     )
 
     companion object {

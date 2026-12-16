@@ -46,6 +46,10 @@ class EditViewModel(
         private set
     var notes by mutableStateOf("")
         private set
+    var servings by mutableStateOf("")
+        private set
+    var minutes by mutableStateOf("")
+        private set
 
     /** Ingredients typed as one line each ("2 cloves of garlic, crushed") instead of amount/unit/name. */
     var freeTextIngredients by mutableStateOf(false)
@@ -87,6 +91,8 @@ class EditViewModel(
                     steps.addAll(recipe.steps.map { StepRow(newKey(), it) })
                     tags.addAll(recipe.tags)
                     notes = recipe.notes
+                    servings = recipe.servings?.toString().orEmpty()
+                    minutes = recipe.totalMinutes?.toString().orEmpty()
                     freeTextIngredients = recipe.ingredients.isNotEmpty() &&
                         recipe.ingredients.all { it.quantity.isBlank() && it.unit.isBlank() }
                     addEmptyRows()
@@ -172,6 +178,16 @@ class EditViewModel(
         }
         // Back to amount/unit/name: the text stays in the name field.
         freeTextIngredients = enabled
+        changed()
+    }
+
+    fun updateServings(value: String) {
+        servings = value.filter { it.isDigit() }.take(3)
+        changed()
+    }
+
+    fun updateMinutes(value: String) {
+        minutes = value.filter { it.isDigit() }.take(4)
         changed()
     }
 
@@ -317,6 +333,8 @@ class EditViewModel(
                         steps = steps.map { it.text },
                         notes = notes,
                         tags = tags.toList(),
+                        servings = servings.toIntOrNull(),
+                        totalMinutes = minutes.toIntOrNull(),
                     ),
                 )
                 saved = true

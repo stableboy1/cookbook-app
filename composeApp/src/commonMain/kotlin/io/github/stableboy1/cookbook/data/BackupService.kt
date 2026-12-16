@@ -26,6 +26,9 @@ data class BackupRecipe(
     val photo: String? = null,
     /** When the recipe was first added (epoch milliseconds), so "Newest first" survives a restore. */
     val createdAt: Long? = null,
+    val servings: Int? = null,
+    /** Total time in minutes. */
+    val minutes: Int? = null,
 )
 
 @Serializable
@@ -64,6 +67,8 @@ class BackupService(private val repository: RecipeRepository) {
                 photo = photoEntry,
                 // A shared recipe is new for the person who receives it.
                 createdAt = recipe.createdAt.takeIf { it > 0 && recipeId == null },
+                servings = recipe.servings,
+                minutes = recipe.totalMinutes,
             )
         }
         if (recipeId == null) repository.setBackupMark(items.size)
@@ -100,6 +105,8 @@ class BackupService(private val repository: RecipeRepository) {
                     tags = item.tags,
                     isFavorite = item.favorite,
                     createdAt = item.createdAt,
+                    servings = item.servings,
+                    totalMinutes = item.minutes,
                 ),
             )
             imported++

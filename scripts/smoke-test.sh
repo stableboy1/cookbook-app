@@ -304,6 +304,9 @@ hide_keyboard
 shot add-step3-many-steps
 
 tap "Next"
+tap "Servings"
+type_text "4"
+hide_keyboard
 tap "e.g. Make sure the chicken cooks for at least 15 minutes."
 type_text "Serve warm"
 hide_keyboard
@@ -343,10 +346,16 @@ else
   echo "WARNING: could not confirm keep-screen-on from dumpsys."
 fi
 
+wait_for "4 servings"
+
 # Cooking mode: one step at a time; scale chips double the amounts.
 adb shell input swipe 540 1800 540 700 300
 sleep 1
-if [ -n "$(find_node "2×")" ]; then tap "2×"; sleep 1; shot scaled-x2; tap "1×"; fi
+if [ -n "$(find_node "2×")" ]; then
+  tap "2×"; sleep 1; shot scaled-x2
+  adb shell input swipe 540 700 540 1800 300; wait_for "8 servings"
+  adb shell input swipe 540 1800 540 700 300; sleep 1; tap "1×"
+fi
 tap "Start cooking"
 wait_for_prefix "Step 1 of"
 shot cooking-mode

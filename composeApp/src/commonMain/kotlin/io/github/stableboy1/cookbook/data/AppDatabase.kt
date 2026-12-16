@@ -22,10 +22,11 @@ import kotlinx.coroutines.IO
         RecipeTagCrossRef::class,
         SettingEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2), // recipes.notes
+        AutoMigration(from = 2, to = 3), // recipes.servings, recipes.totalMinutes
     ],
 )
 @ConstructedBy(AppDatabaseConstructor::class)

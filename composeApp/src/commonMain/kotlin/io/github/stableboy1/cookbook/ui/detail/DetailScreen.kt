@@ -1,6 +1,13 @@
 package io.github.stableboy1.cookbook.ui.detail
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.ui.graphics.vector.ImageVector
+import io.github.stableboy1.cookbook.resources.servings_count
+import io.github.stableboy1.cookbook.resources.time_hours
+import io.github.stableboy1.cookbook.resources.time_minutes
+import org.jetbrains.compose.resources.pluralStringResource
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Restaurant
@@ -359,6 +366,20 @@ private fun RecipeContent(
                 modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp),
             )
         }
+        if (recipe.servings != null || recipe.totalMinutes != null) {
+            item {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(20.dp),
+                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp),
+                ) {
+                    recipe.servings?.let { servings ->
+                        val shown = QuantityScaler.format(servings * scale)
+                        InfoItem(Icons.Filled.People, pluralStringResource(Res.plurals.servings_count, (servings * scale).toInt().coerceAtLeast(1), shown))
+                    }
+                    recipe.totalMinutes?.let { minutes -> InfoItem(Icons.Filled.Schedule, formatMinutes(minutes)) }
+                }
+            }
+        }
         if (recipe.tags.isNotEmpty()) {
             item {
                 FlowRow(
@@ -492,6 +513,26 @@ private fun StepLine(number: Int, text: String, onTime: (Int) -> Unit) {
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.weight(1f).padding(start = 14.dp, top = 2.dp),
         )
+    }
+}
+
+@Composable
+private fun InfoItem(icon: ImageVector, text: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+        Text(text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 6.dp))
+    }
+}
+
+/** "45 min", "1 h 30 min". */
+@Composable
+private fun formatMinutes(minutes: Int): String {
+    val h = minutes / 60
+    val m = minutes % 60
+    return when {
+        h == 0 -> stringResource(Res.string.time_minutes, m)
+        m == 0 -> stringResource(Res.string.time_hours, h)
+        else -> stringResource(Res.string.time_hours, h) + " " + stringResource(Res.string.time_minutes, m)
     }
 }
 

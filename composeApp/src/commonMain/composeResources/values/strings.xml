@@ -315,4 +315,12 @@
     <string name="backup_reminder">%1$d new recipes since your last backup. Photos only live on this phone.</string>
     <string name="backup_later">Later</string>
     <string name="backup_now">Back up</string>
+    <string name="servings_label">Servings</string>
+    <string name="minutes_label">Minutes</string>
+    <plurals name="servings_count">
+        <item quantity="one">%1$s serving</item>
+        <item quantity="other">%1$s servings</item>
+    </plurals>
+    <string name="time_minutes">%1$d min</string>
+    <string name="time_hours">%1$d h</string>
 </resources>

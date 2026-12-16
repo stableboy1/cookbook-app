@@ -19,6 +19,10 @@ data class RecipeEntity(
     val updatedAt: Long,
     /** "Extra info": tips and warnings (added in database version 2). */
     @ColumnInfo(defaultValue = "") val notes: String = "",
+    /** How many people it's for (database version 3). */
+    val servings: Int? = null,
+    /** Total time in minutes (database version 3). */
+    val totalMinutes: Int? = null,
 )
 
 @Entity(
