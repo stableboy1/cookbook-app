@@ -26,7 +26,39 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      - name: Signing key (from the SIGNING_PASSWORD secret)
+        env:
+          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+        run: |
+          # The key lives in the repo only encrypted; the password is only in GitHub Secrets.
+          # The first build after the secret is added makes the key and commits it (encrypted).
+          if [ -z "$SIGNING_PASSWORD" ]; then
+            if [ -f keystore/release.jks.enc ]; then echo "::error::The SIGNING_PASSWORD secret is missing."; exit 1; fi
+            echo "::warning::No SIGNING_PASSWORD secret yet: signed with the old sideload key."
+            exit 0
+          fi
+          if [ ! -f keystore/release.jks.enc ]; then
+            keytool -genkeypair -keystore keystore/release.jks -storetype PKCS12 -alias cookbook \
+              -keyalg RSA -keysize 4096 -validity 20000 -dname "CN=Cookbook" \
+              -storepass:env SIGNING_PASSWORD -keypass:env SIGNING_PASSWORD
+            openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -in keystore/release.jks \
+              -out keystore/release.jks.enc -pass env:SIGNING_PASSWORD
+            git config user.name "github-actions[bot]"
+            git config user.email "41898099+github-actions[bot]@users.noreply.github.com"
+            git add keystore/release.jks.enc
+            git commit -m "New signing key (encrypted; password in GitHub Secrets) [quick]"
+            git push origin "HEAD:${GITHUB_REF_NAME}" || { echo "::error::Couldn't save the new key."; exit 1; }
+          else
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in keystore/release.jks.enc \
+              -out keystore/release.jks -pass env:SIGNING_PASSWORD \
+              || { echo "::error::SIGNING_PASSWORD doesn't open the signing key."; exit 1; }
+          fi
+          SHA1=$(keytool -list -v -keystore keystore/release.jks -storepass:env SIGNING_PASSWORD -alias cookbook | grep -m1 'SHA1:' | sed 's/.*SHA1: *//')
+          echo "::notice::Signing key SHA-1 (for Google sign-in): $SHA1"
+
       - name: Unit tests and release APK
+        env:
+          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
         run: |
           set -o pipefail
           ./gradlew :composeApp:testReleaseUnitTest :composeApp:assembleRelease --stacktrace 2>&1 | tee build.log || {

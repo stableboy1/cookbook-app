@@ -193,12 +193,21 @@ if [ -n "$PREVIOUS_APK" ] && [ -f "$PREVIOUS_APK" ]; then
     tap "Save"
   sleep 2
   adb shell am force-stop "$PKG"
-  adb install -r "$APK"
-  launch
-  wait_for_prefix "Old version"
-  check_alive
-  shot updated-over-previous-build
-  echo "Update test passed: recipe from the previous build is still there."
+  INSTALL_OUT=$(adb install -r "$APK" 2>&1 || true)
+  echo "$INSTALL_OUT"
+  if echo "$INSTALL_OUT" | grep -q "UPDATE_INCOMPATIBLE"; then
+    # Happens once, when the signing key changes: the old app has to be removed first.
+    echo "::warning::New signing key: this build can't update the previous one (expected once)."
+    adb uninstall "$PKG"
+    adb install "$APK"
+    launch
+  else
+    launch
+    wait_for_prefix "Old version"
+    check_alive
+    shot updated-over-previous-build
+    echo "Update test passed: recipe from the previous build is still there."
+  fi
 else
   adb install -r "$APK"
   launch

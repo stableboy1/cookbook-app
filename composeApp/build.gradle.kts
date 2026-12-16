@@ -101,6 +101,17 @@ android {
             keyAlias = "cookbook"
             keyPassword = "cookbook"
         }
+        // The real key: CI decrypts it with the SIGNING_PASSWORD secret (see android.yml).
+        val releaseKey = rootProject.file("keystore/release.jks")
+        val releasePassword = System.getenv("SIGNING_PASSWORD")
+        if (releaseKey.exists() && !releasePassword.isNullOrEmpty()) {
+            create("release") {
+                storeFile = releaseKey
+                storePassword = releasePassword
+                keyAlias = "cookbook"
+                keyPassword = releasePassword
+            }
+        }
     }
 
     buildTypes {
@@ -109,7 +120,7 @@ android {
             applicationIdSuffix = ".debug"
         }
         getByName("release") {
-            signingConfig = signingConfigs.getByName("sideload")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("sideload")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
