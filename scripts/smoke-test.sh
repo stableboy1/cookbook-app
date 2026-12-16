@@ -733,6 +733,7 @@ if [ -n "$SIGNED_IN" ]; then
   type_text "Thanks"
   hide_keyboard
   tap "Send comment"
+  wait_for "Add a comment"     # the field empties once the reply is saved
   wait_for_prefix "Thanks"
   shot comments
   adb shell input keyevent 4
