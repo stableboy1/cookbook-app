@@ -100,6 +100,27 @@ class BackupService(private val repository: RecipeRepository) {
         return ImportResult(imported, skipped)
     }
 
+    /**
+     * Saves a recipe a friend shared. Returns false (and removes [photoPath]) when you already
+     * have a recipe with that title.
+     */
+    suspend fun importShared(
+        title: String,
+        ingredients: List<Ingredient>,
+        steps: List<String>,
+        notes: String,
+        tags: List<String>,
+        photoPath: String?,
+    ): Boolean {
+        val clean = title.trim()
+        if (clean.isEmpty() || repository.getAllTitles().any { it.trim().equals(clean, ignoreCase = true) }) {
+            photoPath?.let { repository.deletePhoto(it) }
+            return false
+        }
+        repository.saveRecipe(RecipeDraft(0, clean, photoPath, ingredients, steps, notes, tags))
+        return true
+    }
+
     /** Removes photos that were downloaded for a preview but not used. */
     suspend fun discardPhotos(paths: List<String>) = paths.forEach { repository.deletePhoto(it) }
 

@@ -15,6 +15,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import io.github.stableboy1.cookbook.data.ThemeMode
+import io.github.stableboy1.cookbook.social.Account
 import io.github.stableboy1.cookbook.platform.ProvideAppLanguage
 import io.github.stableboy1.cookbook.ui.detail.DetailScreen
 import io.github.stableboy1.cookbook.ui.detail.DetailViewModel
@@ -23,6 +24,8 @@ import io.github.stableboy1.cookbook.ui.edit.EditViewModel
 import io.github.stableboy1.cookbook.ui.home.HomeScreen
 import io.github.stableboy1.cookbook.ui.home.HomeViewModel
 import io.github.stableboy1.cookbook.ui.settings.SettingsScreen
+import io.github.stableboy1.cookbook.ui.social.FeedScreen
+import io.github.stableboy1.cookbook.ui.social.FeedViewModel
 import io.github.stableboy1.cookbook.ui.social.FriendsScreen
 import io.github.stableboy1.cookbook.ui.social.ProfileScreen
 import io.github.stableboy1.cookbook.ui.social.SocialViewModel
@@ -56,6 +59,9 @@ object FriendsRoute
 
 @Serializable
 object ProfileRoute
+
+@Serializable
+object FeedRoute
 
 /**
  * [onDarkTheme] lets the platform match its status/navigation bar icons.
@@ -113,15 +119,26 @@ private fun AppContent(
         }
         val nav = rememberNavController()
         val friends by container.social.friends.collectAsState()
+        val feed by container.social.feed.collectAsState()
+        val feedSeenFlow = remember { container.repository.observeFeedSeen() }
+        val feedSeen by feedSeenFlow.collectAsState(initial = Long.MAX_VALUE)
+        val newPosts = feed.orEmpty().any { !it.mine && it.createdAt > feedSeen }
         NavHost(navController = nav, startDestination = HomeRoute) {
             composable<HomeRoute> { entry ->
+                // Coming back to Home: check for new posts and friend requests (quietly).
+                LaunchedEffect(Unit) {
+                    if (container.social.account.value is Account.SignedIn) {
+                        runCatching { container.social.refreshFeed() }
+                        runCatching { container.social.refreshFriends() }
+                    }
+                }
                 HomeScreen(
                     viewModel = viewModel { HomeViewModel(container.repository) },
                     onAddRecipe = { if (entry.isActive()) nav.navigate(EditRoute()) },
                     onOpenRecipe = { id -> if (entry.isActive()) nav.navigate(DetailRoute(id)) },
                     onSettings = { if (entry.isActive()) nav.navigate(SettingsRoute) },
-                    hasFriendRequests = friends.incoming.isNotEmpty(),
-                    onFriends = { if (entry.isActive()) nav.navigate(FriendsRoute) },
+                    hasFriendRequests = friends.incoming.isNotEmpty() || newPosts,
+                    onFriends = { if (entry.isActive()) nav.navigate(FeedRoute) },
                     timers = container.timers,
                 )
             }
@@ -131,6 +148,13 @@ private fun AppContent(
                     backup = container.backup,
                     onBack = { nav.popIfActive(entry) },
                     onManageTags = { if (entry.isActive()) nav.navigate(TagsRoute) },
+                    onFriends = { if (entry.isActive()) nav.navigate(FriendsRoute) },
+                )
+            }
+            composable<FeedRoute> { entry ->
+                FeedScreen(
+                    viewModel = viewModel { FeedViewModel(container.social, container.backup, container.repository) },
+                    onBack = { nav.popIfActive(entry) },
                     onFriends = { if (entry.isActive()) nav.navigate(FriendsRoute) },
                 )
             }
@@ -161,6 +185,8 @@ private fun AppContent(
                     keepScreenOn = keepScreenOn,
                     backup = container.backup,
                     timers = container.timers,
+                    social = container.social,
+                    onFriends = { if (entry.isActive()) nav.navigate(FriendsRoute) },
                     onBack = { nav.popIfActive(entry) },
                     onEdit = { if (entry.isActive()) nav.navigate(EditRoute(id)) },
                 )

@@ -44,3 +44,16 @@ actual suspend fun avatarJpeg(path: String): ByteArray? = withContext(Dispatcher
         out.toByteArray()
     }.getOrNull()
 }
+
+actual suspend fun shareJpeg(path: String): ByteArray? = withContext(Dispatchers.IO) {
+    runCatching {
+        val file = java.io.File(path)
+        if (!file.exists()) return@runCatching null
+        if (file.length() <= 2_000_000) return@runCatching file.readBytes()
+        val bitmap = BitmapFactory.decodeFile(path) ?: return@runCatching null
+        val out = java.io.ByteArrayOutputStream()
+        bitmap.compress(Bitmap.CompressFormat.JPEG, 70, out)
+        bitmap.recycle()
+        out.toByteArray().takeIf { it.size <= 2_000_000 }
+    }.getOrNull()
+}

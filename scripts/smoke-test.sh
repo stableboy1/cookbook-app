@@ -582,7 +582,8 @@ check_alive
 adb shell am force-stop "$PKG"
 launch
 wait_for "Seppe’s cookbook"
-tap "Friends"
+tap "Feed"
+tap "Sign in or create an account"
 wait_for "Create account"
 wait_for "Continue with Google"
 shot friends-signed-out
@@ -648,6 +649,32 @@ if [ -n "$SIGNED_IN" ]; then
     adb shell input keyevent 4
     sleep 2
   fi
+  # Share a recipe on the Feed, and see it there (checks the server rules for posts).
+  adb shell input keyevent 4   # profile -> friends
+  sleep 1
+  adb shell input keyevent 4   # friends -> feed
+  sleep 1
+  adb shell input keyevent 4   # feed -> home
+  sleep 2
+  wait_for_prefix "Test pancakes"
+  # shellcheck disable=SC2046
+  adb shell input tap $(find_prefix "Test pancakes")
+  wait_for "Add to favorites"
+  tap "Share"
+  tap "Share with friends"
+  wait_for "Post on your Feed"
+  shot share-with-friends
+  tap "Share"
+  wait_for "Shared with your friends"
+  echo "Shared on the Feed."
+  adb shell input keyevent 4
+  sleep 2
+  tap "Feed"
+  wait_for_prefix "Test pancakes"
+  shot feed-with-post
+  tap "Friends"
+  tap "Edit profile"
+  wait_for "Your profile"
   adb shell input swipe 540 1800 540 700 300
   sleep 1
   tap "Delete account"
@@ -655,6 +682,8 @@ if [ -n "$SIGNED_IN" ]; then
   tap "Delete account"
   wait_for "Create account"
   echo "Account deleted again."
+  adb shell input keyevent 4   # friends -> feed
+  sleep 1
 else
   echo "WARNING: sign-up didn't finish (server not ready?); see friends-after-sign-up screenshot."
   dump > "$SHOTS/friends-ui.xml" || true

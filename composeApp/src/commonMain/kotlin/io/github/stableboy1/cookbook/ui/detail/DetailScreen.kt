@@ -1,6 +1,10 @@
 package io.github.stableboy1.cookbook.ui.detail
 
 import androidx.compose.foundation.layout.Arrangement
+import io.github.stableboy1.cookbook.resources.share_friends_done
+import io.github.stableboy1.cookbook.social.SocialService
+import io.github.stableboy1.cookbook.ui.share.ShareToFriendsSheet
+import io.github.stableboy1.cookbook.ui.social.message
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
@@ -110,9 +114,12 @@ fun DetailScreen(
     keepScreenOn: Boolean,
     backup: BackupService,
     timers: TimerManager,
+    social: SocialService,
     onBack: () -> Unit,
     onEdit: () -> Unit,
+    onFriends: () -> Unit,
 ) {
+    var sharingWithFriends by rememberSaveable { mutableStateOf(false) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val runningTimers by timers.timers.collectAsStateWithLifecycle()
     var timerSheet by rememberSaveable { mutableStateOf(false) }
@@ -218,7 +225,35 @@ fun DetailScreen(
                 sharing = false
                 shareRecipe(recipe, options)
             },
+            onShareWithFriends = {
+                sharing = false
+                sharingWithFriends = true
+            },
             onDismiss = { sharing = false },
+        )
+    }
+
+    if (sharingWithFriends && recipe != null) {
+        ShareToFriendsSheet(
+            recipe = recipe,
+            social = social,
+            onSignIn = {
+                sharingWithFriends = false
+                onFriends()
+            },
+            onDone = { error ->
+                sharingWithFriends = false
+                scope.launch {
+                    snackbar.showSnackbar(
+                        if (error == null) {
+                            getString(Res.string.share_friends_done)
+                        } else {
+                            getString(error.problem.message()) + (error.detail?.let { "\n($it)" } ?: "")
+                        },
+                    )
+                }
+            },
+            onDismiss = { sharingWithFriends = false },
         )
     }
 

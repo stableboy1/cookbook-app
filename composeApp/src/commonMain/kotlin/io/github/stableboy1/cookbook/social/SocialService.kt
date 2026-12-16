@@ -30,7 +30,12 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import io.github.jan.supabase.postgrest.query.Order
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Instant
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 import kotlin.time.ExperimentalTime
 
 @Serializable
@@ -107,6 +112,10 @@ class SocialService {
     private val _friends = MutableStateFlow(FriendsState())
     val friends: StateFlow<FriendsState> = _friends.asStateFlow()
 
+    private val _feed = MutableStateFlow<List<FeedPost>?>(null)
+    /** Newest first; null until loaded. */
+    val feed: StateFlow<List<FeedPost>?> = _feed.asStateFlow()
+
     init {
         scope.launch {
             client.auth.sessionStatus
@@ -124,10 +133,12 @@ class SocialService {
                         null -> {
                             _account.value = Account.SignedOut
                             _friends.value = FriendsState()
+                            _feed.value = null
                         }
                         else -> {
                             loadAccount(userId)
                             runCatching { refreshFriends() }
+                            runCatching { refreshFeed() }
                         }
                     }
                 }
@@ -242,6 +253,11 @@ class SocialService {
     /** Removes your photos, then your account (and with it your profile and friendships). */
     suspend fun deleteAccount() = call {
         val id = myId()
+        runCatching {
+            val posts = client.storage.from(POST_PHOTOS)
+            val mine = posts.list(id).map { "$id/${it.name}" }
+            if (mine.isNotEmpty()) posts.delete(mine)
+        }
         val bucket = client.storage.from(AVATARS)
         val files = bucket.list(id).map { "$id/${it.name}" }
         if (files.isNotEmpty()) bucket.delete(files)
@@ -326,6 +342,95 @@ class SocialService {
         refreshFriends()
     }
 
+    // ---- Posts: share to the Feed or to friends ----
+
+    /**
+     * Shares a recipe: on your Feed ([toFeed]) and/or straight to [to]. The photo ([photoJpeg])
+     * is uploaded once and used by all of them.
+     */
+    @OptIn(ExperimentalUuidApi::class)
+    suspend fun share(
+        title: String,
+        recipe: PostRecipe,
+        photoJpeg: ByteArray?,
+        caption: String,
+        toFeed: Boolean,
+        to: List<Profile>,
+    ) = call {
+        val me = myId()
+        if (!toFeed && to.isEmpty()) return@call
+        val photoPath = photoJpeg?.let { jpeg ->
+            val path = "$me/${Uuid.random()}.jpg"
+            client.storage.from(POST_PHOTOS).upload(path, jpeg) { upsert = false }
+            path
+        }
+        val rows = buildList {
+            if (toFeed) add(null)
+            to.forEach { add(it.id) }
+        }.map { recipient ->
+            NewPost(me, recipient, title.trim().take(200), recipe, photoPath, caption.trim().take(500))
+        }
+        client.from("posts").insert(rows)
+        refreshFeed()
+    }
+
+    @OptIn(ExperimentalTime::class)
+    suspend fun refreshFeed() = call {
+        val me = myId()
+        val rows = client.from("posts").select {
+            order("created_at", Order.DESCENDING)
+            limit(FEED_SIZE.toLong())
+        }.decodeList<PostRow>()
+        val ids = rows.flatMap { listOfNotNull(it.author, it.recipient) }.distinct()
+        val people = if (ids.isEmpty()) {
+            emptyMap()
+        } else {
+            client.from("profiles").select { filter { isIn("id", ids) } }.decodeList<Profile>().associateBy { it.id }
+        }
+        val paths = rows.mapNotNull { it.photoPath }.distinct()
+        val urls = if (paths.isEmpty()) {
+            emptyMap()
+        } else {
+            runCatching {
+                client.storage.from(POST_PHOTOS).createSignedUrls(1.hours, paths)
+                    .filter { it.error == null }
+                    .associate { it.path to it.signedURL }
+            }.getOrDefault(emptyMap())
+        }
+        _feed.value = rows.mapNotNull { row ->
+            val author = people[row.author] ?: return@mapNotNull null
+            FeedPost(
+                id = row.id,
+                author = author,
+                sentTo = row.recipient?.let { people[it] },
+                title = row.title,
+                recipe = row.recipe,
+                photoPath = row.photoPath,
+                photoUrl = row.photoPath?.let { urls[it] },
+                caption = row.caption,
+                createdAt = runCatching { Instant.parse(row.createdAt).toEpochMilliseconds() }.getOrDefault(0L),
+                mine = row.author == me,
+            )
+        }
+    }
+
+    /** Removes a post (yours, or one sent to you). Your photo goes when no post of yours uses it. */
+    suspend fun deletePost(post: FeedPost) = call {
+        val me = myId()
+        client.from("posts").delete { filter { eq("id", post.id) } }
+        val path = post.photoPath
+        if (post.mine && path != null) {
+            val stillUsed = client.from("posts").select {
+                filter {
+                    eq("author", me)
+                    eq("photo_path", path)
+                }
+            }.decodeList<PostRow>().isNotEmpty()
+            if (!stillUsed) runCatching { client.storage.from(POST_PHOTOS).delete(path) }
+        }
+        _feed.value = _feed.value?.filterNot { it.id == post.id }
+    }
+
     /** Runs a server call and turns its errors into [SocialException]s. */
     private suspend fun <T> call(block: suspend () -> T): T = try {
         block()
@@ -374,6 +479,8 @@ class SocialService {
 
     companion object {
         private const val AVATARS = "avatars"
+        private const val POST_PHOTOS = "post-photos"
+        private const val FEED_SIZE = 60
         private const val MIN_PASSWORD = 8
 
         /** 3 to 20 characters: lowercase letters, digits, dot and underscore. */

@@ -13,6 +13,9 @@ import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material.icons.filled.People
+import io.github.stableboy1.cookbook.resources.share_friends_open
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -89,7 +92,7 @@ fun rememberShareRecipe(backup: BackupService, onFailed: () -> Unit): (Recipe, S
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ShareSheet(recipe: Recipe, onShare: (ShareOptions) -> Unit, onDismiss: () -> Unit) {
+fun ShareSheet(recipe: Recipe, onShare: (ShareOptions) -> Unit, onShareWithFriends: () -> Unit, onDismiss: () -> Unit) {
     var includePhoto by rememberSaveable { mutableStateOf(true) }
     var includeExtra by rememberSaveable { mutableStateOf(true) }
     var includeFile by rememberSaveable { mutableStateOf(false) }
@@ -151,6 +154,15 @@ fun ShareSheet(recipe: Recipe, onShare: (ShareOptions) -> Unit, onDismiss: () ->
                 Icon(Icons.Filled.Share, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(Res.string.share_button), style = MaterialTheme.typography.titleSmall)
+            }
+            OutlinedButton(
+                onClick = onShareWithFriends,
+                shape = MaterialTheme.shapes.large,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp).fillMaxWidth().height(56.dp),
+            ) {
+                Icon(Icons.Filled.People, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(Res.string.share_friends_open), style = MaterialTheme.typography.titleSmall)
             }
         }
     }

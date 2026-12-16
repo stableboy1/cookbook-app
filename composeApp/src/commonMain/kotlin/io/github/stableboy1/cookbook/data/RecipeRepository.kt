@@ -189,6 +189,11 @@ class RecipeRepository(
 
     suspend fun setLanguage(language: AppLanguage) = dao.putSetting(SettingEntity(KEY_LANGUAGE, language.code))
 
+    /** When you last looked at the Feed (ms), for the "new posts" dot. */
+    fun observeFeedSeen(): Flow<Long> = dao.observeSetting(KEY_FEED_SEEN).map { it?.toLongOrNull() ?: 0L }
+
+    suspend fun setFeedSeen(millis: Long) = dao.putSetting(SettingEntity(KEY_FEED_SEEN, millis.toString()))
+
     private fun RecipeFull.toRecipe() = Recipe(
         id = recipe.id,
         title = recipe.title,
@@ -207,6 +212,7 @@ class RecipeRepository(
         private const val KEY_THEME = "theme"
         private const val KEY_KEEP_SCREEN_ON = "keep_screen_on"
         private const val KEY_LANGUAGE = "language"
+        private const val KEY_FEED_SEEN = "feed_seen"
 
         /** Trims, collapses spaces and removes duplicates (case-insensitive), keeping the first spelling. */
         fun normalizeTags(tags: List<String>): List<String> =

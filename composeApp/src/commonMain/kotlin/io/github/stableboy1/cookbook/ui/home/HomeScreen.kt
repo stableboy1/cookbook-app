@@ -52,8 +52,8 @@ import io.github.stableboy1.cookbook.timer.TimerManager
 import io.github.stableboy1.cookbook.ui.timer.RunningTimers
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material.icons.filled.People
-import io.github.stableboy1.cookbook.resources.friends_requests_badge
-import io.github.stableboy1.cookbook.resources.friends_title
+import io.github.stableboy1.cookbook.resources.feed_news_badge
+import io.github.stableboy1.cookbook.resources.feed_title
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -169,7 +169,7 @@ fun HomeScreen(
                             Icon(
                                 Icons.Filled.People,
                                 contentDescription = stringResource(
-                                    if (hasFriendRequests) Res.string.friends_requests_badge else Res.string.friends_title,
+                                    if (hasFriendRequests) Res.string.feed_news_badge else Res.string.feed_title,
                                 ),
                             )
                         }

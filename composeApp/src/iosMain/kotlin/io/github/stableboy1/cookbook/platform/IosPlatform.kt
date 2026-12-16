@@ -83,3 +83,5 @@ actual fun rememberHtmlFilePicker(onFiles: (List<HtmlFile>) -> Unit): HtmlFilePi
 }
 
 actual suspend fun avatarJpeg(path: String): ByteArray? = null
+
+actual suspend fun shareJpeg(path: String): ByteArray? = null
