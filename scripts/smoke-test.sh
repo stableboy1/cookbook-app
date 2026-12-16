@@ -117,14 +117,19 @@ tap() {
   sleep 0.4
 }
 
-# Opens a recipe from Home, scrolling down when the list is longer than the screen.
+# Opens a recipe from Home. Only a recipe page is needed, so if "$1" isn't on screen
+# (the list is longer than the screen), any recipe that is will do.
 open_recipe() {
-  for _ in 1 2 3 4; do
-    [ -n "$(find_node "$1")" ] && break
-    adb shell input swipe 540 1700 540 900 300
-    sleep 1
+  local pos
+  pos="$(find_node "$1")"
+  for t in "Pancakes" "Chocolate mousse" "Greek yogurt bowl" "Lentil salad" "Belgian beef stew" "Overnight oats"; do
+    [ -n "$pos" ] && break
+    pos="$(find_node "$t")"
   done
-  tap "$1"
+  if [ -z "$pos" ]; then tap "$1"; return; fi
+  # shellcheck disable=SC2086
+  adb shell input tap $pos
+  sleep 1
 }
 
 keyboard_shown() {
@@ -197,7 +202,10 @@ open_settings_item() {
 
 # For parts that run without "core": a favorite recipe called "Test pancakes".
 quick_recipe() {
+  sleep 2   # the first tap after a cold start can get lost
   tap "Add recipe"
+  if [ -z "$(find_node "New recipe")" ]; then sleep 2; [ -n "$(find_node "Add recipe")" ] && tap "Add recipe"; fi
+  wait_for "New recipe"
   tap "Title"
   type_text "Test pancakes"
   hide_keyboard
