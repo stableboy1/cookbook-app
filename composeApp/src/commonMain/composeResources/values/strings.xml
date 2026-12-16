@@ -27,9 +27,15 @@
     <string name="menu_manage_tags">Manage tags</string>
     <string name="menu_export">Export recipes</string>
     <string name="menu_import">Import recipes</string>
-    <string name="export_done">Exported %1$d recipes</string>
+    <plurals name="export_done">
+        <item quantity="one">Exported %1$d recipe</item>
+        <item quantity="other">Exported %1$d recipes</item>
+    </plurals>
     <string name="export_failed">Couldn’t export. Please try again.</string>
-    <string name="import_done">Imported %1$d recipes</string>
+    <plurals name="import_done">
+        <item quantity="one">Imported %1$d recipe</item>
+        <item quantity="other">Imported %1$d recipes</item>
+    </plurals>
     <string name="import_done_skipped">Imported %1$d recipes, skipped %2$d already in your cookbook</string>
     <string name="import_failed">Couldn’t import that file. Choose a cookbook .zip or .json file.</string>
     <string name="clear_tags">Clear tags</string>
@@ -282,9 +288,14 @@
     <string name="share_friends_signed_out">Create an account first: friends see what you share on their Feed.</string>
     <string name="share_friends_feed">Post on your Feed</string>
     <string name="share_friends_feed_hint">All your friends see it</string>
-    <string name="share_friends_to">Or send it to</string>
+    <string name="share_friends_to">Or send it in a chat to</string>
     <string name="share_friends_none">No friends yet. Add them on the Friends screen.</string>
     <string name="share_friends_caption">Add a message (optional)</string>
     <string name="share_friends_button">Share</string>
     <string name="share_friends_done">Shared with your friends</string>
+    <string name="social_title">Shared recipes</string>
+    <string name="feed_tab">Feed</string>
+    <string name="chats_tab">Chats</string>
+    <string name="chats_you">You:</string>
+    <string name="chats_empty">No chats yet. Recipes you send straight to a friend, or they send to you, show up here and not on the Feed.</string>
 </resources>

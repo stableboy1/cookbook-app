@@ -31,6 +31,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -62,6 +64,10 @@ import io.github.stableboy1.cookbook.resources.delete
 import io.github.stableboy1.cookbook.resources.feed_delete_body
 import io.github.stableboy1.cookbook.resources.feed_delete_title
 import io.github.stableboy1.cookbook.resources.feed_empty
+import io.github.stableboy1.cookbook.resources.chats_empty
+import io.github.stableboy1.cookbook.resources.chats_tab
+import io.github.stableboy1.cookbook.resources.chats_you
+import io.github.stableboy1.cookbook.resources.feed_tab
 import io.github.stableboy1.cookbook.resources.feed_hide_recipe
 import io.github.stableboy1.cookbook.resources.feed_save
 import io.github.stableboy1.cookbook.resources.feed_sent_to
@@ -73,7 +79,7 @@ import io.github.stableboy1.cookbook.resources.feed_time_days
 import io.github.stableboy1.cookbook.resources.feed_time_hours
 import io.github.stableboy1.cookbook.resources.feed_time_minutes
 import io.github.stableboy1.cookbook.resources.feed_time_now
-import io.github.stableboy1.cookbook.resources.feed_title
+import io.github.stableboy1.cookbook.resources.social_title
 import io.github.stableboy1.cookbook.resources.feed_to_feed
 import io.github.stableboy1.cookbook.resources.friends_requests_badge
 import io.github.stableboy1.cookbook.resources.friends_title
@@ -82,6 +88,8 @@ import io.github.stableboy1.cookbook.resources.section_ingredients
 import io.github.stableboy1.cookbook.resources.section_steps
 import io.github.stableboy1.cookbook.social.Account
 import io.github.stableboy1.cookbook.social.FeedPost
+import io.github.stableboy1.cookbook.platform.PlatformBackHandler
+import io.github.stableboy1.cookbook.social.Profile
 import io.github.stableboy1.cookbook.ui.components.Avatar
 import io.github.stableboy1.cookbook.ui.components.unitLabel
 import io.github.stableboy1.cookbook.ui.theme.LocalAccent
@@ -90,7 +98,20 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 
-/** Everything you and your friends shared, newest first. Pull down to refresh. */
+/** One person you swapped recipes with directly, and everything sent between you (newest first). */
+private class Chat(val with: Profile, val posts: List<FeedPost>)
+
+/** Direct shares grouped by the other person; the chat with the newest post comes first. */
+private fun chats(posts: List<FeedPost>): List<Chat> =
+    posts.filter { it.sentTo != null }
+        .groupBy { if (it.mine) it.sentTo!!.id else it.author.id }
+        .map { (_, list) -> Chat(list.first().let { if (it.mine) it.sentTo!! else it.author }, list.sortedByDescending { it.createdAt }) }
+        .sortedByDescending { it.posts.first().createdAt }
+
+/**
+ * Two tabs: the Feed (everything you and your friends posted for all friends) and Chats
+ * (recipes sent straight to one person, never shown on the Feed). Pull down to refresh.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FeedScreen(viewModel: FeedViewModel, onBack: () -> Unit, onFriends: () -> Unit) {
@@ -104,15 +125,20 @@ fun FeedScreen(viewModel: FeedViewModel, onBack: () -> Unit, onFriends: () -> Un
     }
     val signedIn = account is Account.SignedIn
     LaunchedEffect(signedIn) { if (signedIn) viewModel.refresh() }
+    var tab by rememberSaveable { mutableStateOf(0) }
+    var chatWith by rememberSaveable { mutableStateOf<String?>(null) }
+    val allChats = remember(feed) { chats(feed.orEmpty()) }
+    val openChat = allChats.firstOrNull { it.with.id == chatWith }
+    PlatformBackHandler(enabled = openChat != null) { chatWith = null }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(Res.string.feed_title)) },
+                title = { Text(openChat?.with?.name ?: stringResource(Res.string.social_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = { if (openChat != null) chatWith = null else onBack() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))
                     }
                 },
@@ -145,12 +171,36 @@ fun FeedScreen(viewModel: FeedViewModel, onBack: () -> Unit, onFriends: () -> Un
                     onRefresh = viewModel::refresh,
                     modifier = Modifier.fillMaxSize(),
                 ) {
-                    val posts = feed
+                    val posts = when {
+                        openChat != null -> openChat.posts
+                        tab == 0 -> feed?.filter { it.sentTo == null }
+                        else -> null
+                    }
                     LazyColumn(
                         contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                         modifier = Modifier.fillMaxSize().navigationBarsPadding(),
                     ) {
+                        if (openChat == null) {
+                            item {
+                                PrimaryTabRow(selectedTabIndex = tab, containerColor = MaterialTheme.colorScheme.background) {
+                                    Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text(stringResource(Res.string.feed_tab)) })
+                                    Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text(stringResource(Res.string.chats_tab)) })
+                                }
+                            }
+                        }
+                        if (openChat == null && tab == 1) {
+                            if (feed != null && allChats.isEmpty()) {
+                                item {
+                                    Text(
+                                        stringResource(Res.string.chats_empty),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(8.dp),
+                                    )
+                                }
+                            }
+                            items(allChats, key = { it.with.id }) { chat -> ChatRow(chat) { chatWith = chat.with.id } }
+                        }
                         if (posts != null && posts.isEmpty()) {
                             item {
                                 Text(
@@ -187,6 +237,31 @@ fun FeedScreen(viewModel: FeedViewModel, onBack: () -> Unit, onFriends: () -> Un
             },
             dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(Res.string.cancel)) } },
         )
+    }
+}
+
+@Composable
+private fun ChatRow(chat: Chat, onClick: () -> Unit) {
+    val last = chat.posts.first()
+    Surface(
+        onClick = onClick,
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surface,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Avatar(chat.with.name, chat.with.avatarUrl, size = 48.dp)
+            Column(Modifier.weight(1f)) {
+                Text(chat.with.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    (if (last.mine) stringResource(Res.string.chats_you) + " " else "") + last.title,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Text(timeAgo(last.createdAt), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 

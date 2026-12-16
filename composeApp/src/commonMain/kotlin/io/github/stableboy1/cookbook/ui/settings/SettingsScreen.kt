@@ -103,6 +103,7 @@ import io.github.stableboy1.cookbook.ui.importer.rememberWebImport
 import io.github.stableboy1.cookbook.ui.theme.LocalAccent
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
@@ -123,10 +124,10 @@ fun SettingsScreen(
     val backupLauncher = rememberBackupLauncher(backup) { result ->
         scope.launch {
             val message = when (result) {
-                is BackupResult.Exported -> getString(Res.string.export_done, result.count)
+                is BackupResult.Exported -> getPluralString(Res.plurals.export_done, result.count, result.count)
                 is BackupResult.Imported ->
                     if (result.skipped == 0) {
-                        getString(Res.string.import_done, result.imported)
+                        getPluralString(Res.plurals.import_done, result.imported, result.imported)
                     } else {
                         getString(Res.string.import_done_skipped, result.imported, result.skipped)
                     }

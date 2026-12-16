@@ -28,11 +28,13 @@ data class Recipe(
     val steps: List<String>,
     val notes: String,
     val tags: List<String>,
+    val createdAt: Long = 0,
 )
 
 /**
  * What the editor (or an import) hands over when saving. [id] 0 means a new recipe.
- * [isFavorite] only applies to new recipes; existing ones keep theirs.
+ * [isFavorite] and [createdAt] only apply to new recipes; existing ones keep theirs.
+ * [createdAt] null means now (a restored backup passes the original time).
  */
 data class RecipeDraft(
     val id: Long,
@@ -43,6 +45,7 @@ data class RecipeDraft(
     val notes: String,
     val tags: List<String>,
     val isFavorite: Boolean = false,
+    val createdAt: Long? = null,
 )
 
 enum class ViewMode { GRID, LIST }
@@ -134,7 +137,7 @@ class RecipeRepository(
                 title = draft.title.trim(),
                 photoPath = draft.photoPath,
                 isFavorite = draft.isFavorite,
-                createdAt = now,
+                createdAt = draft.createdAt ?: now,
                 updatedAt = now,
                 notes = draft.notes.trim(),
             ),
@@ -203,6 +206,7 @@ class RecipeRepository(
         steps = steps.sortedBy { it.position }.map { it.text },
         notes = recipe.notes,
         tags = tags.map { it.name }.sortedBy { it.lowercase() },
+        createdAt = recipe.createdAt,
     )
 
     companion object {

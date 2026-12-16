@@ -123,10 +123,12 @@ fun HomeScreen(
     val sort by viewModel.sort.collectAsStateWithLifecycle()
 
     // A new sort order or filter starts at the top of the list (not wherever the old first item went).
+    // Coming back from a recipe is not a new filter: the list stays where it was.
     val listState = rememberLazyListState()
     val gridState = rememberLazyGridState()
     var scrollToTop by remember { mutableStateOf(false) }
-    LaunchedEffect(sort, viewModel.selectedTags, viewModel.favoritesOnly) { scrollToTop = true }
+    val filter = Triple(sort, viewModel.selectedTags, viewModel.favoritesOnly)
+    LaunchedEffect(filter) { if (viewModel.filterChanged(filter)) scrollToTop = true }
     LaunchedEffect(recipes) {
         if (scrollToTop && recipes != null) {
             listState.scrollToItem(0)

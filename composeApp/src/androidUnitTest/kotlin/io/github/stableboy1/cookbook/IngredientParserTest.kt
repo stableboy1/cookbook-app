@@ -27,6 +27,19 @@ class IngredientParserTest {
     }
 
     @Test
+    fun fractionsRangesAndDutchUnits() {
+        assertEquals(Ingredient("1 1/2", "", "onions"), line("1 1/2 onions"))
+        assertEquals(Ingredient("1 1/2", "tsp", "salt"), line("1 1/2 tsp salt"))
+        assertEquals(Ingredient("1½", "tsp", "kaneel"), line("1½ tl kaneel"))
+        assertEquals(Ingredient("2½", "", "appels"), line("2½ appels"))
+        assertEquals(Ingredient("1 à 2", "", "uien"), line("1 à 2 uien"))
+        assertEquals(Ingredient("2-3", "tbsp", "olie"), line("2-3 el olie"))
+        assertEquals(Ingredient("1", "tbsp", "suiker"), line("1 eetlepel suiker"))
+        assertEquals(Ingredient("2", "tsp", "zout"), line("2 theelepels zout"))
+        assertEquals(Ingredient("1,5", "kg", "aardappelen"), line("1,5 kg aardappelen"))
+    }
+
+    @Test
     fun plainText() {
         assertEquals(Ingredient("", "", "Salt to taste"), line("Salt to taste"))
         assertEquals(Ingredient("", "", "A pinch of pepper"), line("A pinch of pepper"))

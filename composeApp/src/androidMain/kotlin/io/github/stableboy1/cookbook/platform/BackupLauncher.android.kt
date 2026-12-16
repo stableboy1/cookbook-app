@@ -21,7 +21,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.BufferedOutputStream
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.InputStream
 import java.io.OutputStream
 import java.time.LocalDate
 import java.util.zip.ZipEntry
@@ -116,7 +118,10 @@ actual fun rememberBackupLauncher(service: BackupService, onResult: (BackupResul
 
 internal object BackupFiles {
     private const val RECIPES_ENTRY = "recipes.json"
-    private const val MAX_JSON_BYTES = 20 * 1024 * 1024
+    private const val MAX_JSON_BYTES = 20L * 1024 * 1024
+
+    // Far above the photos the app saves itself (1600 px JPEG).
+    private const val MAX_PHOTO_BYTES = 30L * 1024 * 1024
 
     suspend fun export(context: Context, uri: Uri, service: BackupService): Int {
         val data = service.export()
@@ -192,9 +197,11 @@ internal object BackupFiles {
                             while (entry != null) {
                                 if (!entry.isDirectory) {
                                     when {
-                                        entry.name == RECIPES_ENTRY -> json = zip.readBytes().decodeToString()
+                                        entry.name == RECIPES_ENTRY -> json = readText(zip)
                                         entry.name.startsWith("photos/") ->
-                                            File(tempDir, safeName(entry.name)).outputStream().use { zip.copyTo(it) }
+                                            File(tempDir, safeName(entry.name)).outputStream().use {
+                                                copyLimited(zip, it, MAX_PHOTO_BYTES)
+                                            }
                                     }
                                 }
                                 zip.closeEntry()
@@ -204,9 +211,7 @@ internal object BackupFiles {
                     }
                     json ?: error("No recipes in this file")
                 } else {
-                    val bytes = resolver.openInputStream(uri)?.use { it.readBytes() } ?: error("Can't read file")
-                    require(bytes.size <= MAX_JSON_BYTES) { "File too large" }
-                    bytes.decodeToString()
+                    resolver.openInputStream(uri)?.use { readText(it) } ?: error("Can't read file")
                 }
             }
             return service.import(jsonText) { entry ->
@@ -215,6 +220,29 @@ internal object BackupFiles {
             }
         } finally {
             withContext(Dispatchers.IO) { tempDir.deleteRecursively() }
+        }
+    }
+
+    /** The recipes file as text, without the invisible mark some editors (Notepad) put in front. */
+    private fun readText(input: InputStream): String {
+        val bytes = ByteArrayOutputStream()
+        copyLimited(input, bytes, MAX_JSON_BYTES)
+        return bytes.toByteArray().decodeToString().removePrefix("\uFEFF")
+    }
+
+    /**
+     * Like copyTo, but gives up above [limit] bytes: files come from other people (WhatsApp, mail),
+     * and a zip can unpack to far more than its own size.
+     */
+    private fun copyLimited(input: InputStream, output: OutputStream, limit: Long) {
+        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+        var total = 0L
+        while (true) {
+            val read = input.read(buffer)
+            if (read < 0) break
+            total += read
+            require(total <= limit) { "File too large" }
+            output.write(buffer, 0, read)
         }
     }
 

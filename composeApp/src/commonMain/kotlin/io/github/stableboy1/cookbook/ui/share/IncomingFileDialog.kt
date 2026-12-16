@@ -24,6 +24,7 @@ import io.github.stableboy1.cookbook.resources.incoming_title
 import io.github.stableboy1.cookbook.resources.shared_recipe_already_there
 import io.github.stableboy1.cookbook.resources.shared_recipe_added
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
@@ -38,7 +39,7 @@ fun IncomingFileDialog(backup: BackupService, file: String?, onHandled: () -> Un
                 is BackupResult.Imported -> when {
                     result.imported == 1 && result.skipped == 0 -> getString(Res.string.shared_recipe_added)
                     result.imported == 0 && result.skipped == 1 -> getString(Res.string.shared_recipe_already_there)
-                    result.skipped == 0 -> getString(Res.string.import_done, result.imported)
+                    result.skipped == 0 -> getPluralString(Res.plurals.import_done, result.imported, result.imported)
                     else -> getString(Res.string.import_done_skipped, result.imported, result.skipped)
                 }
                 else -> getString(Res.string.import_failed)

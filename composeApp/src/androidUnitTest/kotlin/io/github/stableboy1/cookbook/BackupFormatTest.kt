@@ -6,6 +6,7 @@ import io.github.stableboy1.cookbook.data.BackupService
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class BackupFormatTest {
@@ -31,6 +32,15 @@ class BackupFormatTest {
         )
         val text = BackupService.json.encodeToString(BackupFile.serializer(), original)
         assertEquals(original, BackupService.parse(text))
+    }
+
+    @Test
+    fun createdAtIsOptional() {
+        val old = """{"format":"seppes-cookbook","version":1,"recipes":[{"title":"A"}]}"""
+        assertNull(BackupService.parse(old).recipes.single().createdAt)
+        val original = BackupFile(recipes = listOf(BackupRecipe(title = "Soup", createdAt = 1_700_000_000_000)))
+        val text = BackupService.json.encodeToString(BackupFile.serializer(), original)
+        assertEquals(1_700_000_000_000, BackupService.parse(text).recipes.single().createdAt)
     }
 
     @Test

@@ -55,6 +55,18 @@ class HomeViewModel(private val repository: RecipeRepository) : ViewModel() {
     val viewMode: StateFlow<ViewMode?> =
         repository.observeViewMode().stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
+    private var shownFilter: Any? = null
+
+    /**
+     * True when [filter] (sort and chips) differs from what the list last showed. Remembered
+     * here, not in the screen, so coming back from a recipe is not a change.
+     */
+    fun filterChanged(filter: Any): Boolean {
+        val changed = shownFilter != null && shownFilter != filter
+        shownFilter = filter
+        return changed
+    }
+
     fun onQueryChange(value: String) {
         query = value
     }

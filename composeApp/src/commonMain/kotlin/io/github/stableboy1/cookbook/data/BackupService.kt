@@ -24,6 +24,8 @@ data class BackupRecipe(
     val tags: List<String> = emptyList(),
     /** Entry name inside the zip, e.g. "photos/3.jpg". */
     val photo: String? = null,
+    /** When the recipe was first added (epoch milliseconds), so "Newest first" survives a restore. */
+    val createdAt: Long? = null,
 )
 
 @Serializable
@@ -60,25 +62,28 @@ class BackupService(private val repository: RecipeRepository) {
                 extraInfo = recipe.notes,
                 tags = recipe.tags,
                 photo = photoEntry,
+                // A shared recipe is new for the person who receives it.
+                createdAt = recipe.createdAt.takeIf { it > 0 && recipeId == null },
             )
         }
         return ExportData(json.encodeToString(BackupFile.serializer(), BackupFile(recipes = items)), photos, items.size)
     }
 
     /**
-     * Adds the recipes from [jsonText]. Recipes whose title already exists are skipped, so
-     * importing the same file twice doesn't create duplicates.
+     * Adds the recipes from [jsonText]. Recipes whose title was already in the cookbook are
+     * skipped, so importing the same file twice doesn't create duplicates. Two recipes with the
+     * same title inside one file are both added: a backup must give back everything it holds.
      * [importPhoto] turns a zip entry name into a saved photo path (or null).
      * Throws if the file isn't a valid backup.
      */
     suspend fun import(jsonText: String, importPhoto: suspend (String) -> String?): ImportResult {
         val backup = parse(jsonText)
-        val existing = repository.getAllTitles().map { it.trim().lowercase() }.toMutableSet()
+        val existing = repository.getAllTitles().map { it.trim().lowercase() }.toSet()
         var imported = 0
         var skipped = 0
         for (item in backup.recipes) {
             val title = item.title.trim()
-            if (title.isEmpty() || !existing.add(title.lowercase())) {
+            if (title.isEmpty() || title.lowercase() in existing) {
                 skipped++
                 continue
             }
@@ -93,6 +98,7 @@ class BackupService(private val repository: RecipeRepository) {
                     notes = item.extraInfo,
                     tags = item.tags,
                     isFavorite = item.favorite,
+                    createdAt = item.createdAt,
                 ),
             )
             imported++

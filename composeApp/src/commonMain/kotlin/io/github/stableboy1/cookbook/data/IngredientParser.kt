@@ -4,7 +4,9 @@ package io.github.stableboy1.cookbook.data
 object IngredientParser {
 
     private val bullet = Regex("""^\s*(?:[-*•·–]|\d+[.)])\s+""")
-    private val quantity = """\d+(?:[.,/]\d+)?(?:\s*-\s*\d+(?:[.,/]\d+)?)?|\d+\s+\d/\d|[½¼¾⅓⅔]"""
+    // Longest forms first: "1 1/2" and "2½" before a plain number, so "1 1/2 onions" isn't read as 1 × "1/2 onions".
+    private val number = """\d+\s+\d/\d|\d+\s?[½¼¾⅓⅔]|\d+(?:[.,/]\d+)?|[½¼¾⅓⅔]"""
+    private val quantity = """(?:$number)(?:\s*(?:-|–|à)\s*(?:$number))?"""
     private val structured = Regex("""^($quantity)\s*([A-Za-z]+)\.?(?:\s+(.*))?$""")
     private val quantityOnly = Regex("""^($quantity)\s+(.+)$""")
 
@@ -14,6 +16,9 @@ object IngredientParser {
         "kg" to "kg", "kilo" to "kg", "kilos" to "kg",
         "ml" to "ml", "l" to "l", "liter" to "l", "litre" to "l",
         "tbsp" to "tbsp", "el" to "tbsp", "tsp" to "tsp", "tl" to "tsp",
+        "grammen" to "gr", "kilogram" to "kg", "milliliter" to "ml", "liters" to "l", "litres" to "l",
+        "tablespoon" to "tbsp", "tablespoons" to "tbsp", "eetlepel" to "tbsp", "eetlepels" to "tbsp",
+        "teaspoon" to "tsp", "teaspoons" to "tsp", "theelepel" to "tsp", "theelepels" to "tsp",
     )
 
     /** Non-empty lines, without bullets or numbering. */

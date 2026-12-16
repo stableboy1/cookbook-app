@@ -29,9 +29,15 @@
     <string name="menu_manage_tags">Tags beheren</string>
     <string name="menu_export">Recepten exporteren</string>
     <string name="menu_import">Recepten importeren</string>
-    <string name="export_done">%1$d recepten geëxporteerd</string>
+    <plurals name="export_done">
+        <item quantity="one">%1$d recept geëxporteerd</item>
+        <item quantity="other">%1$d recepten geëxporteerd</item>
+    </plurals>
     <string name="export_failed">Exporteren is mislukt. Probeer het opnieuw.</string>
-    <string name="import_done">%1$d recepten geïmporteerd</string>
+    <plurals name="import_done">
+        <item quantity="one">%1$d recept geïmporteerd</item>
+        <item quantity="other">%1$d recepten geïmporteerd</item>
+    </plurals>
     <string name="import_done_skipped">%1$d recepten geïmporteerd, %2$d overgeslagen die al in je kookboek staan</string>
     <string name="import_failed">Dit bestand kan niet geïmporteerd worden. Kies een .zip- of .json-bestand van het kookboek.</string>
     <string name="clear_tags">Tags wissen</string>
@@ -280,9 +286,14 @@
     <string name="share_friends_signed_out">Maak eerst een account: vrienden zien wat je deelt op hun Feed.</string>
     <string name="share_friends_feed">Op je Feed plaatsen</string>
     <string name="share_friends_feed_hint">Al je vrienden zien het</string>
-    <string name="share_friends_to">Of stuur het naar</string>
+    <string name="share_friends_to">Of stuur het in een chat naar</string>
     <string name="share_friends_none">Nog geen vrienden. Voeg ze toe op het Vrienden-scherm.</string>
     <string name="share_friends_caption">Voeg een bericht toe (optioneel)</string>
     <string name="share_friends_button">Delen</string>
     <string name="share_friends_done">Gedeeld met je vrienden</string>
+    <string name="social_title">Gedeelde recepten</string>
+    <string name="feed_tab">Feed</string>
+    <string name="chats_tab">Chats</string>
+    <string name="chats_you">Jij:</string>
+    <string name="chats_empty">Nog geen chats. Recepten die je rechtstreeks naar een vriend stuurt, of die jij krijgt, komen hier en niet op de Feed.</string>
 </resources>
