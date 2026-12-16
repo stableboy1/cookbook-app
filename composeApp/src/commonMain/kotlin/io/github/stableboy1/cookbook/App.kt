@@ -14,6 +14,12 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import io.github.stableboy1.cookbook.ui.components.Motion
 import io.github.stableboy1.cookbook.data.ThemeMode
 import io.github.stableboy1.cookbook.social.Account
 import io.github.stableboy1.cookbook.platform.ProvideAppLanguage
@@ -130,7 +136,15 @@ private fun AppContent(
         val chatMessages by container.social.messages.collectAsState()
         val newPosts = feed.orEmpty().any { !it.mine && it.createdAt > feedSeen } ||
             chatMessages.orEmpty().any { !it.mine && it.createdAt > feedSeen }
-        NavHost(navController = nav, startDestination = HomeRoute) {
+        // Screens glide in from the side a little and fade, instead of jumping.
+        NavHost(
+            navController = nav,
+            startDestination = HomeRoute,
+            enterTransition = { fadeIn(tween(Motion.MEDIUM)) + slideInHorizontally(tween(Motion.MEDIUM)) { it / 10 } },
+            exitTransition = { fadeOut(tween(Motion.SHORT)) + slideOutHorizontally(tween(Motion.MEDIUM)) { -it / 20 } },
+            popEnterTransition = { fadeIn(tween(Motion.MEDIUM)) + slideInHorizontally(tween(Motion.MEDIUM)) { -it / 20 } },
+            popExitTransition = { fadeOut(tween(Motion.SHORT)) + slideOutHorizontally(tween(Motion.MEDIUM)) { it / 10 } },
+        ) {
             composable<HomeRoute> { entry ->
                 // Coming back to Home: check for new posts and friend requests (quietly).
                 LaunchedEffect(Unit) {

@@ -342,4 +342,10 @@
     <string name="share_recipes_hint">Je vrienden kunnen je kookboek bekijken en recepten bewaren. Uit: ze zien alleen wat je deelt.</string>
     <string name="friend_recipes_empty">%1$s heeft nog geen recepten.</string>
     <string name="friend_recipes_not_shared">%1$s deelt zijn of haar kookboek niet. Je ziet wel wat er op de Feed komt.</string>
+    <string name="comment_heart">Hartje geven</string>
+    <string name="comment_unheart">Hartje weghalen</string>
+    <string name="comment_reply">Antwoorden</string>
+    <string name="comment_replying_to">Antwoord aan %1$s</string>
+    <string name="comment_reply_cancel">Antwoord annuleren</string>
+    <string name="comment_reply_placeholder">Schrijf een antwoord</string>
 </resources>

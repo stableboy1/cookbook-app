@@ -1,6 +1,15 @@
 package io.github.stableboy1.cookbook.ui.detail
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
+import io.github.stableboy1.cookbook.ui.components.Motion
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -89,8 +98,9 @@ internal fun CookingMode(
                 Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.padding(start = 8.dp))
             }
         } else if (last >= 0) {
+            val progress by animateFloatAsState((current + 1f) / (last + 1f), tween(Motion.MEDIUM))
             LinearProgressIndicator(
-                progress = { (current + 1f) / (last + 1f) },
+                progress = { progress },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
             )
             Text(
@@ -99,16 +109,27 @@ internal fun CookingMode(
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(horizontal = 20.dp),
             )
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(20.dp)) {
+            // The next step slides in from the right (from the left when going back).
+            AnimatedContent(
+                targetState = current,
+                transitionSpec = {
+                    val forward = targetState > initialState
+                    (slideInHorizontally(tween(Motion.MEDIUM)) { if (forward) it / 3 else -it / 3 } + fadeIn(tween(Motion.MEDIUM)))
+                        .togetherWith(slideOutHorizontally(tween(Motion.MEDIUM)) { if (forward) -it / 3 else it / 3 } + fadeOut(tween(Motion.SHORT)))
+                },
+                modifier = Modifier.weight(1f),
+            ) { index ->
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
                 Text(
-                    stepText(recipe.steps[current]) { seconds -> onStepTime(current + 1, seconds) },
+                    stepText(recipe.steps[index]) { seconds -> onStepTime(index + 1, seconds) },
                     style = MaterialTheme.typography.headlineSmall,
                 )
-                if (current == last && recipe.notes.isNotBlank()) {
+                if (index == last && recipe.notes.isNotBlank()) {
                     Spacer(Modifier.padding(top = 24.dp))
                     Text(stringResource(Res.string.section_extra_info), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
                     Text(recipe.notes, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 4.dp))
                 }
+            }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(20.dp)) {
                 OutlinedButton(

@@ -344,4 +344,10 @@
     <string name="share_recipes_hint">Your friends can browse your cookbook and save recipes. Off: they only see what you share.</string>
     <string name="friend_recipes_empty">%1$s has no recipes yet.</string>
     <string name="friend_recipes_not_shared">%1$s doesn’t share their cookbook. You still see what they post on the Feed.</string>
+    <string name="comment_heart">Heart comment</string>
+    <string name="comment_unheart">Remove heart</string>
+    <string name="comment_reply">Reply</string>
+    <string name="comment_replying_to">Replying to %1$s</string>
+    <string name="comment_reply_cancel">Cancel reply</string>
+    <string name="comment_reply_placeholder">Write a reply</string>
 </resources>

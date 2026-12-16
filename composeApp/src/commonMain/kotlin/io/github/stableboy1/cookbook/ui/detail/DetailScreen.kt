@@ -1,6 +1,10 @@
 package io.github.stableboy1.cookbook.ui.detail
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
+import io.github.stableboy1.cookbook.ui.components.Motion
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -18,6 +22,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextDecoration
 import io.github.stableboy1.cookbook.data.QuantityScaler
+import io.github.stableboy1.cookbook.ui.components.HeartIcon
 import io.github.stableboy1.cookbook.data.IngredientParser
 import io.github.stableboy1.cookbook.platform.PlatformBackHandler
 import io.github.stableboy1.cookbook.resources.cook_start
@@ -188,12 +193,12 @@ fun DetailScreen(
                             Icon(Icons.Filled.Share, contentDescription = stringResource(Res.string.share))
                         }
                         IconButton(onClick = viewModel::toggleFavorite) {
-                            Icon(
-                                imageVector = if (recipe.isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                            HeartIcon(
+                                liked = recipe.isFavorite,
                                 contentDescription = stringResource(
                                     if (recipe.isFavorite) Res.string.favorite_remove else Res.string.favorite_add,
                                 ),
-                                tint = LocalAccent.current,
+                                likedColor = LocalAccent.current,
                             )
                         }
                         IconButton(onClick = onEdit) {
@@ -463,7 +468,19 @@ internal fun IngredientLine(original: Ingredient, scale: Double, checked: Boolea
     // A free-text line ("200 gr flour") is split only when scaled, so its amount can change.
     val ingredient = if (scale != 1.0) scalable(original) else original
     val amount = amountText(ingredient, scale)
-    val faded = if (checked) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f) else MaterialTheme.colorScheme.onSurface
+    // Ticking off fades the line and fills the circle, softly.
+    val faded by animateColorAsState(
+        if (checked) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f) else MaterialTheme.colorScheme.onSurface,
+        tween(Motion.SHORT),
+    )
+    val amountColor by animateColorAsState(
+        when {
+            checked -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+            scale != 1.0 -> MaterialTheme.colorScheme.primary
+            else -> MaterialTheme.colorScheme.onSurface
+        },
+        tween(Motion.SHORT),
+    )
     val strike = if (checked) TextDecoration.LineThrough else TextDecoration.None
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -471,18 +488,20 @@ internal fun IngredientLine(original: Ingredient, scale: Double, checked: Boolea
             .toggleable(value = checked, onValueChange = { onToggle() }, role = Role.Checkbox)
             .padding(horizontal = 20.dp, vertical = 10.dp),
     ) {
-        Icon(
-            if (checked) Icons.Filled.CheckCircle else Icons.Outlined.Circle,
-            contentDescription = null,
-            tint = if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
-            modifier = Modifier.padding(end = 12.dp).size(22.dp),
-        )
+        Crossfade(checked, animationSpec = tween(Motion.SHORT), modifier = Modifier.padding(end = 12.dp)) { done ->
+            Icon(
+                if (done) Icons.Filled.CheckCircle else Icons.Outlined.Circle,
+                contentDescription = null,
+                tint = if (done) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                modifier = Modifier.size(22.dp),
+            )
+        }
         if (amount.isNotEmpty()) {
             Text(
                 amount,
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.Bold,
-                color = if (scale != 1.0 && !checked) MaterialTheme.colorScheme.primary else faded,
+                color = amountColor,
                 textDecoration = strike,
                 modifier = Modifier.widthIn(min = 80.dp, max = 140.dp).padding(end = 12.dp),
             )

@@ -725,6 +725,15 @@ if [ -n "$SIGNED_IN" ]; then
   hide_keyboard
   tap "Send comment"
   wait_for_prefix "Looks"
+  tap "Heart comment"
+  wait_for "Remove heart"
+  tap "Reply"
+  wait_for_prefix "Replying to"
+  tap "Write a reply"
+  type_text "Thanks"
+  hide_keyboard
+  tap "Send comment"
+  wait_for_prefix "Thanks"
   shot comments
   adb shell input keyevent 4
   sleep 1

@@ -78,6 +78,10 @@ data class Comment(
     val mine: Boolean,
     /** Yours, or on your post. */
     val canDelete: Boolean,
+    /** The comment this one answers (null for a top-level comment). */
+    val parentId: String? = null,
+    val hearts: Int = 0,
+    val heartedByMe: Boolean = false,
 )
 
 /** A message between two friends (shown in Chats). */
@@ -126,6 +130,7 @@ internal data class CommentRow(
     @SerialName("photo_path") val photoPath: String? = null,
     @SerialName("made_it") val madeIt: Boolean = false,
     @SerialName("created_at") val createdAt: String,
+    @SerialName("parent_id") val parentId: String? = null,
 )
 
 @Serializable
@@ -134,7 +139,17 @@ internal data class NewComment(
     val body: String,
     @SerialName("photo_path") val photoPath: String?,
     @SerialName("made_it") val madeIt: Boolean,
+    @SerialName("parent_id") val parentId: String? = null,
 )
+
+@Serializable
+internal data class CommentLikeRow(
+    @SerialName("comment_id") val commentId: String,
+    @SerialName("user_id") val userId: String,
+)
+
+@Serializable
+internal data class NewCommentLike(@SerialName("comment_id") val commentId: String)
 
 @Serializable
 internal data class MessageRow(

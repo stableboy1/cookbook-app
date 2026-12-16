@@ -400,6 +400,11 @@ class SocialService {
                 order("created_at", Order.ASCENDING)
             }.decodeList<CommentRow>()
         }.onFailure { log(it) }.getOrDefault(emptyList())
+        val commentIds = comments.map { it.id }
+        val hearts = if (commentIds.isEmpty()) emptyList() else runCatching {
+            client.from("comment_likes").select { filter { isIn("comment_id", commentIds) } }.decodeList<CommentLikeRow>()
+        }.onFailure { log(it) }.getOrDefault(emptyList())
+        val heartsByComment = hearts.groupBy { it.commentId }
         val people = profiles(rows.flatMap { listOfNotNull(it.author, it.recipient) } + comments.map { it.author })
         val urls = signedUrls(POST_PHOTOS, rows.mapNotNull { it.photoPath } + comments.mapNotNull { it.photoPath })
         val likesByPost = likes.groupBy { it.postId }
@@ -432,6 +437,9 @@ class SocialService {
                         createdAt = millis(c.createdAt),
                         mine = c.author == me,
                         canDelete = c.author == me || mine,
+                        parentId = c.parentId,
+                        hearts = heartsByComment[c.id].orEmpty().size,
+                        heartedByMe = heartsByComment[c.id].orEmpty().any { it.userId == me },
                     )
                 },
             )
@@ -483,7 +491,13 @@ class SocialService {
 
     /** A comment; with [madeIt] it's an "I made this" reply, with an optional photo. */
     @OptIn(ExperimentalUuidApi::class)
-    suspend fun comment(post: FeedPost, body: String, photoJpeg: ByteArray? = null, madeIt: Boolean = false) = call {
+    suspend fun comment(
+        post: FeedPost,
+        body: String,
+        photoJpeg: ByteArray? = null,
+        madeIt: Boolean = false,
+        replyTo: Comment? = null,
+    ) = call {
         val me = myId()
         val text = body.trim().take(1000)
         if (text.isEmpty() && photoJpeg == null && !madeIt) return@call
@@ -491,7 +505,9 @@ class SocialService {
             "$me/${Uuid.random()}.jpg".also { client.storage.from(POST_PHOTOS).upload(it, jpeg) { upsert = false } }
         }
         try {
-            client.from("post_comments").insert(NewComment(post.id, text, photoPath, madeIt))
+            // Replies stay one level deep: a reply to a reply answers the same comment.
+            val parent = replyTo?.let { it.parentId ?: it.id }
+            client.from("post_comments").insert(NewComment(post.id, text, photoPath, madeIt, parent))
         } catch (e: Exception) {
             photoPath?.let { runCatching { client.storage.from(POST_PHOTOS).delete(it) } }
             throw e
@@ -499,10 +515,33 @@ class SocialService {
         refreshFeed()
     }
 
+    suspend fun toggleCommentHeart(comment: Comment) = call {
+        val me = myId()
+        if (comment.heartedByMe) {
+            client.from("comment_likes").delete {
+                filter {
+                    eq("comment_id", comment.id)
+                    eq("user_id", me)
+                }
+            }
+        } else {
+            client.from("comment_likes").insert(NewCommentLike(comment.id))
+        }
+        updatePost(comment.postId) { post ->
+            post.copy(
+                comments = post.comments.map {
+                    if (it.id != comment.id) it
+                    else it.copy(heartedByMe = !comment.heartedByMe, hearts = (it.hearts + if (comment.heartedByMe) -1 else 1).coerceAtLeast(0))
+                },
+            )
+        }
+    }
+
     suspend fun deleteComment(comment: Comment) = call {
         client.from("post_comments").delete { filter { eq("id", comment.id) } }
         if (comment.mine) comment.photoPath?.let { runCatching { client.storage.from(POST_PHOTOS).delete(it) } }
-        updatePost(comment.postId) { post -> post.copy(comments = post.comments.filterNot { it.id == comment.id }) }
+        // Its replies go with it (on delete cascade).
+        updatePost(comment.postId) { post -> post.copy(comments = post.comments.filterNot { it.id == comment.id || it.parentId == comment.id }) }
     }
 
     // ---- Messages (Chats) ----

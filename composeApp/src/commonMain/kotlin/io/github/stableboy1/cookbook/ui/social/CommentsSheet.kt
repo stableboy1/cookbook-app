@@ -1,6 +1,16 @@
 package io.github.stableboy1.cookbook.ui.social
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material3.InputChip
+import androidx.compose.material3.TextButton
+import io.github.stableboy1.cookbook.resources.comment_heart
+import io.github.stableboy1.cookbook.resources.comment_reply
+import io.github.stableboy1.cookbook.resources.comment_reply_cancel
+import io.github.stableboy1.cookbook.resources.comment_reply_placeholder
+import io.github.stableboy1.cookbook.resources.comment_replying_to
+import io.github.stableboy1.cookbook.resources.comment_unheart
+import io.github.stableboy1.cookbook.ui.components.HeartButton
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -67,6 +77,8 @@ import org.jetbrains.compose.resources.stringResource
 internal fun CommentsSheet(post: FeedPost, viewModel: FeedViewModel, onDismiss: () -> Unit) {
     var text by rememberSaveable(post.id) { mutableStateOf("") }
     var madeIt by rememberSaveable(post.id) { mutableStateOf(false) }
+    var replyToId by rememberSaveable(post.id) { mutableStateOf<String?>(null) }
+    val replyTo = post.comments.firstOrNull { it.id == replyToId }
     val picker = rememberPhotoPicker(
         onPhoto = { path -> viewModel.comment(post, text, path) { text = ""; madeIt = false } },
         onError = {},
@@ -78,8 +90,27 @@ internal fun CommentsSheet(post: FeedPost, viewModel: FeedViewModel, onDismiss: 
                 if (post.comments.isEmpty()) {
                     item { Text(stringResource(Res.string.comments_empty), color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
-                items(post.comments, key = { it.id }) { comment ->
-                    CommentRow(comment, onDelete = { viewModel.deleteComment(comment) })
+                // Replies sit under the comment they answer, oldest first.
+                val replies = post.comments.filter { it.parentId != null }.groupBy { it.parentId }
+                post.comments.filter { it.parentId == null }.forEach { comment ->
+                    item(key = comment.id) {
+                        CommentRow(
+                            comment = comment,
+                            onDelete = { viewModel.deleteComment(comment) },
+                            onHeart = { viewModel.toggleCommentHeart(comment) },
+                            onReply = { replyToId = comment.id },
+                            modifier = Modifier.animateItem(),
+                        )
+                    }
+                    items(replies[comment.id].orEmpty(), key = { it.id }) { reply ->
+                        CommentRow(
+                            comment = reply,
+                            onDelete = { viewModel.deleteComment(reply) },
+                            onHeart = { viewModel.toggleCommentHeart(reply) },
+                            onReply = { replyToId = reply.id },
+                            modifier = Modifier.animateItem().padding(start = 46.dp),
+                        )
+                    }
                 }
             }
             if (madeIt) {
@@ -100,11 +131,19 @@ internal fun CommentsSheet(post: FeedPost, viewModel: FeedViewModel, onDismiss: 
                     Text(stringResource(Res.string.post_made_it), modifier = Modifier.padding(start = 8.dp))
                 }
             }
+            AnimatedVisibility(visible = replyTo != null) {
+                InputChip(
+                    selected = true,
+                    onClick = { replyToId = null },
+                    label = { Text(stringResource(Res.string.comment_replying_to, replyTo?.author?.name.orEmpty())) },
+                    trailingIcon = { Icon(Icons.Filled.Close, contentDescription = stringResource(Res.string.comment_reply_cancel), modifier = Modifier.size(18.dp)) },
+                )
+            }
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 16.dp)) {
                 OutlinedTextField(
                     value = text,
                     onValueChange = { text = it.take(1000) },
-                    placeholder = { Text(stringResource(Res.string.comment_placeholder)) },
+                    placeholder = { Text(stringResource(if (replyTo != null) Res.string.comment_reply_placeholder else Res.string.comment_placeholder)) },
                     shape = MaterialTheme.shapes.extraLarge,
                     maxLines = 4,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
@@ -113,7 +152,15 @@ internal fun CommentsSheet(post: FeedPost, viewModel: FeedViewModel, onDismiss: 
                 if (viewModel.sending) {
                     CircularProgressIndicator(Modifier.padding(12.dp).size(24.dp), strokeWidth = 2.dp)
                 } else {
-                    IconButton(onClick = { viewModel.comment(post, text) { text = "" } }, enabled = text.isNotBlank()) {
+                    IconButton(
+                        onClick = {
+                            viewModel.comment(post, text, replyTo = replyTo) {
+                                text = ""
+                                replyToId = null
+                            }
+                        },
+                        enabled = text.isNotBlank(),
+                    ) {
                         Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(Res.string.comment_send), tint = MaterialTheme.colorScheme.primary)
                     }
                 }
@@ -123,8 +170,8 @@ internal fun CommentsSheet(post: FeedPost, viewModel: FeedViewModel, onDismiss: 
 }
 
 @Composable
-private fun CommentRow(comment: Comment, onDelete: () -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+private fun CommentRow(comment: Comment, onDelete: () -> Unit, onHeart: () -> Unit, onReply: () -> Unit, modifier: Modifier = Modifier) {
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = modifier) {
         Avatar(comment.author.name, comment.author.avatarUrl, size = 36.dp)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -147,6 +194,19 @@ private fun CommentRow(comment: Comment, onDelete: () -> Unit) {
                 )
             }
             if (comment.body.isNotBlank()) Text(comment.body, style = MaterialTheme.typography.bodyLarge)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                HeartButton(
+                    liked = comment.heartedByMe,
+                    count = comment.hearts,
+                    onClick = onHeart,
+                    contentDescription = stringResource(if (comment.heartedByMe) Res.string.comment_unheart else Res.string.comment_heart),
+                    size = 18.dp,
+                    modifier = Modifier.heightIn(min = 36.dp),
+                )
+                TextButton(onClick = onReply, modifier = Modifier.heightIn(min = 36.dp)) {
+                    Text(stringResource(Res.string.comment_reply), style = MaterialTheme.typography.labelLarge)
+                }
+            }
         }
         if (comment.canDelete) {
             IconButton(onClick = onDelete, modifier = Modifier.size(36.dp)) {

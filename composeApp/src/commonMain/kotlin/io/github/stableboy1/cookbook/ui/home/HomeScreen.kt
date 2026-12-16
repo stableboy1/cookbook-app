@@ -1,5 +1,6 @@
 package io.github.stableboy1.cookbook.ui.home
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -219,11 +220,14 @@ fun HomeScreen(
                 onFavorites = viewModel::toggleFavorites,
                 onTag = viewModel::toggleTag,
             )
-            if (viewModel.hasChipFilter) {
+            AnimatedVisibility(viewModel.hasChipFilter) {
                 ClearTagsRow(onClear = viewModel::clearChips)
             }
-            backupReminder?.let { count ->
-                BackupReminder(count, onBackup = onSettings, onLater = viewModel::snoozeBackupReminder)
+            AnimatedVisibility(backupReminder != null) {
+                // Keeps the last number while it slides away.
+                var shown by remember { mutableStateOf(0) }
+                backupReminder?.let { shown = it }
+                BackupReminder(shown, onBackup = onSettings, onLater = viewModel::snoozeBackupReminder)
             }
             val list = recipes
             when {
@@ -398,6 +402,7 @@ private fun RecipeGrid(recipes: List<RecipeSummary>, state: LazyGridState, onOpe
         items(recipes, key = { it.id }) { recipe ->
             Card(
                 onClick = { onOpen(recipe.id) },
+                modifier = Modifier.animateItem(),
                 shape = MaterialTheme.shapes.medium,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
                 elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
@@ -444,6 +449,7 @@ private fun RecipeList(recipes: List<RecipeSummary>, state: LazyListState, onOpe
         items(recipes, key = { it.id }) { recipe ->
             Card(
                 onClick = { onOpen(recipe.id) },
+                modifier = Modifier.animateItem(),
                 shape = MaterialTheme.shapes.medium,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
                 elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),

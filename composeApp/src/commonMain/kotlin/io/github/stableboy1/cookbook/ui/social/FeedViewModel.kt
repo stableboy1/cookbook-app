@@ -114,13 +114,13 @@ class FeedViewModel(
         private set
 
     /** A comment; [photoPath] (a photo in app storage) makes it an "I made this" reply. */
-    fun comment(post: FeedPost, body: String, photoPath: String? = null, onDone: () -> Unit = {}) {
+    fun comment(post: FeedPost, body: String, photoPath: String? = null, replyTo: Comment? = null, onDone: () -> Unit = {}) {
         if (sending) return
         viewModelScope.launch {
             sending = true
             try {
                 val jpeg = photoPath?.let { shareJpeg(it) }
-                social.comment(post, body, jpeg, madeIt = photoPath != null)
+                social.comment(post, body, jpeg, madeIt = photoPath != null, replyTo = replyTo)
                 onDone()
             } catch (e: SocialException) {
                 _messages.send(SocialViewModel.Message(e.problem.message(), e.detail.takeIf { e.problem == SocialProblem.FAILED }))
@@ -132,6 +132,8 @@ class FeedViewModel(
     }
 
     fun deleteComment(comment: Comment) = attempt { social.deleteComment(comment) }
+
+    fun toggleCommentHeart(comment: Comment) = attempt { social.toggleCommentHeart(comment) }
 
     val chatMessages = social.messages
 

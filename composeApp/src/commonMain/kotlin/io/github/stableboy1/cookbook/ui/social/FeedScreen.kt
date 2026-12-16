@@ -1,14 +1,17 @@
 package io.github.stableboy1.cookbook.ui.social
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
+import io.github.stableboy1.cookbook.ui.components.Motion
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.FavoriteBorder
+import io.github.stableboy1.cookbook.ui.components.AnimatedCount
+import io.github.stableboy1.cookbook.ui.components.HeartButton
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material3.HorizontalDivider
@@ -242,7 +245,9 @@ fun FeedScreen(viewModel: FeedViewModel, onBack: () -> Unit, onFriends: () -> Un
                                     )
                                 }
                             }
-                            items(allChats, key = { it.with.id }) { chat -> ChatRow(chat) { chatWith = chat.with.id } }
+                            items(allChats, key = { it.with.id }) { chat ->
+                                Box(Modifier.animateItem()) { ChatRow(chat) { chatWith = chat.with.id } }
+                            }
                             val others = friends.friends.filter { f -> allChats.none { it.with.id == f.id } }
                             if (others.isNotEmpty()) {
                                 item { SectionTitle(stringResource(Res.string.chats_start)) }
@@ -262,6 +267,7 @@ fun FeedScreen(viewModel: FeedViewModel, onBack: () -> Unit, onFriends: () -> Un
                         }
                         items(posts.orEmpty(), key = { it.id }) { post ->
                             PostCard(
+                                modifier = Modifier.animateItem(),
                                 post = post,
                                 saving = post.id in viewModel.saving,
                                 onSave = { viewModel.save(post) },
@@ -367,7 +373,9 @@ private fun ChatView(chat: Chat, viewModel: FeedViewModel, onDeletePost: (FeedPo
                         onLike = { viewModel.toggleLike(item.post) },
                         onComments = { onComments(item.post) },
                     )
-                    is ChatItem.Text -> Bubble(item.message, onLongPress = { if (item.message.mine) deleting = item.message })
+                    is ChatItem.Text -> Box(Modifier.animateItem()) {
+                        Bubble(item.message, onLongPress = { if (item.message.mine) deleting = item.message })
+                    }
                 }
             }
         }
@@ -441,12 +449,13 @@ internal fun PostCard(
     onDelete: () -> Unit,
     onLike: () -> Unit,
     onComments: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     var expanded by rememberSaveable(post.id) { mutableStateOf(false) }
     Surface(
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
     ) {
         Column {
             Row(
@@ -483,7 +492,10 @@ internal fun PostCard(
                     modifier = Modifier.fillMaxWidth().aspectRatio(4f / 3f),
                 )
             }
-            Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(
+                Modifier.animateContentSize(tween(Motion.MEDIUM)).padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 Text(post.title, style = MaterialTheme.typography.headlineSmall)
                 if (post.caption.isNotBlank()) {
                     Text(post.caption, style = MaterialTheme.typography.bodyLarge, fontStyle = FontStyle.Italic)
@@ -509,17 +521,15 @@ internal fun PostCard(
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(horizontal = 12.dp))
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 4.dp)) {
-                TextButton(onClick = onLike) {
-                    Icon(
-                        if (post.likedByMe) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                        contentDescription = stringResource(if (post.likedByMe) Res.string.post_unlike else Res.string.post_like),
-                        tint = if (post.likedByMe) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    if (post.likes > 0) Text(post.likes.toString(), modifier = Modifier.padding(start = 6.dp))
-                }
+                HeartButton(
+                    liked = post.likedByMe,
+                    count = post.likes,
+                    onClick = onLike,
+                    contentDescription = stringResource(if (post.likedByMe) Res.string.post_unlike else Res.string.post_like),
+                )
                 TextButton(onClick = onComments) {
                     Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = stringResource(Res.string.post_comments), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (post.comments.isNotEmpty()) Text(post.comments.size.toString(), modifier = Modifier.padding(start = 6.dp))
+                    if (post.comments.isNotEmpty()) AnimatedCount(post.comments.size, Modifier.padding(start = 6.dp))
                 }
                 val madeIt = post.comments.count { it.madeIt }
                 Box(Modifier.weight(1f))
