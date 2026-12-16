@@ -47,6 +47,10 @@ class FeedViewModel(
     private val _messages = Channel<SocialViewModel.Message>(Channel.BUFFERED)
     val messages = _messages.receiveAsFlow()
 
+    /** The last refresh failed for lack of internet: the screen shows a calm banner, not an error. */
+    var offline by mutableStateOf(false)
+        private set
+
     fun refresh() {
         if (refreshing) return
         viewModelScope.launch {
@@ -55,8 +59,10 @@ class FeedViewModel(
                 social.refreshFeed()
                 social.refreshFriends()
                 social.refreshMessages()
+                offline = false
             } catch (e: SocialException) {
-                _messages.send(SocialViewModel.Message(e.problem.message(), e.detail.takeIf { e.problem == SocialProblem.FAILED }))
+                offline = e.problem == SocialProblem.NO_CONNECTION
+                if (!offline) _messages.send(SocialViewModel.Message(e.problem.message(), e.detail.takeIf { e.problem == SocialProblem.FAILED }))
             } finally {
                 refreshing = false
                 markSeen()

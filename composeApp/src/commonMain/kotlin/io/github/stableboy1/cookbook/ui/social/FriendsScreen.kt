@@ -139,7 +139,12 @@ fun FriendsScreen(
                 Account.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
                 Account.SignedOut -> SignInForms(viewModel)
                 is Account.NeedsProfile -> FinishProfile(viewModel)
-                is Account.SignedIn -> FriendsContent(viewModel, a.profile, backup, onProfile, onOpenFriend)
+                is Account.SignedIn -> Column {
+                    if (viewModel.offline) {
+                        OfflineBanner(Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp).clickable { viewModel.refresh() })
+                    }
+                    FriendsContent(viewModel, a.profile, backup, onProfile, onOpenFriend)
+                }
             }
         }
     }

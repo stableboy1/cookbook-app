@@ -42,3 +42,4 @@
 - “Download my data” for the online account; own email sender (Brevo) for password reset mails
 - Keep an unsaved draft if Android closes the app while the camera is open
 - Web import: fill servings and time from the page (recipeYield, totalTime)
+- Accessibility pass (much later): TalkBack labels on icon-only buttons, 48 dp tap targets

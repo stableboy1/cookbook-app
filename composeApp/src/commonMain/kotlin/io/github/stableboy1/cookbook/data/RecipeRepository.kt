@@ -1,6 +1,8 @@
 package io.github.stableboy1.cookbook.data
 
 import io.github.stableboy1.cookbook.platform.PhotoStorage
+import io.github.stableboy1.cookbook.platform.resolvePhoto
+import io.github.stableboy1.cookbook.platform.storedPhoto
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
@@ -101,7 +103,7 @@ class RecipeRepository(
                 RecipeSummary(
                     id = row.recipe.id,
                     title = row.recipe.title,
-                    photoPath = row.recipe.photoPath,
+                    photoPath = photoStorage.resolvePhoto(row.recipe.photoPath),
                     isFavorite = row.recipe.isFavorite,
                     tags = row.tags.map { it.name }.sortedBy { TextSearch.normalize(it) },
                 )
@@ -162,7 +164,7 @@ class RecipeRepository(
             recipe = RecipeEntity(
                 id = draft.id,
                 title = draft.title.trim(),
-                photoPath = draft.photoPath,
+                photoPath = photoStorage.storedPhoto(draft.photoPath),
                 isFavorite = draft.isFavorite,
                 createdAt = draft.createdAt ?: now,
                 updatedAt = now,
@@ -179,12 +181,26 @@ class RecipeRepository(
     suspend fun setFavorite(id: Long, favorite: Boolean) = dao.setFavorite(id, favorite)
 
     suspend fun deleteRecipe(id: Long) {
-        val photo = dao.getRecipeRow(id)?.photoPath
+        val photo = photoStorage.resolvePhoto(dao.getRecipeRow(id)?.photoPath)
         dao.deleteRecipe(id)
         if (photo != null) photoStorage.delete(photo)
     }
 
     suspend fun deletePhoto(path: String) = photoStorage.delete(path)
+
+    /**
+     * Run once per app start: older rows stored the photo's full path; keep only its file name
+     * (see [storedPhoto]). Then removes photos no recipe uses anymore.
+     */
+    suspend fun tidyPhotos() {
+        val rows = dao.getPhotoPaths()
+        for (row in rows) {
+            val stored = photoStorage.storedPhoto(row.photoPath)
+            if (stored != row.photoPath) dao.setPhotoPath(row.id, stored)
+        }
+        val keep = rows.mapNotNullTo(HashSet()) { photoStorage.storedPhoto(it.photoPath)?.substringAfterLast('/') }
+        photoStorage.cleanUp(keep)
+    }
 
     fun observeViewMode(): Flow<ViewMode> = dao.observeSetting(KEY_VIEW_MODE).map { value ->
         ViewMode.entries.firstOrNull { it.name == value } ?: ViewMode.GRID
@@ -253,7 +269,7 @@ class RecipeRepository(
     private fun RecipeFull.toRecipe() = Recipe(
         id = recipe.id,
         title = recipe.title,
-        photoPath = recipe.photoPath,
+        photoPath = photoStorage.resolvePhoto(recipe.photoPath),
         isFavorite = recipe.isFavorite,
         ingredients = ingredients.sortedBy { it.position }.map { Ingredient(it.quantity, it.unit, it.name) },
         steps = steps.sortedBy { it.position }.map { it.text },

@@ -14,6 +14,12 @@ import io.github.stableboy1.cookbook.resources.profile_saved
 import io.github.stableboy1.cookbook.resources.social_error_email_invalid
 import io.github.stableboy1.cookbook.resources.social_error_email_taken
 import io.github.stableboy1.cookbook.resources.social_error_failed
+import io.github.stableboy1.cookbook.resources.social_error_email_not_confirmed
+import io.github.stableboy1.cookbook.resources.social_error_too_many_tries
+import io.github.stableboy1.cookbook.resources.social_error_signed_out
+import io.github.stableboy1.cookbook.resources.social_error_not_allowed
+import io.github.stableboy1.cookbook.resources.social_error_server
+import io.github.stableboy1.cookbook.resources.social_error_google_not_set_up
 import io.github.stableboy1.cookbook.resources.social_error_connection
 import io.github.stableboy1.cookbook.resources.social_error_photo
 import io.github.stableboy1.cookbook.resources.social_error_username_invalid
@@ -78,8 +84,19 @@ class SocialViewModel(val social: SocialService, private val photos: PhotoStorag
         if (value.trim().length < 2) results = emptyList()
     }
 
+    /** The last refresh failed for lack of internet (shown as a calm banner). */
+    var offline by mutableStateOf(false)
+        private set
+
     fun refresh() {
-        viewModelScope.launch { runCatching { social.refreshFriends() } }
+        viewModelScope.launch {
+            offline = try {
+                social.refreshFriends()
+                false
+            } catch (e: SocialException) {
+                e.problem == SocialProblem.NO_CONNECTION
+            }
+        }
     }
 
     // ---- Account ----
@@ -96,7 +113,7 @@ class SocialViewModel(val social: SocialService, private val photos: PhotoStorag
         val problem = when (result) {
             NativeSignInResult.Success, NativeSignInResult.ClosedByUser -> return
             is NativeSignInResult.NetworkError -> SocialProblem.NO_CONNECTION
-            is NativeSignInResult.Error -> SocialProblem.FAILED
+            is NativeSignInResult.Error -> googleProblem(result.message)
         }
         val detail = (result as? NativeSignInResult.Error)?.message?.take(160)
         println("CookbookSocial: Google sign-in: $result")
@@ -191,5 +208,23 @@ fun SocialProblem.message(): StringResource = when (this) {
     SocialProblem.USERNAME_INVALID -> Res.string.social_error_username_invalid
     SocialProblem.WEAK_PASSWORD -> Res.string.social_error_weak_password
     SocialProblem.EMAIL_INVALID -> Res.string.social_error_email_invalid
+    SocialProblem.EMAIL_NOT_CONFIRMED -> Res.string.social_error_email_not_confirmed
+    SocialProblem.TOO_MANY_TRIES -> Res.string.social_error_too_many_tries
+    SocialProblem.SIGNED_OUT -> Res.string.social_error_signed_out
+    SocialProblem.NOT_ALLOWED -> Res.string.social_error_not_allowed
+    SocialProblem.SERVER_TROUBLE -> Res.string.social_error_server
+    SocialProblem.GOOGLE_NOT_SET_UP -> Res.string.social_error_google_not_set_up
     SocialProblem.FAILED -> Res.string.social_error_failed
+}
+
+/** Google's errors are technical; the common ones get a plain explanation. */
+internal fun googleProblem(message: String?): SocialProblem {
+    val m = message.orEmpty().lowercase()
+    return when {
+        "network" in m || "timeout" in m -> SocialProblem.NO_CONNECTION
+        // No Google account on the phone, or one that isn't allowed while sign-in is in testing.
+        "no credential" in m || "nocredential" in m || "developer console" in m || "access_denied" in m ||
+            "10:" in m || "16:" in m -> SocialProblem.GOOGLE_NOT_SET_UP
+        else -> SocialProblem.FAILED
+    }
 }

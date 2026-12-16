@@ -66,6 +66,13 @@ abstract class RecipeDao {
     @Query("SELECT * FROM recipes WHERE id = :id")
     abstract suspend fun getRecipeRow(id: Long): RecipeEntity?
 
+    @Query("SELECT id, photoPath FROM recipes WHERE photoPath IS NOT NULL")
+    abstract suspend fun getPhotoPaths(): List<RecipePhoto>
+
+    /** Changes only the stored photo, not updatedAt (the recipe itself didn't change). */
+    @Query("UPDATE recipes SET photoPath = :photoPath WHERE id = :id")
+    abstract suspend fun setPhotoPath(id: Long, photoPath: String?)
+
     @Transaction
     @Query("SELECT * FROM recipes ORDER BY title COLLATE NOCASE")
     abstract suspend fun getAllRecipes(): List<RecipeFull>

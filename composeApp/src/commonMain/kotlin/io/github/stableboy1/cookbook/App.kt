@@ -128,6 +128,16 @@ private fun AppContent(
             }
         }
         LaunchedEffect(Unit) { container.recipeSharing.run() }
+        // Photo names instead of full paths, and photos no recipe uses anymore are removed.
+        LaunchedEffect(Unit) {
+            try {
+                container.repository.tidyPhotos()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                println("Cookbook: tidyPhotos failed: ${e.message}")
+            }
+        }
         val nav = rememberNavController()
         val friends by container.social.friends.collectAsState()
         val feed by container.social.feed.collectAsState()

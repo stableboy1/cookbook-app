@@ -56,6 +56,8 @@ import io.github.stableboy1.cookbook.social.FriendRecipe
 import io.github.stableboy1.cookbook.social.SocialException
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
+import io.github.stableboy1.cookbook.social.SocialProblem
+import io.github.stableboy1.cookbook.resources.try_again
 
 /** A friend's cookbook, when they share it ("Friends can see my recipes"). */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -64,17 +66,23 @@ fun FriendRecipesScreen(viewModel: FeedViewModel, friendId: String, onBack: () -
     val friends by viewModel.friends.collectAsStateWithLifecycle()
     val friend = friends.friends.firstOrNull { it.id == friendId }
     var recipes by remember { mutableStateOf<List<FriendRecipe>?>(null) }
+    var problem by remember { mutableStateOf<SocialProblem?>(null) }
+    var attempt by remember { mutableStateOf(0) }
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(Unit) {
         viewModel.messages.collect { m -> snackbar.showSnackbar(getString(m.text) + (m.detail?.let { "\n($it)" } ?: "")) }
     }
-    LaunchedEffect(friend?.id) {
-        if (friend != null) {
-            recipes = try {
-                viewModel.social.friendRecipes(friend)
-            } catch (e: SocialException) {
-                emptyList()
-            }
+    LaunchedEffect(friend?.id, attempt) {
+        if (friend == null) {
+            if (attempt > 0) viewModel.refresh()
+            return@LaunchedEffect
+        }
+        problem = null
+        recipes = try {
+            viewModel.social.friendRecipes(friend)
+        } catch (e: SocialException) {
+            problem = e.problem
+            null
         }
     }
     Scaffold(
@@ -95,6 +103,15 @@ fun FriendRecipesScreen(viewModel: FeedViewModel, friendId: String, onBack: () -
         Box(Modifier.padding(padding).fillMaxSize()) {
             val list = recipes
             when {
+                problem != null || (friend == null && viewModel.offline) -> Column(
+                    Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    val p = problem
+                    if (p == null || p == SocialProblem.NO_CONNECTION) OfflineBanner()
+                    else Text(stringResource(p.message()), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    TextButton(onClick = { attempt++ }) { Text(stringResource(Res.string.try_again)) }
+                }
                 friend == null || list == null -> CircularProgressIndicator(Modifier.align(Alignment.Center))
                 list.isEmpty() -> Text(
                     stringResource(if (friend.shareRecipes) Res.string.friend_recipes_empty else Res.string.friend_recipes_not_shared, friend.name),

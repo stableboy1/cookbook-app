@@ -9,7 +9,7 @@ import platform.Foundation.NSBundle
 import platform.Foundation.NSFileManager
 import platform.UIKit.UIApplication
 
-class IosPhotoStorage : PhotoStorage {
+class IosPhotoStorage(override val photosDir: String) : PhotoStorage {
     @OptIn(ExperimentalForeignApi::class)
     override suspend fun delete(path: String) {
         NSFileManager.defaultManager.removeItemAtPath(path, null)

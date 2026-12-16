@@ -244,6 +244,14 @@
     <string name="social_error_weak_password">Choose a longer password (at least 8 characters).</string>
     <string name="social_error_email_invalid">That email address doesn’t look right.</string>
     <string name="social_error_photo">That photo couldn’t be used.</string>
+    <string name="social_error_email_not_confirmed">Confirm your email first: open the link in the mail we sent you.</string>
+    <string name="social_error_too_many_tries">Too many tries in a short time. Wait a few minutes and try again.</string>
+    <string name="social_error_signed_out">You were signed out. Sign in again to continue.</string>
+    <string name="social_error_not_allowed">That isn’t possible (anymore). Pull down to refresh and try again.</string>
+    <string name="social_error_server">The server is having trouble right now. Try again in a few minutes.</string>
+    <string name="social_error_google_not_set_up">Google sign-in isn’t available for this Google account yet. Ask the app owner to add it as a tester, or sign in with email.</string>
+    <string name="offline_banner">You’re offline. Pull down to try again.</string>
+    <string name="try_again">Try again</string>
     <string name="social_error_failed">Something went wrong. Please try again.</string>
     <string name="web_import_photo_title">Photo</string>
     <string name="web_import_photo_hint">This page has %1$d photos. Nothing is downloaded until you tap Show photos.</string>

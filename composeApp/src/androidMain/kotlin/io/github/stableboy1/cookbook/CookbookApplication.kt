@@ -21,6 +21,6 @@ class CookbookApplication : Application() {
         val database = buildDatabase(
             Room.databaseBuilder<AppDatabase>(context = applicationContext, name = dbFile.absolutePath),
         )
-        container = AppContainer(database, AndroidPhotoStorage(), AndroidTimerAlarm(applicationContext))
+        container = AppContainer(database, AndroidPhotoStorage(applicationContext), AndroidTimerAlarm(applicationContext))
     }
 }

@@ -10,6 +10,9 @@ APK="$1"
 SHOTS="$2"
 PREVIOUS_APK="${3:-}"   # optional: last published build, to test updating over it
 PKG="io.github.stableboy1.cookbook"
+# Which parts to run (CI runs them as parallel jobs): core, backup, social.
+PARTS="${PARTS:-core backup social}"
+has_part() { case " $PARTS " in *" $1 "*) return 0 ;; esac; return 1; }
 mkdir -p "$SHOTS"
 STEP=0
 
@@ -103,7 +106,7 @@ tap() {
   wait_for "$1"
   # shellcheck disable=SC2046
   adb shell input tap $(find_node "$1")
-  sleep 1
+  sleep 0.4
 }
 
 keyboard_shown() {
@@ -113,7 +116,7 @@ keyboard_shown() {
 # Escape usually closes the keyboard; slow emulators sometimes ignore it, so check and retry.
 hide_keyboard() {
   adb shell input keyevent 111
-  sleep 1
+  sleep 0.5
   for _ in 1 2 3; do
     keyboard_shown || return 0
     adb shell input keyevent 111
@@ -155,7 +158,7 @@ launch() {
 
 # Settings is taller than the screen: scroll down if the item isn't visible yet.
 tap_in_settings() {
-  sleep 1
+  sleep 0.5
   if [ -z "$(find_node "$1")" ]; then
     adb shell input swipe 540 1800 540 700 300   # scroll down
     sleep 1
@@ -174,6 +177,20 @@ open_settings_item() {
   sleep 3
 }
 
+# For parts that run without "core": a favorite recipe called "Test pancakes".
+quick_recipe() {
+  tap "Add recipe"
+  tap "Title"
+  type_text "Test pancakes"
+  hide_keyboard
+  tap "Save"
+  wait_for "Add to favorites"
+  tap "Add to favorites"
+  wait_for "Remove from favorites"
+  tap "Back"
+  wait_for_prefix "Test pancakes"
+}
+
 sort_by() {
   tap "Sort recipes"
   tap "$1"
@@ -183,7 +200,7 @@ sort_by() {
 adb logcat -c
 
 # 1. Update test: a recipe made in the previous build must survive installing this one.
-if [ -n "$PREVIOUS_APK" ] && [ -f "$PREVIOUS_APK" ]; then
+if has_part core && [ -n "$PREVIOUS_APK" ] && [ -f "$PREVIOUS_APK" ]; then
   adb install "$PREVIOUS_APK"
   launch
   tap "Add recipe"
@@ -218,6 +235,10 @@ sleep 2
 check_alive
 shot home
 
+if ! has_part core; then
+  quick_recipe
+else
+# ---------- Part: core (add, edit, detail, cooking, share, search) ----------
 tap "Add recipe"
 wait_for "New recipe"
 shot add-step1
@@ -448,6 +469,10 @@ wait_for "Test pancakes"
 hide_keyboard
 shot search-in-steps
 tap "Clear search"
+fi
+
+if has_part backup; then
+# ---------- Part: backup (import/export, settings, filters, Dutch, web import) ----------
 
 # Import the demo recipes (best effort: depends on the system file picker).
 adb push "$(dirname "$0")/../demo/demo-recipes.json" /sdcard/Download/demo-recipes.json >/dev/null || true
@@ -618,7 +643,10 @@ wait_for "Import from a link"
 shot import-link-shared
 tap "Cancel"
 check_alive
+fi
 
+if has_part social; then
+# ---------- Part: social (account, Feed, comments, Chats, delete account) ----------
 # Friends: the account screen opens from the people icon on Home (fresh start, also checks
 # the app starts fine with the online part).
 adb shell am force-stop "$PKG"
@@ -764,5 +792,6 @@ fi
 adb shell input keyevent 4
 sleep 2
 check_alive
+fi
 
-echo "Smoke test passed."
+echo "Smoke test passed ($PARTS)."

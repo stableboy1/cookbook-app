@@ -76,7 +76,8 @@ sealed interface Account {
 
 /** What went wrong, in terms the screens can explain. */
 enum class SocialProblem {
-    NO_CONNECTION, WRONG_LOGIN, EMAIL_TAKEN, USERNAME_TAKEN, USERNAME_INVALID, WEAK_PASSWORD, EMAIL_INVALID, FAILED,
+    NO_CONNECTION, WRONG_LOGIN, EMAIL_TAKEN, USERNAME_TAKEN, USERNAME_INVALID, WEAK_PASSWORD, EMAIL_INVALID,
+    EMAIL_NOT_CONFIRMED, TOO_MANY_TRIES, SIGNED_OUT, NOT_ALLOWED, SERVER_TROUBLE, GOOGLE_NOT_SET_UP, FAILED,
 }
 
 class SocialException(
@@ -680,6 +681,13 @@ class SocialService {
                 "email_address_invalid" in text || "validation_failed" in text -> SocialProblem.EMAIL_INVALID
                 "23505" in text || "duplicate key" in text -> SocialProblem.USERNAME_TAKEN
                 "username_format" in text -> SocialProblem.USERNAME_INVALID
+                "email_not_confirmed" in text -> SocialProblem.EMAIL_NOT_CONFIRMED
+                "rate_limit" in text || "rate limit" in text || e.statusCode == 429 -> SocialProblem.TOO_MANY_TRIES
+                "jwt" in text || "session_not_found" in text || "refresh_token" in text || e.statusCode == 401 ->
+                    SocialProblem.SIGNED_OUT
+                "42501" in text || "row-level security" in text || "permission denied" in text || e.statusCode == 403 ->
+                    SocialProblem.NOT_ALLOWED
+                e.statusCode >= 500 -> SocialProblem.SERVER_TROUBLE
                 else -> SocialProblem.FAILED
             },
             e,

@@ -138,3 +138,6 @@ data class SearchText(
     val id: Long,
     val text: String,
 )
+
+/** A recipe's stored photo (query result, not a table). */
+data class RecipePhoto(val id: Long, val photoPath: String?)

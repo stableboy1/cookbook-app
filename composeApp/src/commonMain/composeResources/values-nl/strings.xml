@@ -242,6 +242,14 @@
     <string name="social_error_weak_password">Kies een langer wachtwoord (minstens 8 tekens).</string>
     <string name="social_error_email_invalid">Dat e-mailadres lijkt niet te kloppen.</string>
     <string name="social_error_photo">Die foto kon niet gebruikt worden.</string>
+    <string name="social_error_email_not_confirmed">Bevestig eerst je e-mailadres: open de link in de mail die we je stuurden.</string>
+    <string name="social_error_too_many_tries">Te veel pogingen op korte tijd. Wacht een paar minuten en probeer opnieuw.</string>
+    <string name="social_error_signed_out">Je bent afgemeld. Meld je opnieuw aan om verder te gaan.</string>
+    <string name="social_error_not_allowed">Dat kan niet (meer). Trek naar beneden om te vernieuwen en probeer opnieuw.</string>
+    <string name="social_error_server">De server heeft even problemen. Probeer het over een paar minuten opnieuw.</string>
+    <string name="social_error_google_not_set_up">Aanmelden met Google werkt nog niet voor dit Google-account. Vraag de eigenaar van de app om het als tester toe te voegen, of meld je aan met e-mail.</string>
+    <string name="offline_banner">Je bent offline. Trek naar beneden om opnieuw te proberen.</string>
+    <string name="try_again">Opnieuw proberen</string>
     <string name="social_error_failed">Er ging iets mis. Probeer opnieuw.</string>
     <string name="web_import_photo_title">Foto</string>
     <string name="web_import_photo_hint">Deze pagina heeft %1$d foto’s. Er wordt niets gedownload tot je op Foto’s tonen tikt.</string>

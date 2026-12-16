@@ -86,12 +86,52 @@ jobs:
           name: room-schemas
           path: composeApp/schemas/
 
+  # Picks which smoke-test parts to run from the changed files (core always runs).
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      parts: ${{ steps.pick.outputs.parts }}
+    steps:
+      - id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BEFORE: ${{ github.event.before }}
+          MSG: ${{ github.event.head_commit.message }}
+        run: |
+          ALL='["core","backup","social"]'
+          FILES=""
+          if [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ] && ! echo "$MSG" | grep -q '\[full\]'; then
+            FILES=$(gh api "repos/$GH_REPO/compare/$BEFORE...$GITHUB_SHA" --jq '.files[].filename' 2>/dev/null || true)
+          fi
+          if [ -z "$FILES" ]; then echo "parts=$ALL" >> "$GITHUB_OUTPUT"; echo "All parts."; exit 0; fi
+          C=composeApp/src/commonMain/kotlin/io/github/stableboy1/cookbook
+          backup=""; social=""; all=""
+          while IFS= read -r f; do
+            case "$f" in
+              supabase/*|$C/social/*|$C/ui/feed/*|$C/ui/friends/*|$C/ui/social/*) social=1 ;;
+              $C/data/BackupService*|$C/ui/importer/*|$C/ui/settings/*|$C/importer/*|demo/*) backup=1 ;;
+              $C/ui/edit/*|$C/ui/detail/*|$C/ui/home/*|*.md|docs/*|*/src/*Test/*) ;;
+              *) all=1 ;;
+            esac
+          done <<< "$FILES"
+          if [ -n "$all" ]; then P="$ALL"
+          else P='["core"'; [ -n "$backup" ] && P="$P,\"backup\""; [ -n "$social" ] && P="$P,\"social\""; P="$P]"; fi
+          echo "parts=$P" >> "$GITHUB_OUTPUT"
+          echo "::notice::Smoke-test parts: $P"
+
   smoke-test:
-    needs: build
+    needs: [build, plan]
     # Small, low-risk changes: put [quick] in the commit message to skip the emulator test.
+    # Add [full] to run every part.
     if: ${{ !contains(github.event.head_commit.message, '[quick]') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJson(needs.plan.outputs.parts) }}
+    name: smoke-test (${{ matrix.part }})
     steps:
       - uses: actions/checkout@v4
 
@@ -101,7 +141,7 @@ jobs:
           path: out
 
       - name: Get the previously published build (for the update test)
-        if: github.event_name != 'pull_request'
+        if: matrix.part == 'core'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -113,26 +153,68 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Run app on emulator (add recipe, restart, check it is still there)
+      # A booted emulator saved as a snapshot: later runs start in seconds instead of minutes.
+      - name: Emulator snapshot cache
+        uses: actions/cache@v4
+        id: avd-cache
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-34-google_apis-x86_64-pixel_6-v1
+
+      - name: Make the emulator snapshot (only when not cached)
+        if: steps.avd-cache.outputs.cache-hit != 'true'
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
           target: google_apis
           arch: x86_64
           profile: pixel_6
-          disable-animations: true
+          force-avd-creation: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash scripts/smoke-test.sh out/Cookbook.apk screenshots out/previous.apk
+          disable-animations: false
+          script: echo "Snapshot made."
+
+      - name: Run app on emulator (${{ matrix.part }})
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          PARTS: ${{ matrix.part }}
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          force-avd-creation: false
+          disable-animations: true
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash scripts/smoke-test.sh out/Cookbook.apk screenshots/${{ matrix.part }} out/previous.apk
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots-${{ matrix.part }}
+          path: screenshots/
+          if-no-files-found: ignore
+
+  # Development aid: screenshots, logs and Room schemas of all parts as one zip on a prerelease.
+  screenshots:
+    needs: smoke-test
+    if: ${{ always() && needs.smoke-test.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: screenshots-*
+          path: screenshots
+          merge-multiple: true
 
       - uses: actions/download-artifact@v4
-        if: always()
         with:
           name: room-schemas
           path: screenshots/schemas
 
-      # Development aid: screenshots, logs and Room schemas as one zip on a separate prerelease.
       - name: Publish CI screenshots
-        if: always() && github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

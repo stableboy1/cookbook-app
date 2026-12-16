@@ -48,6 +48,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
@@ -92,6 +93,7 @@ import io.github.stableboy1.cookbook.resources.delete
 import io.github.stableboy1.cookbook.resources.feed_delete_body
 import io.github.stableboy1.cookbook.resources.feed_delete_title
 import io.github.stableboy1.cookbook.resources.feed_empty
+import io.github.stableboy1.cookbook.resources.offline_banner
 import io.github.stableboy1.cookbook.resources.chats_empty
 import io.github.stableboy1.cookbook.resources.chats_tab
 import io.github.stableboy1.cookbook.resources.chats_you
@@ -234,6 +236,9 @@ fun FeedScreen(viewModel: FeedViewModel, onBack: () -> Unit, onFriends: () -> Un
                                     Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text(stringResource(Res.string.chats_tab)) })
                                 }
                             }
+                        }
+                        if (viewModel.offline) {
+                            item(key = "offline") { OfflineBanner(Modifier.animateItem()) }
                         }
                         if (openChat == null && tab == 1) {
                             if (feed != null && allChats.isEmpty()) {
@@ -573,5 +578,20 @@ internal fun timeAgo(millis: Long): String {
         minutes < 60 -> stringResource(Res.string.feed_time_minutes, minutes.toInt())
         minutes < 24 * 60 -> stringResource(Res.string.feed_time_hours, (minutes / 60).toInt())
         else -> stringResource(Res.string.feed_time_days, (minutes / (24 * 60)).toInt())
+    }
+}
+
+/** Shown instead of an error when there's no internet; pulling down tries again. */
+@Composable
+internal fun OfflineBanner(modifier: Modifier = Modifier) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        shape = MaterialTheme.shapes.large,
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Icon(Icons.Filled.CloudOff, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(Res.string.offline_banner), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }

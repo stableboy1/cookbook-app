@@ -16,7 +16,7 @@ import platform.Foundation.NSUserDomainMask
 private val container: AppContainer by lazy {
     AppContainer(
         database = buildDatabase(Room.databaseBuilder<AppDatabase>(name = documentsPath() + "/" + DATABASE_NAME)),
-        photoStorage = IosPhotoStorage(),
+        photoStorage = IosPhotoStorage(documentsPath() + "/photos"),
     )
 }
 
