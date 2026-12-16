@@ -659,7 +659,7 @@ if [ -n "$SIGNED_IN" ]; then
   wait_for_prefix "Test pancakes"
   # shellcheck disable=SC2046
   adb shell input tap $(find_prefix "Test pancakes")
-  wait_for "Add to favorites"
+  wait_for "Edit"
   tap "Share"
   tap "Share with friends"
   wait_for "Post on your Feed"
