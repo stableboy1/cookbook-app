@@ -20,8 +20,11 @@
 - Search everywhere (steps, extra info, tags) ignoring accents; units dl, cl, cup, pinch, piece
 - Scale ½×–3×, cooking mode, tick off ingredients, reorder rows, backup reminder, servings + time (DB v3)
 
+## Friends step 3 (build 47, waiting for Seppe’s test)
+- Likes, comments (post owner can remove any), “I made this” photo replies, messages in Chats
+- “Friends can see my recipes” (off by default): tap a friend to browse and save their recipes
+
 ## Next
-- “Friends can see my recipes” setting; likes, comments, “I made this” photos, private messages (in Chats)
 - Store photo file names instead of full paths (needed before the iPhone/PWA version)
 
 ## Milestone 2 (done)
