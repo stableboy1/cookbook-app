@@ -281,7 +281,7 @@ shot add-step2-pasted
 
 tap "Next"
 tap "Describe this step"
-type_text "Mix everything"
+type_text "Mix everything and rest 1 min"
 # The keyboard's "Next" key (bottom right on the emulator keyboard) must open a new step.
 for n in 2 3 4 5; do
   adb shell input tap 993 2181
@@ -312,6 +312,20 @@ tap "Save"
 wait_for "Add to favorites"
 check_alive
 shot detail
+
+# Timer: the timer sheet starts a 1 minute timer; it shows at the bottom; stop it.
+tap "Timer"
+wait_for "New timer"
+shot timer-sheet
+tap "1 min"
+tap "Start"
+sleep 2
+wait_for "Stop timer"
+wait_for_prefix "00:5"
+shot timer-running
+tap "Stop timer"
+sleep 1
+check_alive
 
 # Keep screen on while a recipe is open (best effort check).
 if adb shell dumpsys window windows 2>/dev/null | grep -q "KEEP_SCREEN_ON"; then

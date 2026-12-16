@@ -48,6 +48,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Badge
+import io.github.stableboy1.cookbook.timer.TimerManager
+import io.github.stableboy1.cookbook.ui.timer.RunningTimers
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material.icons.filled.People
 import io.github.stableboy1.cookbook.resources.friends_requests_badge
@@ -112,7 +114,9 @@ fun HomeScreen(
     onSettings: () -> Unit,
     hasFriendRequests: Boolean,
     onFriends: () -> Unit,
+    timers: TimerManager,
 ) {
+    val runningTimers by timers.timers.collectAsStateWithLifecycle()
     val recipes by viewModel.recipes.collectAsStateWithLifecycle()
     val tags by viewModel.tags.collectAsStateWithLifecycle()
     val viewMode by viewModel.viewMode.collectAsStateWithLifecycle()
@@ -179,6 +183,8 @@ fun HomeScreen(
         },
         bottomBar = {
             Surface(color = MaterialTheme.colorScheme.background) {
+              Column {
+                RunningTimers(runningTimers, timers)
                 Button(
                     onClick = onAddRecipe,
                     shape = MaterialTheme.shapes.large,
@@ -193,6 +199,7 @@ fun HomeScreen(
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(Res.string.add_recipe), style = MaterialTheme.typography.titleSmall)
                 }
+              }
             }
         },
     ) { padding ->

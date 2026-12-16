@@ -1,0 +1,52 @@
+package io.github.stableboy1.cookbook.platform
+
+import android.content.Context
+import android.media.AudioAttributes
+import android.media.Ringtone
+import android.media.RingtoneManager
+import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
+
+/** The phone's alarm sound (looping) plus a repeating vibration. */
+class AndroidTimerAlarm(private val context: Context) : TimerAlarm {
+    private var ringtone: Ringtone? = null
+    private var vibrating = false
+
+    private val vibrator: Vibrator? by lazy {
+        if (Build.VERSION.SDK_INT >= 31) {
+            context.getSystemService(VibratorManager::class.java)?.defaultVibrator
+        } else {
+            @Suppress("DEPRECATION")
+            context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+        }
+    }
+
+    override fun start() {
+        if (ringtone?.isPlaying == true || vibrating) return
+        runCatching {
+            val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+                ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+            ringtone = RingtoneManager.getRingtone(context, uri)?.apply {
+                audioAttributes = AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ALARM)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build()
+                if (Build.VERSION.SDK_INT >= 28) isLooping = true
+                play()
+            }
+        }
+        runCatching {
+            vibrator?.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 600, 400), 0))
+            vibrating = true
+        }
+    }
+
+    override fun stop() {
+        runCatching { ringtone?.stop() }
+        ringtone = null
+        if (vibrating) runCatching { vibrator?.cancel() }
+        vibrating = false
+    }
+}

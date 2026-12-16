@@ -244,4 +244,16 @@
     <string name="web_import_photo_failed">The photos couldn’t be loaded.</string>
     <string name="web_import_photos_all">Add photos from the web</string>
     <string name="web_import_photos_all_hint">%1$d of these recipes have a photo online. Downloaded when you import.</string>
+    <string name="timer_title">Timer</string>
+    <string name="timer_new">New timer</string>
+    <string name="timer_hint">Pick a time, or adjust it with the buttons. Tip: tap a time in a step to start it right away.</string>
+    <string name="timer_minutes">%1$d min</string>
+    <string name="timer_hours">%1$d h</string>
+    <string name="timer_name">Name (optional)</string>
+    <string name="timer_start">Start</string>
+    <string name="timer_done">Done! %1$s · tap to stop</string>
+    <string name="timer_pause">Pause timer</string>
+    <string name="timer_resume">Continue timer</string>
+    <string name="timer_stop">Stop timer</string>
+    <string name="timer_step_label">Step %1$d · %2$s</string>
 </resources>

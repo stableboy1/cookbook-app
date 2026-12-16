@@ -131,7 +131,14 @@ class SocialService {
             // Offline: keep what we showed before if it's the same account.
             (account.value as? Account.SignedIn)?.profile?.takeIf { it.id == userId }
         }
-        _account.value = if (profile != null) Account.SignedIn(profile) else Account.NeedsProfile(userId)
+        // Right after sign-up this read can race with creating the profile: never go back
+        // from "signed in" to "needs a profile" for the same account.
+        val current = account.value
+        _account.value = when {
+            profile != null -> Account.SignedIn(profile)
+            current is Account.SignedIn && current.profile.id == userId -> current
+            else -> Account.NeedsProfile(userId)
+        }
     }
 
     private fun myId(): String = client.auth.currentUserOrNull()?.id

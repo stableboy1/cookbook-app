@@ -1,6 +1,19 @@
 package io.github.stableboy1.cookbook.ui.detail
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material.icons.filled.Timer
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withLink
+import io.github.stableboy1.cookbook.resources.timer_step_label
+import io.github.stableboy1.cookbook.resources.timer_title
+import io.github.stableboy1.cookbook.timer.StepTimes
+import io.github.stableboy1.cookbook.timer.TimerManager
+import io.github.stableboy1.cookbook.ui.timer.RunningTimers
+import io.github.stableboy1.cookbook.ui.timer.TimerSheet
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -97,10 +110,13 @@ fun DetailScreen(
     viewModel: DetailViewModel,
     keepScreenOn: Boolean,
     backup: BackupService,
+    timers: TimerManager,
     onBack: () -> Unit,
     onEdit: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val runningTimers by timers.timers.collectAsStateWithLifecycle()
+    var timerSheet by rememberSaveable { mutableStateOf(false) }
     val tagUsage by viewModel.tagUsage.collectAsStateWithLifecycle()
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     var deleteTag by rememberSaveable { mutableStateOf<String?>(null) }
@@ -134,6 +150,9 @@ fun DetailScreen(
                 },
                 actions = {
                     if (recipe != null) {
+                        IconButton(onClick = { timerSheet = true }) {
+                            Icon(Icons.Filled.Timer, contentDescription = stringResource(Res.string.timer_title))
+                        }
                         IconButton(onClick = { sharing = true }) {
                             Icon(Icons.Filled.Share, contentDescription = stringResource(Res.string.share))
                         }
@@ -157,10 +176,13 @@ fun DetailScreen(
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
         },
+        bottomBar = { RunningTimers(runningTimers, timers, Modifier.navigationBarsPadding()) },
     ) { padding ->
         if (recipe != null) {
+            val stepLabel = stringResource(Res.string.timer_step_label)
             RecipeContent(
                 recipe = recipe,
+                onStepTime = { step, seconds -> timers.start(stepLabel.replace("%1\$d", step.toString()).replace("%2\$s", recipe.title), seconds.toLong()) },
                 onRemoveTag = { tag ->
                     viewModel.removeTag(tag)
                     scope.launch {
@@ -177,6 +199,17 @@ fun DetailScreen(
                 modifier = Modifier.padding(padding),
             )
         }
+    }
+
+    if (timerSheet && recipe != null) {
+        TimerSheet(
+            defaultName = recipe.title,
+            onStart = { label, seconds ->
+                timers.start(label, seconds)
+                timerSheet = false
+            },
+            onDismiss = { timerSheet = false },
+        )
     }
 
     if (sharing && recipe != null) {
@@ -228,6 +261,7 @@ fun DetailScreen(
 @Composable
 private fun RecipeContent(
     recipe: Recipe,
+    onStepTime: (step: Int, seconds: Int) -> Unit,
     onRemoveTag: (String) -> Unit,
     onDeleteTag: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -278,7 +312,7 @@ private fun RecipeContent(
         if (recipe.steps.isNotEmpty()) {
             item { SectionTitle(stringResource(Res.string.section_steps)) }
             itemsIndexed(recipe.steps) { index, step ->
-                StepLine(number = index + 1, text = step)
+                StepLine(number = index + 1, text = step, onTime = { seconds -> onStepTime(index + 1, seconds) })
             }
         }
         if (recipe.notes.isNotBlank()) {
@@ -328,7 +362,27 @@ private fun IngredientLine(ingredient: Ingredient) {
 }
 
 @Composable
-private fun StepLine(number: Int, text: String) {
+private fun StepLine(number: Int, text: String, onTime: (Int) -> Unit) {
+    // Times like "20 min" become tap-to-start timer buttons.
+    val accent = MaterialTheme.colorScheme.primary
+    val chipBackground = MaterialTheme.colorScheme.primaryContainer
+    val annotated = remember(text, accent, chipBackground) {
+        buildAnnotatedString {
+            var last = 0
+            StepTimes.find(text).forEach { time ->
+                append(text.substring(last, time.range.first))
+                withLink(
+                    LinkAnnotation.Clickable(
+                        tag = "timer",
+                        styles = TextLinkStyles(SpanStyle(color = accent, background = chipBackground, fontWeight = FontWeight.Bold)),
+                        linkInteractionListener = { onTime(time.seconds) },
+                    ),
+                ) { append("\u23F1\u00A0" + text.substring(time.range)) }
+                last = time.range.last + 1
+            }
+            append(text.substring(last))
+        }
+    }
     Row(
         verticalAlignment = Alignment.Top,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
@@ -347,7 +401,7 @@ private fun StepLine(number: Int, text: String) {
             }
         }
         Text(
-            text,
+            annotated,
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.weight(1f).padding(start = 14.dp, top = 2.dp),
         )

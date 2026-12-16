@@ -242,4 +242,16 @@
     <string name="web_import_photo_failed">De foto’s konden niet geladen worden.</string>
     <string name="web_import_photos_all">Foto’s van het web toevoegen</string>
     <string name="web_import_photos_all_hint">%1$d van deze recepten hebben een foto online. Gedownload bij het importeren.</string>
+    <string name="timer_title">Timer</string>
+    <string name="timer_new">Nieuwe timer</string>
+    <string name="timer_hint">Kies een tijd, of pas hem aan met de knoppen. Tip: tik op een tijd in een stap om hem meteen te starten.</string>
+    <string name="timer_minutes">%1$d min</string>
+    <string name="timer_hours">%1$d u</string>
+    <string name="timer_name">Naam (optioneel)</string>
+    <string name="timer_start">Starten</string>
+    <string name="timer_done">Klaar! %1$s · tik om te stoppen</string>
+    <string name="timer_pause">Timer pauzeren</string>
+    <string name="timer_resume">Timer verderzetten</string>
+    <string name="timer_stop">Timer stoppen</string>
+    <string name="timer_step_label">Stap %1$d · %2$s</string>
 </resources>

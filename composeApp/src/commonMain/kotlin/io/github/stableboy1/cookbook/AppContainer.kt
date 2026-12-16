@@ -4,13 +4,23 @@ import io.github.stableboy1.cookbook.data.AppDatabase
 import io.github.stableboy1.cookbook.data.BackupService
 import io.github.stableboy1.cookbook.data.RecipeRepository
 import io.github.stableboy1.cookbook.platform.PhotoStorage
+import io.github.stableboy1.cookbook.platform.TimerAlarm
+import io.github.stableboy1.cookbook.timer.TimerManager
 import io.github.stableboy1.cookbook.social.SocialService
 
 /** Manual dependency wiring: one database and repository for the whole app. */
-class AppContainer(database: AppDatabase, val photoStorage: PhotoStorage) {
+class AppContainer(database: AppDatabase, val photoStorage: PhotoStorage, alarm: TimerAlarm = SilentAlarm) {
     val repository = RecipeRepository(database.recipeDao(), photoStorage)
     val backup = BackupService(repository)
 
     /** Accounts and friends (online). Created on first use, so the cookbook never waits for it. */
     val social by lazy { SocialService() }
+
+    /** Kitchen timers, shared by all screens. */
+    val timers = TimerManager(alarm)
+}
+
+private object SilentAlarm : TimerAlarm {
+    override fun start() = Unit
+    override fun stop() = Unit
 }

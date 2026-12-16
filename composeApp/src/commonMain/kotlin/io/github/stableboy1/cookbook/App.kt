@@ -122,6 +122,7 @@ private fun AppContent(
                     onSettings = { if (entry.isActive()) nav.navigate(SettingsRoute) },
                     hasFriendRequests = friends.incoming.isNotEmpty(),
                     onFriends = { if (entry.isActive()) nav.navigate(FriendsRoute) },
+                    timers = container.timers,
                 )
             }
             composable<SettingsRoute> { entry ->
@@ -159,6 +160,7 @@ private fun AppContent(
                     viewModel = viewModel { DetailViewModel(container.repository, id) },
                     keepScreenOn = keepScreenOn,
                     backup = container.backup,
+                    timers = container.timers,
                     onBack = { nav.popIfActive(entry) },
                     onEdit = { if (entry.isActive()) nav.navigate(EditRoute(id)) },
                 )

@@ -1,0 +1,103 @@
+package io.github.stableboy1.cookbook.timer
+
+import io.github.stableboy1.cookbook.platform.TimerAlarm
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlin.time.TimeSource
+
+data class KitchenTimer(
+    val id: Long,
+    val label: String,
+    /** Seconds left when it was last started or paused. */
+    val secondsAtStart: Long,
+    /** When it was (re)started, in ms on the timer clock; null while paused. */
+    val startedAt: Long?,
+    /** Seconds left right now (updated every tick). */
+    val secondsLeft: Long,
+) {
+    val running: Boolean get() = startedAt != null && secondsLeft > 0
+    val paused: Boolean get() = startedAt == null && secondsLeft > 0
+    val done: Boolean get() = secondsLeft <= 0
+}
+
+/**
+ * Kitchen timers for the whole app (they keep counting while you move between screens).
+ * When one reaches zero the alarm rings until it's stopped.
+ */
+class TimerManager(private val alarm: TimerAlarm) {
+    private val clock = TimeSource.Monotonic.markNow()
+    private fun now(): Long = clock.elapsedNow().inWholeMilliseconds
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val _timers = MutableStateFlow<List<KitchenTimer>>(emptyList())
+    val timers: StateFlow<List<KitchenTimer>> = _timers.asStateFlow()
+    private var ticker: Job? = null
+    private var nextId = 1L
+
+    fun start(label: String, seconds: Long) {
+        if (seconds <= 0) return
+        _timers.update { it + KitchenTimer(nextId++, label, seconds, now(), seconds) }
+        ensureTicking()
+    }
+
+    fun pause(id: Long) = change(id) { it.copy(secondsAtStart = it.secondsLeft, startedAt = null) }
+
+    fun resume(id: Long) {
+        change(id) { it.copy(secondsAtStart = it.secondsLeft, startedAt = now()) }
+        ensureTicking()
+    }
+
+    fun addMinute(id: Long) {
+        change(id) { t ->
+            val left = t.secondsLeft.coerceAtLeast(0) + 60
+            t.copy(secondsAtStart = left, startedAt = if (t.paused) null else now(), secondsLeft = left)
+        }
+        ensureTicking()
+        updateAlarm()
+    }
+
+    fun stop(id: Long) {
+        _timers.update { list -> list.filterNot { it.id == id } }
+        updateAlarm()
+    }
+
+    private fun change(id: Long, block: (KitchenTimer) -> KitchenTimer) {
+        _timers.update { list -> list.map { if (it.id == id) block(it) else it } }
+    }
+
+    private fun ensureTicking() {
+        if (ticker?.isActive == true) return
+        ticker = scope.launch {
+            while (isActive && _timers.value.any { it.running }) {
+                tick()
+                delay(250)
+            }
+            tick()
+        }
+    }
+
+    private fun tick() {
+        val t = now()
+        _timers.update { list ->
+            list.map { timer ->
+                val started = timer.startedAt ?: return@map timer
+                val left = timer.secondsAtStart - (t - started) / 1000
+                if (left <= 0) timer.copy(secondsLeft = 0, startedAt = null) else timer.copy(secondsLeft = left)
+            }
+        }
+        updateAlarm()
+    }
+
+    private fun updateAlarm() {
+        if (_timers.value.any { it.done }) alarm.start() else alarm.stop()
+    }
+}

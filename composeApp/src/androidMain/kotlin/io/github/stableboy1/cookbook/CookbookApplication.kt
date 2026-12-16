@@ -6,6 +6,7 @@ import io.github.stableboy1.cookbook.data.AppDatabase
 import io.github.stableboy1.cookbook.data.DATABASE_NAME
 import io.github.stableboy1.cookbook.data.buildDatabase
 import io.github.stableboy1.cookbook.platform.AndroidPhotoStorage
+import io.github.stableboy1.cookbook.platform.AndroidTimerAlarm
 import io.github.stableboy1.cookbook.platform.AppContext
 
 class CookbookApplication : Application() {
@@ -20,6 +21,6 @@ class CookbookApplication : Application() {
         val database = buildDatabase(
             Room.databaseBuilder<AppDatabase>(context = applicationContext, name = dbFile.absolutePath),
         )
-        container = AppContainer(database, AndroidPhotoStorage())
+        container = AppContainer(database, AndroidPhotoStorage(), AndroidTimerAlarm(applicationContext))
     }
 }
