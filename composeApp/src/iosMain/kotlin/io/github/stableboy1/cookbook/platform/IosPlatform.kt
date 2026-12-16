@@ -73,6 +73,8 @@ actual suspend fun cropPhoto(path: String, crop: CropRect): String? = null
 // TODO(milestone 4): web import on iOS / web.
 actual suspend fun fetchWebPage(url: String): String = throw FetchException(FetchProblem.FAILED)
 
+actual suspend fun downloadPhoto(url: String): String? = null
+
 @Composable
 actual fun rememberHtmlFilePicker(onFiles: (List<HtmlFile>) -> Unit): HtmlFilePicker = remember {
     object : HtmlFilePicker {

@@ -74,4 +74,24 @@ class RecipeHtmlParserTest {
         assertFalse(isAllowedLink("javascript:alert(1)"))
         assertTrue(isAllowedLink("https://example.com:443/x"))
     }
+
+    @Test
+    fun photoLinks() {
+        val html = """<html><head><meta property="og:image" content="https://cdn.site.com/og.jpg">
+            <script type="application/ld+json">{"@type":"Recipe","name":"Soup","image":[{"@type":"ImageObject","url":"https://cdn.site.com/soup.jpg"},"/img/soup2.jpg"],
+            "recipeIngredient":["1 onion"],"recipeInstructions":"Cook."}</script></head>
+            <body><img src="/logo.png"><img src="photos/step1.jpg" width="600"><img src="tiny.jpg" width="50">
+            <img src="http://other.com/a.webp"><img src="https://192.168.1.1:8080/x.jpg"></body></html>"""
+        val recipe = RecipeHtmlParser.parse(html, "https://www.site.com/recipes/soup?x=1").single()
+        assertEquals(
+            listOf(
+                "https://cdn.site.com/soup.jpg",
+                "https://www.site.com/img/soup2.jpg",
+                "https://cdn.site.com/og.jpg",
+                "https://www.site.com/recipes/photos/step1.jpg",
+                "https://other.com/a.webp",
+            ),
+            recipe.imageUrls,
+        )
+    }
 }

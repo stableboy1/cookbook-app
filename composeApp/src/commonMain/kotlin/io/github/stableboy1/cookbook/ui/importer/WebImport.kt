@@ -1,6 +1,35 @@
 package io.github.stableboy1.cookbook.ui.importer
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextAlign
+import coil3.compose.AsyncImage
+import io.github.stableboy1.cookbook.platform.downloadPhoto
+import io.github.stableboy1.cookbook.resources.web_import_photo_failed
+import io.github.stableboy1.cookbook.resources.web_import_photo_hint
+import io.github.stableboy1.cookbook.resources.web_import_photo_loading
+import io.github.stableboy1.cookbook.resources.web_import_photo_none
+import io.github.stableboy1.cookbook.resources.web_import_photo_show
+import io.github.stableboy1.cookbook.resources.web_import_photo_title
+import io.github.stableboy1.cookbook.resources.web_import_photos_all
+import io.github.stableboy1.cookbook.resources.web_import_photos_all_hint
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -124,10 +153,21 @@ fun rememberWebImport(backup: BackupService): WebImport {
                 }
             }
         },
-        onSave = { recipes ->
+        onSave = { recipes, downloadPhotos ->
             import.stage = WebImport.Stage.Reading
             job = scope.launch {
-                val result = backup.importParsed(recipes)
+                val withPhotos = if (!downloadPhotos) {
+                    recipes
+                } else {
+                    recipes.map { recipe ->
+                        if (recipe.photoPath != null) {
+                            recipe
+                        } else {
+                            recipe.copy(photoPath = recipe.imageUrls.firstNotNullOfOrNull { downloadPhoto(it) })
+                        }
+                    }
+                }
+                val result = backup.importParsed(withPhotos)
                 import.stage = WebImport.Stage.Message(
                     if (result.skipped == 0) {
                         getString(Res.string.import_done, result.imported)
@@ -141,6 +181,7 @@ fun rememberWebImport(backup: BackupService): WebImport {
             job?.cancel()
             import.stage = WebImport.Stage.Idle
         },
+        onDiscardPhotos = { paths -> scope.launch { backup.discardPhotos(paths) } },
     )
     return import
 }
@@ -157,8 +198,9 @@ private fun problemText(problem: FetchProblem): StringResource = when (problem) 
 private fun WebImportDialogs(
     import: WebImport,
     onReadLink: (String) -> Unit,
-    onSave: (List<ParsedRecipe>) -> Unit,
+    onSave: (List<ParsedRecipe>, Boolean) -> Unit,
     onCancelReading: () -> Unit,
+    onDiscardPhotos: (List<String>) -> Unit,
 ) {
     val close = { import.stage = WebImport.Stage.Idle }
     when (val stage = import.stage) {
@@ -175,7 +217,7 @@ private fun WebImportDialogs(
             confirmButton = {},
             dismissButton = { TextButton(onClick = onCancelReading) { Text(stringResource(Res.string.cancel)) } },
         )
-        is WebImport.Stage.Preview -> PreviewDialog(stage.recipes, onSave = onSave, onDismiss = close)
+        is WebImport.Stage.Preview -> PreviewDialog(stage.recipes, onSave = onSave, onDismiss = close, onDiscardPhotos = onDiscardPhotos)
         is WebImport.Stage.Message -> AlertDialog(
             onDismissRequest = close,
             text = { Text(stage.text.ifEmpty { stringResource(Res.string.web_import_none) }) },
@@ -215,11 +257,28 @@ private fun LinkDialog(initial: String, onRead: (String) -> Unit, onDismiss: () 
 }
 
 @Composable
-private fun PreviewDialog(recipes: List<ParsedRecipe>, onSave: (List<ParsedRecipe>) -> Unit, onDismiss: () -> Unit) {
+private fun PreviewDialog(
+    recipes: List<ParsedRecipe>,
+    onSave: (List<ParsedRecipe>, Boolean) -> Unit,
+    onDismiss: () -> Unit,
+    onDiscardPhotos: (List<String>) -> Unit,
+) {
     val selected = remember(recipes) { mutableStateListOf(*Array(recipes.size) { true }) }
     val count = selected.count { it }
+    val single = recipes.singleOrNull()
+    // One recipe: choose one of the page's photos (downloaded only after "Show photos").
+    val photos = remember(recipes) { PagePhotos() }
+    // Several recipes: one switch to take each recipe's first photo.
+    var downloadAll by remember(recipes) { mutableStateOf(false) }
+    val withPhotoCount = recipes.count { it.imageUrls.isNotEmpty() }
+
+    fun dismiss() {
+        onDiscardPhotos(photos.downloaded.values.filterNotNull())
+        onDismiss()
+    }
+
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = ::dismiss,
         title = {
             Text(
                 if (recipes.size == 1) {
@@ -230,20 +289,40 @@ private fun PreviewDialog(recipes: List<ParsedRecipe>, onSave: (List<ParsedRecip
             )
         },
         text = {
-            LazyColumn(Modifier.heightIn(max = 360.dp)) {
-                itemsIndexed(recipes) { index, recipe ->
+            Column {
+                LazyColumn(Modifier.heightIn(max = if (single != null) 120.dp else 320.dp)) {
+                    itemsIndexed(recipes) { index, recipe ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { selected[index] = !selected[index] }
+                                .padding(vertical = 4.dp),
+                        ) {
+                            Checkbox(checked = selected[index], onCheckedChange = { selected[index] = it })
+                            Column(Modifier.weight(1f)) {
+                                Text(recipe.title, style = MaterialTheme.typography.titleSmall)
+                                Text(
+                                    stringResource(Res.string.web_import_counts, recipe.ingredients.size, recipe.steps.size),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                }
+                if (single != null && single.imageUrls.isNotEmpty()) {
+                    PhotoChooser(single.imageUrls, photos)
+                } else if (withPhotoCount > 0) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { selected[index] = !selected[index] }
-                            .padding(vertical = 4.dp),
+                        modifier = Modifier.fillMaxWidth().clickable { downloadAll = !downloadAll }.padding(top = 8.dp),
                     ) {
-                        Checkbox(checked = selected[index], onCheckedChange = { selected[index] = it })
+                        Checkbox(checked = downloadAll, onCheckedChange = { downloadAll = it })
                         Column(Modifier.weight(1f)) {
-                            Text(recipe.title, style = MaterialTheme.typography.titleSmall)
+                            Text(stringResource(Res.string.web_import_photos_all), style = MaterialTheme.typography.titleSmall)
                             Text(
-                                stringResource(Res.string.web_import_counts, recipe.ingredients.size, recipe.steps.size),
+                                stringResource(Res.string.web_import_photos_all_hint, withPhotoCount),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -253,10 +332,125 @@ private fun PreviewDialog(recipes: List<ParsedRecipe>, onSave: (List<ParsedRecip
             }
         },
         confirmButton = {
-            TextButton(onClick = { onSave(recipes.filterIndexed { i, _ -> selected[i] }) }, enabled = count > 0) {
+            TextButton(
+                onClick = {
+                    val chosen = photos.chosen?.let { photos.downloaded[it] }
+                    onDiscardPhotos(photos.downloaded.values.filterNotNull().filter { it != chosen })
+                    val toSave = recipes.filterIndexed { i, _ -> selected[i] }
+                        .map { if (it === single) it.copy(photoPath = chosen) else it }
+                    if (chosen != null && toSave.isEmpty()) onDiscardPhotos(listOf(chosen))
+                    onSave(toSave, downloadAll)
+                },
+                enabled = count > 0 && !photos.loading,
+            ) {
                 Text(stringResource(Res.string.web_import_button, count))
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) } },
+        dismissButton = { TextButton(onClick = ::dismiss) { Text(stringResource(Res.string.cancel)) } },
     )
+}
+
+/** Photos of one page: which were downloaded (url → saved file, null if it failed) and which is chosen. */
+private class PagePhotos {
+    val downloaded = mutableStateMapOf<String, String?>()
+    var loading by mutableStateOf(false)
+    var shown by mutableStateOf(false)
+    var chosen by mutableStateOf<String?>(null)
+}
+
+@Composable
+private fun PhotoChooser(urls: List<String>, photos: PagePhotos) {
+    val scope = rememberCoroutineScope()
+    Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(Res.string.web_import_photo_title), style = MaterialTheme.typography.titleSmall)
+        if (!photos.shown) {
+            Text(
+                stringResource(Res.string.web_import_photo_hint, urls.size),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            OutlinedButton(
+                onClick = {
+                    photos.shown = true
+                    photos.loading = true
+                    scope.launch {
+                        // A few at a time, in page order.
+                        urls.chunked(3).forEach { chunk ->
+                            chunk.map { url -> async { url to downloadPhoto(url) } }.awaitAll()
+                                .forEach { (url, path) -> photos.downloaded[url] = path }
+                        }
+                        photos.chosen = urls.firstOrNull { photos.downloaded[it] != null }
+                        photos.loading = false
+                    }
+                },
+                shape = MaterialTheme.shapes.large,
+            ) {
+                Icon(Icons.Filled.Image, contentDescription = null)
+                Text(stringResource(Res.string.web_import_photo_show), modifier = Modifier.padding(start = 8.dp))
+            }
+            return@Column
+        }
+        if (photos.loading) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                Text(stringResource(Res.string.web_import_photo_loading), style = MaterialTheme.typography.bodySmall)
+            }
+            return@Column
+        }
+        val ready = urls.filter { photos.downloaded[it] != null }
+        if (ready.isEmpty()) {
+            Text(stringResource(Res.string.web_import_photo_failed), style = MaterialTheme.typography.bodySmall)
+            return@Column
+        }
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            item {
+                PhotoTile(selected = photos.chosen == null, onClick = { photos.chosen = null }) {
+                    Text(
+                        stringResource(Res.string.web_import_photo_none),
+                        style = MaterialTheme.typography.labelMedium,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(6.dp),
+                    )
+                }
+            }
+            items(ready) { url ->
+                PhotoTile(selected = photos.chosen == url, onClick = { photos.chosen = url }) {
+                    AsyncImage(
+                        model = photos.downloaded[url],
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PhotoTile(selected: Boolean, onClick: () -> Unit, content: @Composable () -> Unit) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(width = 96.dp, height = 72.dp)
+            .clip(MaterialTheme.shapes.medium)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .border(
+                width = if (selected) 3.dp else 1.dp,
+                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                shape = MaterialTheme.shapes.medium,
+            )
+            .clickable(onClick = onClick),
+    ) {
+        content()
+        if (selected) {
+            Icon(
+                Icons.Filled.CheckCircle,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.align(Alignment.TopEnd).padding(4.dp).size(20.dp)
+                    .background(MaterialTheme.colorScheme.surface, CircleShape),
+            )
+        }
+    }
 }

@@ -198,7 +198,7 @@ class SocialService {
         val bucket = client.storage.from(AVATARS)
         val old = bucket.list(current.id).map { "${current.id}/${it.name}" }
         val path = "${current.id}/avatar-${Clock.System.now().toEpochMilliseconds()}.jpg"
-        bucket.upload(path, jpeg) { upsert = true }
+        bucket.upload(path, jpeg) { upsert = false }
         val url = bucket.publicUrl(path)
         client.from("profiles").update({ set("avatar_url", url) }) { filter { eq("id", current.id) } }
         if (old.isNotEmpty()) runCatching { bucket.delete(old) }

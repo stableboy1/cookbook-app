@@ -1,5 +1,7 @@
 package io.github.stableboy1.cookbook.data
 
+import io.github.stableboy1.cookbook.platform.isAllowedLink
+
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -13,6 +15,10 @@ data class ParsedRecipe(
     val ingredients: List<String>,
     val steps: List<String>,
     val notes: String,
+    /** Photos the page offers (https links), best first. Nothing is downloaded unless you choose to. */
+    val imageUrls: List<String> = emptyList(),
+    /** A photo already downloaded and saved for this recipe. */
+    val photoPath: String? = null,
 )
 
 /**
@@ -27,15 +33,23 @@ data class ParsedRecipe(
 object RecipeHtmlParser {
     private const val MAX_TEXT = 2_000
     private const val MAX_ITEMS = 200
+    private const val MAX_IMAGES = 6
 
     private val json = Json { isLenient = true; ignoreUnknownKeys = true }
 
     /** [sourceUrl] (for links) is noted in the recipe's extra info. */
     fun parse(html: String, sourceUrl: String? = null): List<ParsedRecipe> {
         val found = fromJsonLd(html).ifEmpty { fromMicrodata(html) }.ifEmpty { listOfNotNull(fromHeadings(html)) }
+        // Page-wide pictures (og:image and large <img>s) only help when the page is one recipe.
+        val pageImages = if (found.size == 1) pageImages(html) else emptyList()
         return found
             .map { recipe ->
-                if (sourceUrl == null) recipe else recipe.copy(notes = listOf(recipe.notes, sourceUrl).filter { it.isNotBlank() }.joinToString("\n"))
+                val images = (recipe.imageUrls + pageImages)
+                    .mapNotNull { absoluteImageUrl(it, sourceUrl) }
+                    .distinct()
+                    .take(MAX_IMAGES)
+                val withImages = recipe.copy(imageUrls = images)
+                if (sourceUrl == null) withImages else withImages.copy(notes = listOf(recipe.notes, sourceUrl).filter { it.isNotBlank() }.joinToString("\n"))
             }
             .filter { it.title.isNotBlank() && (it.ingredients.isNotEmpty() || it.steps.isNotEmpty()) }
             .distinctBy { it.title.lowercase() }
@@ -78,7 +92,15 @@ object RecipeHtmlParser {
             obj.text("recipeYield")?.let { "🍽 $it" },
             obj.text("totalTime")?.let(::duration)?.let { "⏱ $it" },
         ).joinToString("   ")
-        return ParsedRecipe(clean(title), limit(ingredients), limit(steps), notes)
+        val images = obj["image"]?.let(::imageLinks).orEmpty()
+        return ParsedRecipe(clean(title), limit(ingredients), limit(steps), notes, imageUrls = images)
+    }
+
+    /** schema.org image: a link, a list of links, or ImageObjects with a url. */
+    private fun imageLinks(element: JsonElement): List<String> = when (element) {
+        is JsonPrimitive -> listOfNotNull(element.contentOrNull)
+        is JsonArray -> element.flatMap(::imageLinks)
+        is JsonObject -> listOfNotNull(((element["url"] ?: element["contentUrl"]) as? JsonPrimitive)?.contentOrNull)
     }
 
     private fun JsonObject.text(key: String): String? = when (val value = get(key)) {
@@ -167,8 +189,47 @@ object RecipeHtmlParser {
                 props("recipeYield").firstOrNull()?.let { clean(value(it)) }?.takeIf { it.isNotEmpty() }?.let { "🍽 $it" },
                 props("totalTime").firstOrNull()?.let { duration(clean(value(it))) }?.takeIf { it.isNotEmpty() }?.let { "⏱ $it" },
             ).joinToString("   ")
-            ParsedRecipe(title, limit(ingredients), limit(steps), notes)
+            val images = props("image").mapNotNull { attr(it.attrs, "src") ?: attr(it.attrs, "content") ?: attr(it.attrs, "href") }
+            ParsedRecipe(title, limit(ingredients), limit(steps), notes, imageUrls = images)
         }
+    }
+
+    // ---- Pictures ----
+
+    private val skipImage = Regex("""logo|icon|avatar|sprite|badge|pixel|spinner|placeholder|\.svg|\.gif""", RegexOption.IGNORE_CASE)
+
+    /** The page's share picture (og:image / twitter:image), then photos in the page itself. */
+    private fun pageImages(html: String): List<String> {
+        val all = elements(html)
+        val meta = all.filter { it.name == "meta" }.mapNotNull { el ->
+            val key = (attr(el.attrs, "property") ?: attr(el.attrs, "name"))?.lowercase()
+            if (key == "og:image" || key == "og:image:url" || key == "twitter:image") attr(el.attrs, "content") else null
+        }
+        val imgs = all.filter { it.name == "img" }.mapNotNull { el ->
+            val width = attr(el.attrs, "width")?.toIntOrNull()
+            if (width != null && width < 200) return@mapNotNull null
+            (attr(el.attrs, "data-src") ?: attr(el.attrs, "src"))?.takeIf { !it.startsWith("data:") }
+        }
+        return (meta + imgs).filterNot { skipImage.containsMatchIn(it) }
+    }
+
+    /** An https link to a picture, made absolute against the page address. */
+    internal fun absoluteImageUrl(raw: String, base: String?): String? {
+        val link = decode(raw.trim())
+        if (link.isEmpty() || link.length > 2_000) return null
+        val absolute = when {
+            link.startsWith("https://", ignoreCase = true) -> link
+            link.startsWith("http://", ignoreCase = true) -> "https://" + link.substring(7)
+            link.startsWith("//") -> "https:$link"
+            base == null -> return null
+            link.startsWith("/") -> Regex("""^https://[^/?#]+""", RegexOption.IGNORE_CASE).find(base)?.value?.plus(link) ?: return null
+            else -> {
+                val page = base.substringBefore('#').substringBefore('?')
+                val folder = if (page.count { it == '/' } <= 2) page else page.substringBeforeLast('/')
+                "$folder/$link"
+            }
+        }
+        return absolute.takeIf { isAllowedLink(it) && ' ' !in it }
     }
 
     // ---- 3. Headings ----

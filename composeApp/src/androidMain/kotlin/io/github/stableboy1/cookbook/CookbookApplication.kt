@@ -6,6 +6,7 @@ import io.github.stableboy1.cookbook.data.AppDatabase
 import io.github.stableboy1.cookbook.data.DATABASE_NAME
 import io.github.stableboy1.cookbook.data.buildDatabase
 import io.github.stableboy1.cookbook.platform.AndroidPhotoStorage
+import io.github.stableboy1.cookbook.platform.AppContext
 
 class CookbookApplication : Application() {
 
@@ -14,6 +15,7 @@ class CookbookApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        AppContext.set(applicationContext)
         val dbFile = getDatabasePath(DATABASE_NAME)
         val database = buildDatabase(
             Room.databaseBuilder<AppDatabase>(context = applicationContext, name = dbFile.absolutePath),

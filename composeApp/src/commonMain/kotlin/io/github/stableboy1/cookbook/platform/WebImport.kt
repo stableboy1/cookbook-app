@@ -15,6 +15,14 @@ class FetchException(val problem: FetchProblem) : Exception(problem.name)
 expect suspend fun fetchWebPage(url: String): String
 
 const val MAX_PAGE_BYTES = 3 * 1024 * 1024
+const val MAX_PHOTO_BYTES = 8 * 1024 * 1024
+
+/**
+ * Downloads one picture from a recipe page (only when you choose to), with the same checks as
+ * [fetchWebPage] plus "must be a jpeg/png/webp picture", and saves it like a picked photo.
+ * Returns its path, or null.
+ */
+expect suspend fun downloadPhoto(url: String): String?
 
 /** The first https link in [text] (a pasted address, or what Chrome sends when sharing), cleaned up. */
 fun findRecipeLink(text: String): String? {

@@ -234,4 +234,12 @@
     <string name="social_error_email_invalid">Dat e-mailadres lijkt niet te kloppen.</string>
     <string name="social_error_photo">Die foto kon niet gebruikt worden.</string>
     <string name="social_error_failed">Er ging iets mis. Probeer opnieuw.</string>
+    <string name="web_import_photo_title">Foto</string>
+    <string name="web_import_photo_hint">Deze pagina heeft %1$d foto’s. Er wordt niets gedownload tot je op Foto’s tonen tikt.</string>
+    <string name="web_import_photo_show">Foto’s tonen</string>
+    <string name="web_import_photo_none">Geen foto</string>
+    <string name="web_import_photo_loading">Foto’s laden…</string>
+    <string name="web_import_photo_failed">De foto’s konden niet geladen worden.</string>
+    <string name="web_import_photos_all">Foto’s van het web toevoegen</string>
+    <string name="web_import_photos_all_hint">%1$d van deze recepten hebben een foto online. Gedownload bij het importeren.</string>
 </resources>

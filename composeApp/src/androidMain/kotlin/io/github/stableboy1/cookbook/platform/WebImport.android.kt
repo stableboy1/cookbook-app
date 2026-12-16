@@ -13,6 +13,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
@@ -25,7 +26,36 @@ import javax.net.ssl.HttpsURLConnection
 private const val MAX_REDIRECTS = 5
 private const val TIMEOUT_MS = 15_000
 
-actual suspend fun fetchWebPage(url: String): String = withContext(Dispatchers.IO) {
+actual suspend fun fetchWebPage(url: String): String {
+    val (bytes, type) = fetchChecked(url, accept = "text/html,application/xhtml+xml", maxBytes = MAX_PAGE_BYTES) { type ->
+        type.isEmpty() || "html" in type
+    }
+    val charset = Regex("""charset=([\w-]+)""").find(type)?.groupValues?.get(1)
+        ?.let { runCatching { Charset.forName(it) }.getOrNull() } ?: Charsets.UTF_8
+    return String(bytes, charset)
+}
+
+actual suspend fun downloadPhoto(url: String): String? = try {
+    val (bytes, _) = fetchChecked(url, accept = "image/jpeg,image/png,image/webp", maxBytes = MAX_PHOTO_BYTES) { type ->
+        type.startsWith("image/") && "svg" !in type
+    }
+    PhotoProcessor.import(AppContext.get()) { ByteArrayInputStream(bytes) }
+} catch (e: CancellationException) {
+    throw e
+} catch (e: Exception) {
+    null
+}
+
+/**
+ * Downloads [url] with every safety check: https only, public addresses only, each redirect
+ * checked again, a size limit and a content type check. Returns the bytes and content type.
+ */
+private suspend fun fetchChecked(
+    url: String,
+    accept: String,
+    maxBytes: Int,
+    typeOk: (String) -> Boolean,
+): Pair<ByteArray, String> = withContext(Dispatchers.IO) {
     var current = url
     repeat(MAX_REDIRECTS + 1) {
         if (!isAllowedLink(current)) throw FetchException(FetchProblem.INVALID_LINK)
@@ -38,7 +68,7 @@ actual suspend fun fetchWebPage(url: String): String = withContext(Dispatchers.I
             connection.readTimeout = TIMEOUT_MS
             connection.useCaches = false
             connection.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) Mobile")
-            connection.setRequestProperty("Accept", "text/html,application/xhtml+xml")
+            connection.setRequestProperty("Accept", accept)
             val code = try {
                 connection.responseCode
             } catch (e: IOException) {
@@ -53,12 +83,10 @@ actual suspend fun fetchWebPage(url: String): String = withContext(Dispatchers.I
                 !in 200..299 -> throw FetchException(FetchProblem.FAILED)
             }
             val type = connection.contentType.orEmpty().lowercase()
-            if (type.isNotEmpty() && "html" !in type) throw FetchException(FetchProblem.NOT_A_PAGE)
-            if (connection.contentLengthLong > MAX_PAGE_BYTES) throw FetchException(FetchProblem.TOO_LARGE)
-            val bytes = connection.inputStream.use { readLimited(it) } ?: throw FetchException(FetchProblem.TOO_LARGE)
-            val charset = Regex("""charset=([\w-]+)""").find(type)?.groupValues?.get(1)
-                ?.let { runCatching { Charset.forName(it) }.getOrNull() } ?: Charsets.UTF_8
-            return@withContext String(bytes, charset)
+            if (!typeOk(type)) throw FetchException(FetchProblem.NOT_A_PAGE)
+            if (connection.contentLengthLong > maxBytes) throw FetchException(FetchProblem.TOO_LARGE)
+            val bytes = connection.inputStream.use { readLimited(it, maxBytes) } ?: throw FetchException(FetchProblem.TOO_LARGE)
+            return@withContext bytes to type
         } catch (e: FetchException) {
             throw e
         } catch (e: CancellationException) {
@@ -86,15 +114,15 @@ private fun checkPublicHost(host: String) {
     if (private) throw FetchException(FetchProblem.INVALID_LINK)
 }
 
-/** Reads at most [MAX_PAGE_BYTES]; null if the page is bigger. */
-private fun readLimited(input: InputStream): ByteArray? {
+/** Reads at most [max] bytes; null if there is more. */
+private fun readLimited(input: InputStream, max: Int = MAX_PAGE_BYTES): ByteArray? {
     val out = ByteArrayOutputStream()
     val buffer = ByteArray(16 * 1024)
     while (true) {
         val n = input.read(buffer)
         if (n < 0) return out.toByteArray()
         out.write(buffer, 0, n)
-        if (out.size() > MAX_PAGE_BYTES) return null
+        if (out.size() > max) return null
     }
 }
 

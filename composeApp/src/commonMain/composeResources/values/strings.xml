@@ -236,4 +236,12 @@
     <string name="social_error_email_invalid">That email address doesn’t look right.</string>
     <string name="social_error_photo">That photo couldn’t be used.</string>
     <string name="social_error_failed">Something went wrong. Please try again.</string>
+    <string name="web_import_photo_title">Photo</string>
+    <string name="web_import_photo_hint">This page has %1$d photos. Nothing is downloaded until you tap Show photos.</string>
+    <string name="web_import_photo_show">Show photos</string>
+    <string name="web_import_photo_none">No photo</string>
+    <string name="web_import_photo_loading">Loading photos…</string>
+    <string name="web_import_photo_failed">The photos couldn’t be loaded.</string>
+    <string name="web_import_photos_all">Add photos from the web</string>
+    <string name="web_import_photos_all_hint">%1$d of these recipes have a photo online. Downloaded when you import.</string>
 </resources>

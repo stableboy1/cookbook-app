@@ -610,6 +610,29 @@ if [ -n "$SIGNED_IN" ]; then
   tap "Edit profile"
   wait_for "Your profile"
   shot profile
+  # Profile picture from the gallery (best effort: the picker varies).
+  tap "Gallery"
+  sleep 3
+  POS="$(find_prefix "Photo taken")"
+  if [ -z "$POS" ]; then POS="$(find_prefix "Photo")"; fi
+  if [ -n "$POS" ]; then
+    # shellcheck disable=SC2086
+    adb shell input tap $POS
+    wait_for "Use photo"
+    tap "Use photo"
+    sleep 3
+    shot profile-photo
+    if [ -n "$(find_prefix "Something went wrong")" ]; then
+      echo "FAILED: profile picture upload"
+      { adb logcat -d | grep CookbookSocial | tail -5; } || true
+      exit 1
+    fi
+    echo "Profile picture uploaded."
+  else
+    echo "WARNING: no photo in the picker; skipped profile picture."
+    adb shell input keyevent 4
+    sleep 2
+  fi
   adb shell input swipe 540 1800 540 700 300
   sleep 1
   tap "Delete account"
