@@ -24,8 +24,14 @@
 - Likes, comments (post owner can remove any), “I made this” photo replies, messages in Chats
 - “Friends can see my recipes” (off by default): tap a friend to browse and save their recipes
 
+## Overnight round (waiting for Seppe’s test)
+- Photos stored by file name (groundwork for the iPhone web app); unused photos and old temp files cleaned up
+- Calm “You’re offline” banner on Feed, Chats and Friends; clearer messages for common server and Google sign-in errors
+- Faster CI: emulator snapshot, test split in 3 parallel parts, only affected parts run
+
 ## Next
-- Store photo file names instead of full paths (needed before the iPhone/PWA version)
+- Animations: pick from the mock page (ideas A–E)
+- iPhone web app (PWA) on Cloudflare Pages: see the plan doc
 
 ## Milestone 2 (done)
 - Tag filters combine (AND) with “Clear tags”; sort: favorites first (default), newest first, A to Z
