@@ -12,4 +12,4 @@ const val SUPABASE_KEY = "sb_publishable_QjioTuTwHXJavUkqpxyEog_ASSdGTZu"
  * Google sign-in: the "Web application" client ID from Google Cloud (public, like the key
  * above). Empty = the Google button is hidden.
  */
-const val GOOGLE_WEB_CLIENT_ID = ""
+const val GOOGLE_WEB_CLIENT_ID = "771557329987-0gmq89inrbk0vj40ddfkhmefbngs3qcj.apps.googleusercontent.com"

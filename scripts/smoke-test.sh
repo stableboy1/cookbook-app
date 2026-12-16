@@ -584,6 +584,7 @@ launch
 wait_for "Seppe’s cookbook"
 tap "Friends"
 wait_for "Create account"
+wait_for "Continue with Google"
 shot friends-signed-out
 # Best effort: create a throwaway account on the server, check Friends, then delete it again.
 # Needs the server tables (Supabase migration); without them this only warns.
