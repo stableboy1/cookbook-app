@@ -254,4 +254,6 @@
     <string name="timer_resume">Timer verderzetten</string>
     <string name="timer_stop">Timer stoppen</string>
     <string name="timer_step_label">Stap %1$d · %2$s</string>
+    <string name="account_google">Doorgaan met Google</string>
+    <string name="account_or">of met e-mail</string>
 </resources>

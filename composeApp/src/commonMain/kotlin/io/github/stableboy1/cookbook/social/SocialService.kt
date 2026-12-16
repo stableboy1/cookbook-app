@@ -1,6 +1,9 @@
 package io.github.stableboy1.cookbook.social
 
 import io.github.jan.supabase.auth.Auth
+import io.github.jan.supabase.compose.auth.ComposeAuth
+import io.github.jan.supabase.compose.auth.composeAuth
+import io.github.jan.supabase.compose.auth.googleNativeLogin
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.builtin.Email
 import io.github.jan.supabase.auth.status.SessionStatus
@@ -88,7 +91,14 @@ class SocialService {
         install(Auth)
         install(Postgrest)
         install(Storage)
+        install(ComposeAuth) {
+            if (GOOGLE_WEB_CLIENT_ID.isNotEmpty()) googleNativeLogin(serverClientId = GOOGLE_WEB_CLIENT_ID)
+        }
     }
+
+    /** For the "Continue with Google" button (Android's own account picker). */
+    val composeAuth: ComposeAuth get() = client.composeAuth
+    val googleEnabled: Boolean get() = GOOGLE_WEB_CLIENT_ID.isNotEmpty()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     private val _account = MutableStateFlow<Account>(Account.Loading)
@@ -141,6 +151,14 @@ class SocialService {
         }
     }
 
+    /** The name Google gave, to prefill "Your name" after a Google sign-in. */
+    fun suggestedName(): String {
+        val meta = client.auth.currentUserOrNull()?.userMetadata ?: return ""
+        return listOf("full_name", "name").firstNotNullOfOrNull { key ->
+            (meta[key] as? kotlinx.serialization.json.JsonPrimitive)?.content?.takeIf { it.isNotBlank() }
+        }.orEmpty().take(40)
+    }
+
     private fun myId(): String = client.auth.currentUserOrNull()?.id
         ?: throw SocialException(SocialProblem.FAILED, detail = "not signed in (${client.auth.sessionStatus.value::class.simpleName})")
 
@@ -181,7 +199,12 @@ class SocialService {
     /** For an account without a profile yet. */
     suspend fun createProfile(username: String, displayName: String) = call {
         val clean = cleanUsername(username) ?: throw SocialException(SocialProblem.USERNAME_INVALID)
-        val profile = Profile(id = myId(), username = clean, displayName = displayName.trim().take(40))
+        // Signed in with Google: start with the Google picture (you can change it later).
+        val meta = client.auth.currentUserOrNull()?.userMetadata
+        val googlePicture = (meta?.get("avatar_url") ?: meta?.get("picture"))
+            ?.let { (it as? kotlinx.serialization.json.JsonPrimitive)?.content }
+            ?.takeIf { it.startsWith("https://") }
+        val profile = Profile(id = myId(), username = clean, displayName = displayName.trim().take(40), avatarUrl = googlePicture)
         client.from("profiles").insert(profile)
         _account.value = Account.SignedIn(profile)
     }

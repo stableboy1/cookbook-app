@@ -142,7 +142,7 @@ fun FriendsScreen(
 @Composable
 private fun FinishProfile(viewModel: SocialViewModel) {
     var username by rememberSaveable { mutableStateOf("") }
-    var displayName by rememberSaveable { mutableStateOf("") }
+    var displayName by rememberSaveable { mutableStateOf(viewModel.social.suggestedName()) }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp).navigationBarsPadding(),
         verticalArrangement = Arrangement.spacedBy(12.dp),

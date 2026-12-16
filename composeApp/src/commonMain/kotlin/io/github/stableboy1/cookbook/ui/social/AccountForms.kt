@@ -21,6 +21,10 @@ import androidx.compose.material.icons.filled.AddAPhoto
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
+import io.github.jan.supabase.compose.auth.composable.rememberSignInWithGoogle
+import io.github.stableboy1.cookbook.resources.account_google
+import io.github.stableboy1.cookbook.resources.account_or
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -101,6 +105,19 @@ internal fun SignInForms(viewModel: SocialViewModel) {
             stringResource(Res.string.account_signed_out_hint),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        if (viewModel.social.googleEnabled) {
+            val google = viewModel.social.composeAuth.rememberSignInWithGoogle(onResult = viewModel::googleResult)
+            OutlinedButton(
+                onClick = { google.startFlow() },
+                enabled = !viewModel.busy,
+                shape = MaterialTheme.shapes.large,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+            ) {
+                Text("G", style = MaterialTheme.typography.titleLarge, color = LocalAccent.current)
+                Text(stringResource(Res.string.account_google), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 12.dp))
+            }
+            Text(stringResource(Res.string.account_or), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.align(Alignment.CenterHorizontally))
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ModeChip(Res.string.account_create, creating) { creating = true }
             ModeChip(Res.string.account_sign_in, !creating) { creating = false }

@@ -24,6 +24,7 @@ import io.github.stableboy1.cookbook.social.Profile
 import io.github.stableboy1.cookbook.social.SocialException
 import io.github.stableboy1.cookbook.social.SocialProblem
 import io.github.stableboy1.cookbook.social.SocialService
+import io.github.jan.supabase.compose.auth.composable.NativeSignInResult
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,7 +35,7 @@ import org.jetbrains.compose.resources.StringResource
 
 @OptIn(FlowPreview::class)
 /** Shared by the Friends and Profile screens: runs server calls and reports what happened. */
-class SocialViewModel(private val social: SocialService, private val photos: PhotoStorage) : ViewModel() {
+class SocialViewModel(val social: SocialService, private val photos: PhotoStorage) : ViewModel() {
     val account = social.account
     val friends = social.friends
 
@@ -89,6 +90,17 @@ class SocialViewModel(private val social: SocialService, private val photos: Pho
             uploadAvatar(path)
             newAccountPhoto = null
         }
+    }
+
+    fun googleResult(result: NativeSignInResult) {
+        val problem = when (result) {
+            NativeSignInResult.Success, NativeSignInResult.ClosedByUser -> return
+            is NativeSignInResult.NetworkError -> SocialProblem.NO_CONNECTION
+            is NativeSignInResult.Error -> SocialProblem.FAILED
+        }
+        val detail = (result as? NativeSignInResult.Error)?.message?.take(160)
+        println("CookbookSocial: Google sign-in: $result")
+        viewModelScope.launch { _messages.send(Message(problem.message(), detail)) }
     }
 
     fun signIn(email: String, password: String) = launchCall { social.signIn(email, password) }
