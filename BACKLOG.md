@@ -9,9 +9,14 @@
 - Pan and zoom to frame a photo (4:3) after taking or picking it; Adjust button on the photo
 - Import web pages or other apps’ HTML exports (several files at once), and import from a link (https only, text only, 3 MB max, no home-network addresses); share a page from Chrome to the app
 
-## Next: friends and feed (design first)
-- Accounts (username + password + email, or Google), profile picture, friends by link or username
-- Share a recipe to a friend; Feed with everything you and your friends share; likes, comments, “I made this” photos
+## Friends step 1 + timer + Google sign-in (built, waiting for Seppe’s test)
+- Accounts (email + password, or Google), profile picture, username search, friend requests, invite
+- Kitchen timer: tap a time in a step, or the ⏱ sheet; running timers float at the bottom and ring when done
+- Import: choose one of the page’s photos (downloaded only after “Show photos”)
+
+## Next: friends step 2
+- Share a recipe to a friend; Feed with everything you and your friends share
+- Then: likes, comments, “I made this” photos, private messages
 
 ## Milestone 2 (done)
 - Tag filters combine (AND) with “Clear tags”; sort: favorites first (default), newest first, A to Z
@@ -24,5 +29,6 @@
 
 ## Later / ideas
 - “Check for updates” in Settings, once it’s decided how others get the app
-- Download the photo when importing from a link (Seppe: not automatically; maybe as an option)
+- Push notifications (friend requests, comments) and timers that ring with the app in the background
+- “Download my data” for the online account; own email sender (Brevo) for password reset mails
 - Keep an unsaved draft if Android closes the app while the camera is open
