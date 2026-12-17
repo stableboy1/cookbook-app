@@ -35,8 +35,8 @@
     <path android:pathData="M61.65,45.8 a1.35,1.15 0 1,0 2.7,0 a1.35,1.15 0 1,0 -2.7,0 Z" android:strokeColor="#8FB27A" android:strokeWidth="0.9" android:strokeLineCap="round" />
     <path android:pathData="M55,53.5 L72,31" android:strokeColor="#D2D5B3" android:strokeWidth="2.8" android:strokeLineCap="round" />
     <path android:pathData="M59,54.5 L76.5,34" android:strokeColor="#D2D5B3" android:strokeWidth="2.8" android:strokeLineCap="round" />
-    <path android:pathData="M45,38 q-2.4,-3 0,-6 t0,-6 t0,-4.5" android:strokeColor="#B5BF94" android:strokeWidth="1.4" android:strokeLineCap="round" />
-    <path android:pathData="M52,38 q-2.4,-3 0,-6 t0,-6 t0,-4.5" android:strokeColor="#B5BF94" android:strokeWidth="1.4" android:strokeLineCap="round" />
-    <path android:pathData="M59,38 q-2.4,-3 0,-6 t0,-6 t0,-4.5" android:strokeColor="#B5BF94" android:strokeWidth="1.4" android:strokeLineCap="round" />
+    <path android:pathData="M45,37 q-2.4,-3 0,-6 t0,-6 t0,-4.5" android:strokeColor="#B5BF94" android:strokeWidth="1.4" android:strokeLineCap="round" />
+    <path android:pathData="M52,37 q-2.4,-3 0,-6 t0,-6 t0,-4.5" android:strokeColor="#B5BF94" android:strokeWidth="1.4" android:strokeLineCap="round" />
+    <path android:pathData="M59,37 q-2.4,-3 0,-6 t0,-6 t0,-4.5" android:strokeColor="#B5BF94" android:strokeWidth="1.4" android:strokeLineCap="round" />
   </group>
 </vector>
