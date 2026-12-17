@@ -445,7 +445,7 @@
     <string name="timer_sound">Alarmgeluid timer</string>
     <string name="timer_sound_hint">Speelt het alarmgeluid van je gsm als een timer afloopt</string>
     <string name="password_reset_title">Kies een nieuw wachtwoord</string>
-    <string name="password_reset_code_sent">We mailden een code naar %1$s. Typ ze hier samen met je nieuwe wachtwoord.</string>
+    <string name="password_reset_code_sent">We mailden een code naar %1$s. Vul die code hieronder in en kies dan een NIEUW wachtwoord.</string>
     <string name="password_reset_code">Code uit de mail</string>
     <string name="password_reset_save">Wachtwoord opslaan</string>
     <string name="password_reset_done">Wachtwoord gewijzigd. Je bent aangemeld.</string>
