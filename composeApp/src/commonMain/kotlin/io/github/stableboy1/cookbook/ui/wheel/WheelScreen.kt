@@ -425,7 +425,7 @@ private fun SingleResult(recipe: RecipeSummary, onOpen: () -> Unit, onPlan: () -
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),
                     )
-                    if (recipe.vegetarian) VegetarianMark(Modifier.padding(start = 6.dp), size = 18.dp)
+                    if (recipe.vegetarian) VegetarianMark(Modifier.padding(horizontal = 6.dp), size = 18.dp)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilledTonalButton(onClick = onOpen) { Text(stringResource(Res.string.wheel_open)) }
@@ -458,10 +458,9 @@ private fun ResultRow(
                     style = MaterialTheme.typography.bodyLarge,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(start = 12.dp).weight(1f, fill = false),
+                    modifier = Modifier.padding(start = 12.dp).weight(1f),
                 )
-                if (recipe.vegetarian) VegetarianMark(Modifier.padding(start = 6.dp), size = 18.dp)
-                Spacer(Modifier.weight(1f))
+                if (recipe.vegetarian) VegetarianMark(Modifier.padding(horizontal = 6.dp), size = 18.dp)
                 IconButton(onClick = onReroll, enabled = enabled) {
                     Icon(Icons.Filled.Refresh, contentDescription = stringResource(Res.string.wheel_reroll))
                 }

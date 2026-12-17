@@ -290,10 +290,9 @@ private fun DayCard(
                         style = MaterialTheme.typography.bodyLarge,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(start = 12.dp).weight(1f, fill = false),
+                        modifier = Modifier.padding(start = 12.dp).weight(1f),
                     )
-                    if (meal.vegetarian) VegetarianMark(Modifier.padding(start = 6.dp), size = 18.dp)
-                    Box(Modifier.weight(1f, fill = true))
+                    if (meal.vegetarian) VegetarianMark(Modifier.padding(horizontal = 6.dp), size = 18.dp)
                     IconButton(onClick = { onMove(meal) }) {
                         Icon(
                             Icons.Filled.SwapVert,
@@ -346,9 +345,9 @@ private fun RecipePickerSheet(viewModel: PlanViewModel, title: String, onPick: (
                             style = MaterialTheme.typography.bodyLarge,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(start = 12.dp).weight(1f, fill = false),
+                            modifier = Modifier.padding(start = 12.dp).weight(1f),
                         )
-                        if (recipe.vegetarian) VegetarianMark(Modifier.padding(start = 6.dp), size = 18.dp)
+                        if (recipe.vegetarian) VegetarianMark(Modifier.padding(horizontal = 6.dp), size = 18.dp)
                     }
                 }
             }
