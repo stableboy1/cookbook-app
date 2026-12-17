@@ -235,15 +235,15 @@ fun WheelScreen(
 
             Text(stringResource(Res.string.wheel_count_title), style = MaterialTheme.typography.titleSmall)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.Center) {
-                ChoiceChip(viewModel.count == 1, stringResource(Res.string.wheel_count_one), null, !busy) { viewModel.setCount(1) }
-                ChoiceChip(viewModel.count == 5, stringResource(Res.string.wheel_count_days, 5), null, !busy) { viewModel.setCount(5) }
-                ChoiceChip(viewModel.count == 7, stringResource(Res.string.wheel_count_days, 7), null, !busy) { viewModel.setCount(7) }
+                ChoiceChip(viewModel.count == 1, stringResource(Res.string.wheel_count_one), null, !busy) { viewModel.chooseCount(1) }
+                ChoiceChip(viewModel.count == 5, stringResource(Res.string.wheel_count_days, 5), null, !busy) { viewModel.chooseCount(5) }
+                ChoiceChip(viewModel.count == 7, stringResource(Res.string.wheel_count_days, 7), null, !busy) { viewModel.chooseCount(7) }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { viewModel.setCount(viewModel.count - 1) }, enabled = !busy && viewModel.count > 1) {
+                    IconButton(onClick = { viewModel.chooseCount(viewModel.count - 1) }, enabled = !busy && viewModel.count > 1) {
                         Icon(Icons.Filled.Remove, contentDescription = stringResource(Res.string.wheel_less))
                     }
                     Text("${viewModel.count}", style = MaterialTheme.typography.titleMedium, modifier = Modifier.widthIn(min = 24.dp))
-                    IconButton(onClick = { viewModel.setCount(viewModel.count + 1) }, enabled = !busy && viewModel.count < 14) {
+                    IconButton(onClick = { viewModel.chooseCount(viewModel.count + 1) }, enabled = !busy && viewModel.count < 14) {
                         Icon(Icons.Filled.Add, contentDescription = stringResource(Res.string.wheel_more))
                     }
                 }

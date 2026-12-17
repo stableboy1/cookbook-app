@@ -56,7 +56,7 @@ class WheelViewModel(private val repository: RecipeRepository) : ViewModel() {
         choices = c
     }
 
-    fun setCount(n: Int) {
+    fun chooseCount(n: Int) {
         count = n.coerceIn(1, 14)
     }
 
