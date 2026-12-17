@@ -174,3 +174,25 @@ internal data class SharedRecipeRow(
     @SerialName("photo_path") val photoPath: String? = null,
     @SerialName("updated_at") val updatedAt: Long = 0,
 )
+
+@Serializable
+internal data class NotificationRow(
+    val id: String,
+    val actor: String,
+    val kind: String,
+    @SerialName("post_id") val postId: String? = null,
+    @SerialName("comment_id") val commentId: String? = null,
+    @SerialName("created_at") val createdAt: String,
+    @SerialName("read_at") val readAt: String? = null,
+)
+
+/** Something a friend did that concerns you (see the notifications migration for [kind]). */
+data class AppNotification(
+    val id: String,
+    val kind: String,
+    val actor: Profile,
+    val postId: String?,
+    val commentId: String?,
+    val createdAt: Long,
+    val read: Boolean,
+)

@@ -82,6 +82,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material.icons.filled.Notifications
+import io.github.stableboy1.cookbook.resources.notifications_title
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -185,6 +187,8 @@ fun FeedScreen(viewModel: FeedViewModel, onBack: () -> Unit, onFriends: () -> Un
         allChats.firstOrNull { it.with.id == id } ?: friends.friends.firstOrNull { it.id == id }?.let { Chat(it, emptyList()) }
     }
     var commentsFor by rememberSaveable { mutableStateOf<String?>(null) }
+    val notifications by viewModel.notifications.collectAsStateWithLifecycle()
+    var showNotifications by rememberSaveable { mutableStateOf(false) }
     PlatformBackHandler(enabled = openChat != null) { chatWith = null }
 
     Scaffold(
@@ -199,6 +203,21 @@ fun FeedScreen(viewModel: FeedViewModel, onBack: () -> Unit, onFriends: () -> Un
                     }
                 },
                 actions = {
+                    if (signedIn) {
+                        val unread = notifications.count { !it.read }
+                        IconButton(onClick = { showNotifications = true }) {
+                            BadgedBox(badge = {
+                                androidx.compose.animation.AnimatedVisibility(
+                                    unread > 0,
+                                    enter = androidx.compose.animation.scaleIn(
+                                        androidx.compose.animation.core.spring(dampingRatio = 0.35f),
+                                    ),
+                                ) { Badge { Text(if (unread > 9) "9+" else "$unread") } }
+                            }) {
+                                Icon(Icons.Filled.Notifications, contentDescription = stringResource(Res.string.notifications_title))
+                            }
+                        }
+                    }
                     val requests = friends.incoming.isNotEmpty()
                     IconButton(onClick = onFriends) {
                         BadgedBox(badge = { if (requests) Badge() }) {
@@ -299,6 +318,34 @@ fun FeedScreen(viewModel: FeedViewModel, onBack: () -> Unit, onFriends: () -> Un
                 }
             }
         }
+    }
+
+    if (showNotifications) {
+        NotificationsSheet(
+            notifications = notifications,
+            posts = feed.orEmpty(),
+            onOpen = { n ->
+                showNotifications = false
+                viewModel.markNotificationsRead()
+                when (n.kind) {
+                    "friend_request", "friend_accepted" -> onFriends()
+                    "message", "share" -> chatWith = n.actor.id
+                    "comment", "reply", "made_it", "comment_heart" -> {
+                        tab = 0
+                        if (feed?.any { it.id == n.postId } == true) commentsFor = n.postId
+                    }
+                    else -> tab = 0
+                }
+            },
+            onClear = {
+                viewModel.clearNotifications()
+                showNotifications = false
+            },
+            onDismiss = {
+                showNotifications = false
+                viewModel.markNotificationsRead()
+            },
+        )
     }
 
     commentsFor?.let { id ->

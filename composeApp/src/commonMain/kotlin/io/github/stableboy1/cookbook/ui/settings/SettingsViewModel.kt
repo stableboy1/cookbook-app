@@ -24,6 +24,19 @@ class SettingsViewModel(private val repository: RecipeRepository) : ViewModel() 
         viewModelScope.launch { repository.setThemeMode(mode) }
     }
 
+    val timerSound: StateFlow<Boolean?> =
+        repository.observeTimerSound().stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    val timerVibrate: StateFlow<Boolean?> =
+        repository.observeTimerVibrate().stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    fun setTimerSound(on: Boolean) {
+        viewModelScope.launch { repository.setTimerSound(on) }
+    }
+
+    fun setTimerVibrate(on: Boolean) {
+        viewModelScope.launch { repository.setTimerVibrate(on) }
+    }
+
     fun setKeepScreenOn(on: Boolean) {
         viewModelScope.launch { repository.setKeepScreenOn(on) }
     }

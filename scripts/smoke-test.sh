@@ -888,6 +888,12 @@ if [ -n "$SIGNED_IN" ]; then
   tap "Chats"
   wait_for_prefix "No chats yet"
   shot chats-tab
+  # Notifications: your own likes and comments never notify you, so the list is empty.
+  tap "Notifications"
+  wait_for_prefix "Nothing yet"
+  shot notifications
+  adb shell input keyevent 4
+  sleep 1
   tap "Friends"
   tap "Friends can see my recipes"
   sleep 8

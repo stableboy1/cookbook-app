@@ -7,6 +7,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.stableboy1.cookbook.data.RecipeCollection
+import io.github.stableboy1.cookbook.data.EditDraft
 import io.github.stableboy1.cookbook.data.RecipeFilter
 import io.github.stableboy1.cookbook.data.RecipeRepository
 import io.github.stableboy1.cookbook.data.RecipeSort
@@ -50,6 +51,14 @@ class HomeViewModel(private val repository: RecipeRepository) : ViewModel() {
     /** The recipe opened last, for "Continue with". */
     val lastOpened: StateFlow<RecipeSummary?> =
         repository.observeLastOpened().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** A recipe left unsaved when Android closed the app (Home offers to continue it). */
+    val draft: StateFlow<EditDraft?> =
+        repository.observeDraft().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun discardDraft() {
+        viewModelScope.launch { repository.clearDraft() }
+    }
 
     val tags: StateFlow<List<Tag>> =
         repository.observeUsedTags().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -105,6 +114,11 @@ class HomeViewModel(private val repository: RecipeRepository) : ViewModel() {
         filter = filter.copy(minRating = if (filter.minRating == stars) 0 else stars)
     }
 
+    /** Tapping the chosen time again clears it. */
+    fun setMaxTime(t: Int) {
+        filter = filter.copy(maxTime = if (filter.maxTime == t) 0 else t)
+    }
+
     fun toggleDifficulty(level: Int) {
         val d = filter.difficulties
         filter = filter.copy(difficulties = if (level in d) d - level else d + level)
@@ -117,7 +131,7 @@ class HomeViewModel(private val repository: RecipeRepository) : ViewModel() {
 
     /** "Clear filters": every chip and sheet filter off (the search text and collection stay). */
     fun clearChips() {
-        filter = filter.copy(favoritesOnly = false, tagIds = emptySet(), vegetarianOnly = false, minRating = 0, difficulties = emptySet())
+        filter = filter.copy(favoritesOnly = false, tagIds = emptySet(), vegetarianOnly = false, minRating = 0, difficulties = emptySet(), maxTime = 0)
     }
 
     /** Drops selected tags that no longer exist (e.g. deleted in Manage tags). */

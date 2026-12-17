@@ -43,6 +43,10 @@ class TimerManager(private val alarm: TimerAlarm) {
     private var ticker: Job? = null
     private var nextId = 1L
 
+    /** From Settings: the alarm sound is off and vibration on by default. */
+    var sound = false
+    var vibrate = true
+
     fun start(label: String, seconds: Long) {
         if (seconds <= 0) return
         _timers.update { it + KitchenTimer(nextId++, label, seconds, now(), seconds) }
@@ -98,6 +102,6 @@ class TimerManager(private val alarm: TimerAlarm) {
     }
 
     private fun updateAlarm() {
-        if (_timers.value.any { it.done }) alarm.start() else alarm.stop()
+        if (_timers.value.any { it.done }) alarm.start(sound, vibrate) else alarm.stop()
     }
 }

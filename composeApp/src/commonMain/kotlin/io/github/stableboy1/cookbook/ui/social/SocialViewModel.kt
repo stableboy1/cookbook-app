@@ -9,7 +9,8 @@ import io.github.stableboy1.cookbook.platform.PhotoStorage
 import io.github.stableboy1.cookbook.platform.avatarJpeg
 import io.github.stableboy1.cookbook.resources.Res
 import io.github.stableboy1.cookbook.resources.account_deleted
-import io.github.stableboy1.cookbook.resources.password_reset_sent
+import io.github.stableboy1.cookbook.resources.password_reset_done
+import io.github.stableboy1.cookbook.resources.social_error_code_invalid
 import io.github.stableboy1.cookbook.resources.profile_saved
 import io.github.stableboy1.cookbook.resources.social_error_email_invalid
 import io.github.stableboy1.cookbook.resources.social_error_email_taken
@@ -122,9 +123,21 @@ class SocialViewModel(val social: SocialService, private val photos: PhotoStorag
 
     fun signIn(email: String, password: String) = launchCall { social.signIn(email, password) }
 
+    /** The email a reset code was sent to (shows the "enter the code" dialog), or null. */
+    var resetEmail by mutableStateOf<String?>(null)
+
     fun resetPassword(email: String) = launchCall {
         social.sendPasswordReset(email)
-        _messages.send(Message(Res.string.password_reset_sent))
+        resetEmail = email
+    }
+
+    fun finishReset(code: String, newPassword: String) {
+        val email = resetEmail ?: return
+        launchCall {
+            social.resetPasswordWithCode(email, code, newPassword)
+            resetEmail = null
+            _messages.send(Message(Res.string.password_reset_done))
+        }
     }
 
     fun createProfile(username: String, displayName: String) = launchCall { social.createProfile(username, displayName) }
@@ -214,6 +227,7 @@ fun SocialProblem.message(): StringResource = when (this) {
     SocialProblem.NOT_ALLOWED -> Res.string.social_error_not_allowed
     SocialProblem.SERVER_TROUBLE -> Res.string.social_error_server
     SocialProblem.GOOGLE_NOT_SET_UP -> Res.string.social_error_google_not_set_up
+    SocialProblem.CODE_INVALID -> Res.string.social_error_code_invalid
     SocialProblem.FAILED -> Res.string.social_error_failed
 }
 

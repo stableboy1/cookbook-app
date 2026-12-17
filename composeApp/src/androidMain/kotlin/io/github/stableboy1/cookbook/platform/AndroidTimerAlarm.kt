@@ -9,7 +9,7 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 
-/** The phone's alarm sound (looping) plus a repeating vibration. */
+/** The phone's alarm sound (looping) and/or a repeating vibration, as chosen in Settings. */
 class AndroidTimerAlarm(private val context: Context) : TimerAlarm {
     private var ringtone: Ringtone? = null
     private var vibrating = false
@@ -23,9 +23,9 @@ class AndroidTimerAlarm(private val context: Context) : TimerAlarm {
         }
     }
 
-    override fun start() {
+    override fun start(sound: Boolean, vibrate: Boolean) {
         if (ringtone?.isPlaying == true || vibrating) return
-        runCatching {
+        if (sound) runCatching {
             val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
                 ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
             ringtone = RingtoneManager.getRingtone(context, uri)?.apply {
@@ -37,7 +37,7 @@ class AndroidTimerAlarm(private val context: Context) : TimerAlarm {
                 play()
             }
         }
-        runCatching {
+        if (vibrate) runCatching {
             vibrator?.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 600, 400), 0))
             vibrating = true
         }

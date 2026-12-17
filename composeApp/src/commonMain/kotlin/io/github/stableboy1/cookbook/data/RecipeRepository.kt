@@ -39,9 +39,11 @@ data class RecipeFilter(
     /** Empty = any difficulty, else one of these (1 easy, 2 medium, 3 hard). */
     val difficulties: Set<Int> = emptySet(),
     val collectionId: Long? = null,
+    /** 0 = any time; 15, 30 or 60 = at most that many minutes; -1 = longer than an hour. */
+    val maxTime: Int = 0,
 ) {
     /** How many filters are on, apart from the search text and the collection. */
-    val count: Int get() = listOf(favoritesOnly, vegetarianOnly, minRating > 0).count { it } +
+    val count: Int get() = listOf(favoritesOnly, vegetarianOnly, minRating > 0, maxTime != 0).count { it } +
         tagIds.size + difficulties.size
 }
 
@@ -99,7 +101,7 @@ enum class ThemeMode { LIGHT, DARK, SYSTEM }
 enum class AppLanguage(val code: String) { ENGLISH("en"), DUTCH("nl") }
 
 /** Home screen order. Favorites first is the default. */
-enum class RecipeSort { FAVORITES_FIRST, NEWEST_FIRST, A_TO_Z, BEST_RATED }
+enum class RecipeSort { FAVORITES_FIRST, NEWEST_FIRST, A_TO_Z, BEST_RATED, QUICKEST }
 
 class RecipeRepository(
     private val dao: RecipeDao,
@@ -133,13 +135,19 @@ class RecipeRepository(
                 val r = row.recipe
                 (!filter.vegetarianOnly || r.vegetarian) &&
                     (filter.minRating == 0 || (r.myRating ?: 0) >= filter.minRating) &&
-                    (filter.difficulties.isEmpty() || r.difficulty in filter.difficulties)
+                    (filter.difficulties.isEmpty() || r.difficulty in filter.difficulties) &&
+                    when {
+                        filter.maxTime > 0 -> r.totalMinutes != null && r.totalMinutes <= filter.maxTime
+                        filter.maxTime < 0 -> r.totalMinutes != null && r.totalMinutes > 60
+                        else -> true
+                    }
             }.sortedWith(
                 when (sort) {
                     RecipeSort.FAVORITES_FIRST -> compareByDescending<RecipeWithTags> { it.recipe.isFavorite }.then(byTitle)
                     RecipeSort.NEWEST_FIRST -> compareByDescending<RecipeWithTags> { it.recipe.createdAt }.then(byTitle)
                     RecipeSort.A_TO_Z -> byTitle
                     RecipeSort.BEST_RATED -> compareByDescending<RecipeWithTags> { it.recipe.myRating ?: 0 }.then(byTitle)
+                    RecipeSort.QUICKEST -> compareBy<RecipeWithTags> { it.recipe.totalMinutes ?: Int.MAX_VALUE }.then(byTitle)
                 },
             ).map { it.toSummary() }
         }
@@ -311,8 +319,25 @@ class RecipeRepository(
             if (stored != row.photoPath) dao.setPhotoPath(row.id, stored)
         }
         val keep = rows.mapNotNullTo(HashSet()) { photoStorage.storedPhoto(it.photoPath)?.substringAfterLast('/') }
+        // The photo of an unsaved recipe stays too.
+        getDraft()?.photoPath?.let { keep += it.substringAfterLast('/') }
         photoStorage.cleanUp(keep)
     }
+
+    // ---- Unsaved draft of the add/edit screen ----
+
+    private val draftJson = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+
+    fun observeDraft(): Flow<EditDraft?> = dao.observeSetting(KEY_EDIT_DRAFT).map { value ->
+        value?.takeIf { it.isNotBlank() }?.let { runCatching { draftJson.decodeFromString(EditDraft.serializer(), it) }.getOrNull() }
+    }
+
+    suspend fun getDraft(): EditDraft? = observeDraft().first()
+
+    suspend fun saveDraft(draft: EditDraft) =
+        dao.putSetting(SettingEntity(KEY_EDIT_DRAFT, draftJson.encodeToString(EditDraft.serializer(), draft)))
+
+    suspend fun clearDraft() = dao.putSetting(SettingEntity(KEY_EDIT_DRAFT, ""))
 
     fun observeViewMode(): Flow<ViewMode> = dao.observeSetting(KEY_VIEW_MODE).map { value ->
         ViewMode.entries.firstOrNull { it.name == value } ?: ViewMode.GRID
@@ -342,6 +367,15 @@ class RecipeRepository(
     fun observeKeepScreenOn(): Flow<Boolean> = dao.observeSetting(KEY_KEEP_SCREEN_ON).map { it != "false" }
 
     suspend fun setKeepScreenOn(on: Boolean) = dao.putSetting(SettingEntity(KEY_KEEP_SCREEN_ON, on.toString()))
+
+    /** Kitchen timer: the alarm sound is off by default, vibration on. */
+    fun observeTimerSound(): Flow<Boolean> = dao.observeSetting(KEY_TIMER_SOUND).map { it == "true" }
+
+    suspend fun setTimerSound(on: Boolean) = dao.putSetting(SettingEntity(KEY_TIMER_SOUND, on.toString()))
+
+    fun observeTimerVibrate(): Flow<Boolean> = dao.observeSetting(KEY_TIMER_VIBRATE).map { it != "false" }
+
+    suspend fun setTimerVibrate(on: Boolean) = dao.putSetting(SettingEntity(KEY_TIMER_VIBRATE, on.toString()))
 
     fun observeLanguage(): Flow<AppLanguage> = dao.observeSetting(KEY_LANGUAGE).map { value ->
         AppLanguage.entries.firstOrNull { it.code == value } ?: AppLanguage.ENGLISH
@@ -403,6 +437,9 @@ class RecipeRepository(
         private const val KEY_DARK_MODE = "dark_mode" // milestone 2, replaced by KEY_THEME
         private const val KEY_THEME = "theme"
         private const val KEY_KEEP_SCREEN_ON = "keep_screen_on"
+        private const val KEY_TIMER_SOUND = "timer_sound"
+        private const val KEY_EDIT_DRAFT = "edit_draft"
+        private const val KEY_TIMER_VIBRATE = "timer_vibrate"
         private const val KEY_LANGUAGE = "language"
         private const val KEY_FEED_SEEN = "feed_seen"
         private const val KEY_BACKUP_MARK = "backup_mark"

@@ -12,6 +12,10 @@ import io.github.stableboy1.cookbook.data.IngredientParser
 import io.github.stableboy1.cookbook.data.RecipeDraft
 import io.github.stableboy1.cookbook.data.RecipeRepository
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import io.github.stableboy1.cookbook.data.EditDraft
+import io.github.stableboy1.cookbook.data.DraftIngredient
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.flow.SharingStarted
@@ -80,9 +84,14 @@ class EditViewModel(
     private val newPhotos = mutableListOf<String>()
     private var saved = false
 
+    /** True when unsaved changes from last time were brought back (the screen says so once). */
+    var restoredDraft by mutableStateOf(false)
+        private set
+
     init {
         if (isNew) {
             addEmptyRows()
+            viewModelScope.launch { restoreDraft() }
         } else {
             viewModelScope.launch {
                 val recipe = repository.getRecipe(recipeId)
@@ -103,6 +112,7 @@ class EditViewModel(
                     freeTextIngredients = recipe.ingredients.isNotEmpty() &&
                         recipe.ingredients.all { it.quantity.isBlank() && it.unit.isBlank() }
                     addEmptyRows()
+                    restoreDraft()
                 }
                 loading = false
             }
@@ -116,8 +126,64 @@ class EditViewModel(
         if (steps.isEmpty()) steps.add(StepRow(newKey()))
     }
 
+    private var draftJob: Job? = null
+
     private fun changed() {
         hasChanges = true
+        // Saved a moment after typing stops, so nothing is lost if Android closes the app.
+        draftJob?.cancel()
+        draftJob = viewModelScope.launch {
+            delay(700)
+            if (!saved) repository.saveDraft(toDraft())
+        }
+    }
+
+    private fun toDraft() = EditDraft(
+        recipeId = recipeId,
+        title = title,
+        photoPath = photoPath,
+        ingredients = ingredients.filter { it.quantity.isNotBlank() || it.name.isNotBlank() }
+            .map { DraftIngredient(it.quantity, it.unit, it.name) },
+        steps = steps.map { it.text }.filter { it.isNotBlank() },
+        notes = notes,
+        tags = tags.toList(),
+        servings = servings,
+        minutes = minutes,
+        vegetarian = vegetarian,
+        difficulty = difficulty,
+        freeText = freeTextIngredients,
+        step = step,
+    )
+
+    /** Brings back the unsaved draft of this same recipe (or of a new one), if there is one. */
+    private suspend fun restoreDraft() {
+        val d = repository.getDraft() ?: return
+        if (d.recipeId != recipeId) return
+        title = d.title
+        if (d.photoPath != null && d.photoPath != photoPath) {
+            photoPath = d.photoPath
+            if (d.photoPath != originalPhoto) newPhotos.add(d.photoPath)
+        }
+        ingredients.clear()
+        ingredients.addAll(d.ingredients.map { IngredientRow(newKey(), it.quantity, it.unit, it.name) })
+        steps.clear()
+        steps.addAll(d.steps.map { StepRow(newKey(), it) })
+        tags.clear()
+        tags.addAll(d.tags)
+        notes = d.notes
+        servings = d.servings
+        minutes = d.minutes
+        vegetarian = d.vegetarian
+        difficulty = d.difficulty
+        freeTextIngredients = d.freeText
+        step = d.step.coerceIn(0, LAST_STEP)
+        addEmptyRows()
+        hasChanges = true
+        restoredDraft = true
+    }
+
+    fun draftNoticeShown() {
+        restoredDraft = false
     }
 
     fun goToStep(index: Int) {
@@ -358,6 +424,8 @@ class EditViewModel(
                     ),
                 )
                 saved = true
+                draftJob?.cancel()
+                repository.clearDraft()
                 newPhotos.filter { it != photoPath }.forEach { repository.deletePhoto(it) }
                 originalPhoto?.let { if (it != photoPath) repository.deletePhoto(it) }
                 onSaved(id)
@@ -377,6 +445,9 @@ class EditViewModel(
 
     @OptIn(DelicateCoroutinesApi::class)
     override fun onCleared() {
+        // Left the screen (saved, or changes thrown away): the draft is no longer needed.
+        draftJob?.cancel()
+        GlobalScope.launch { repository.clearDraft() }
         // Closed without saving: remove photos taken for this unsaved edit.
         if (!saved) {
             val leftovers = newPhotos.filter { it != originalPhoto }

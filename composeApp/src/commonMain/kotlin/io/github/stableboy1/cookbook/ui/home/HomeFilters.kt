@@ -76,6 +76,10 @@ import io.github.stableboy1.cookbook.resources.collection_new
 import io.github.stableboy1.cookbook.resources.collections_all
 import io.github.stableboy1.cookbook.resources.continue_with
 import io.github.stableboy1.cookbook.resources.delete
+import io.github.stableboy1.cookbook.resources.discard
+import io.github.stableboy1.cookbook.resources.draft_continue
+import io.github.stableboy1.cookbook.resources.draft_title
+import io.github.stableboy1.cookbook.resources.draft_untitled
 import io.github.stableboy1.cookbook.resources.difficulty_title
 import io.github.stableboy1.cookbook.resources.filter_button
 import io.github.stableboy1.cookbook.resources.filter_favorites
@@ -90,6 +94,13 @@ import io.github.stableboy1.cookbook.resources.rename
 import io.github.stableboy1.cookbook.resources.save
 import io.github.stableboy1.cookbook.resources.sort_a_to_z
 import io.github.stableboy1.cookbook.resources.sort_best_rated
+import io.github.stableboy1.cookbook.resources.sort_quickest
+import io.github.stableboy1.cookbook.resources.filter_time
+import io.github.stableboy1.cookbook.resources.filter_time_15
+import io.github.stableboy1.cookbook.resources.filter_time_30
+import io.github.stableboy1.cookbook.resources.filter_time_60
+import io.github.stableboy1.cookbook.resources.filter_time_long
+import androidx.compose.material.icons.filled.Schedule
 import io.github.stableboy1.cookbook.resources.sort_favorites_first
 import io.github.stableboy1.cookbook.resources.sort_newest_first
 import io.github.stableboy1.cookbook.resources.vegetarian
@@ -219,6 +230,7 @@ internal fun ActiveFilters(
     onVegetarian: () -> Unit,
     onRating: (Int) -> Unit,
     onDifficulty: (Int) -> Unit,
+    onTime: (Int) -> Unit,
     onTag: (Long) -> Unit,
     onClear: () -> Unit,
 ) {
@@ -243,12 +255,21 @@ internal fun ActiveFilters(
         }
         if (filter.vegetarianOnly) Active(stringResource(Res.string.vegetarian), onVegetarian)
         if (filter.minRating > 0) Active(ratingLabel(filter.minRating)) { onRating(filter.minRating) }
+        if (filter.maxTime != 0) Active(timeLabel(filter.maxTime)) { onTime(filter.maxTime) }
         filter.difficulties.sorted().forEach { d -> difficultyLabel(d)?.let { Active(stringResource(it)) { onDifficulty(d) } } }
         tags.filter { it.id in filter.tagIds }.forEach { t -> Active(t.name) { onTag(t.id) } }
         TextButton(onClick = onClear, modifier = Modifier.height(40.dp)) {
             Text(stringResource(Res.string.clear_filters))
         }
     }
+}
+
+@Composable
+private fun timeLabel(t: Int): String = when (t) {
+    15 -> stringResource(Res.string.filter_time_15)
+    30 -> stringResource(Res.string.filter_time_30)
+    60 -> stringResource(Res.string.filter_time_60)
+    else -> stringResource(Res.string.filter_time_long)
 }
 
 @Composable
@@ -266,6 +287,7 @@ internal fun FilterSheet(
     onVegetarian: () -> Unit,
     onRating: (Int) -> Unit,
     onDifficulty: (Int) -> Unit,
+    onTime: (Int) -> Unit,
     onTag: (Long) -> Unit,
     onSort: (RecipeSort) -> Unit,
     onClear: () -> Unit,
@@ -305,6 +327,20 @@ internal fun FilterSheet(
                         leadingIcon = if (n < 5) {
                             { Icon(Icons.Filled.Star, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
                         } else null,
+                        colors = homeChipColors(),
+                        modifier = Modifier.height(40.dp),
+                    )
+                }
+            }
+
+            SectionTitle(stringResource(Res.string.filter_time))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(15, 30, 60, -1).forEach { t ->
+                    FilterChip(
+                        selected = filter.maxTime == t,
+                        onClick = { onTime(t) },
+                        label = { Text(timeLabel(t)) },
+                        leadingIcon = { Icon(Icons.Filled.Schedule, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) },
                         colors = homeChipColors(),
                         modifier = Modifier.height(40.dp),
                     )
@@ -365,6 +401,7 @@ internal fun FilterSheet(
                     RecipeSort.NEWEST_FIRST to Res.string.sort_newest_first,
                     RecipeSort.A_TO_Z to Res.string.sort_a_to_z,
                     RecipeSort.BEST_RATED to Res.string.sort_best_rated,
+                    RecipeSort.QUICKEST to Res.string.sort_quickest,
                 ).forEach { (option, label) ->
                     FilterChip(
                         selected = sort == option,
@@ -483,6 +520,30 @@ internal fun TagSuggestions(query: String, tags: List<Tag>, selected: Set<Long>,
                     modifier = Modifier.height(40.dp),
                 )
             }
+        }
+    }
+}
+
+/** "Unsaved recipe": Android closed the app while you were adding or editing one. */
+@Composable
+internal fun DraftCard(draft: io.github.stableboy1.cookbook.data.EditDraft, onContinue: () -> Unit, onDiscard: () -> Unit) {
+    androidx.compose.material3.Surface(
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.tertiaryContainer,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp)) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(Res.string.draft_title), style = MaterialTheme.typography.labelMedium)
+                Text(
+                    draft.title.ifBlank { stringResource(Res.string.draft_untitled) },
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            TextButton(onClick = onDiscard) { Text(stringResource(Res.string.discard)) }
+            TextButton(onClick = onContinue) { Text(stringResource(Res.string.draft_continue)) }
         }
     }
 }

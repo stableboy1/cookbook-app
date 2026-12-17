@@ -35,6 +35,7 @@ class FeedViewModel(
     val account = social.account
     val feed = social.feed
     val friends = social.friends
+    val notifications = social.notifications
 
     var refreshing by mutableStateOf(false)
         private set
@@ -62,6 +63,7 @@ class FeedViewModel(
                 social.refreshFeed()
                 social.refreshFriends()
                 social.refreshMessages()
+                runCatching { social.refreshNotifications() }
                 offline = false
             } catch (e: SocialException) {
                 offline = e.problem == SocialProblem.NO_CONNECTION
@@ -69,6 +71,25 @@ class FeedViewModel(
             } finally {
                 refreshing = false
                 markSeen()
+            }
+        }
+    }
+
+    fun markNotificationsRead() {
+        viewModelScope.launch { runCatching { social.markNotificationsRead() } }
+    }
+
+    fun clearNotifications() {
+        viewModelScope.launch { runCatching { social.clearNotifications() } }
+    }
+
+    /** "Add friend" from someone's name in the comments. */
+    fun addFriend(profile: Profile) {
+        viewModelScope.launch {
+            try {
+                social.sendRequest(profile)
+            } catch (e: SocialException) {
+                _messages.send(SocialViewModel.Message(e.problem.message(), e.detail.takeIf { e.problem == SocialProblem.FAILED }))
             }
         }
     }

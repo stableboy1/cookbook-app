@@ -32,6 +32,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.material.icons.filled.Schedule
+import io.github.stableboy1.cookbook.resources.time_hours
+import io.github.stableboy1.cookbook.resources.time_minutes
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -191,6 +194,38 @@ fun Burst(trigger: Int, modifier: Modifier = Modifier, content: @Composable () -
                     )
                 }
             }
+        }
+    }
+}
+
+/** "45 min", "1 h", "1 h 15 min". */
+@Composable
+fun formatMinutes(minutes: Int): String {
+    val h = minutes / 60
+    val m = minutes % 60
+    return when {
+        h == 0 -> stringResource(Res.string.time_minutes, m)
+        m == 0 -> stringResource(Res.string.time_hours, h)
+        else -> stringResource(Res.string.time_hours, h) + " " + stringResource(Res.string.time_minutes, m)
+    }
+}
+
+/** A small "⏱ 45 min" pill, e.g. on a recipe photo. */
+@Composable
+fun TimePill(minutes: Int, modifier: Modifier = Modifier) {
+    androidx.compose.material3.Surface(
+        shape = androidx.compose.foundation.shape.CircleShape,
+        color = Color.Black.copy(alpha = 0.55f),
+        contentColor = Color.White,
+        modifier = modifier,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)) {
+            Icon(androidx.compose.material.icons.Icons.Filled.Schedule, contentDescription = null, modifier = Modifier.size(13.dp))
+            Text(
+                formatMinutes(minutes),
+                style = MaterialTheme.typography.labelSmall,
+                modifier = Modifier.padding(start = 4.dp),
+            )
         }
     }
 }

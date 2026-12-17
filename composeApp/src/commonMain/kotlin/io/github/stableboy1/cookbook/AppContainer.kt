@@ -25,6 +25,6 @@ class AppContainer(database: AppDatabase, val photoStorage: PhotoStorage, alarm:
 }
 
 private object SilentAlarm : TimerAlarm {
-    override fun start() = Unit
+    override fun start(sound: Boolean, vibrate: Boolean) = Unit
     override fun stop() = Unit
 }

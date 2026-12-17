@@ -110,6 +110,9 @@ fun App(
     val themeMode by themeFlow.collectAsState(initial = null)
     val language by languageFlow.collectAsState(initial = null)
     val keepScreenOn by keepScreenOnFlow.collectAsState(initial = true)
+    // Timer alarm choices from Settings (sound off, vibration on by default).
+    LaunchedEffect(Unit) { repository.observeTimerSound().collect { container.timers.sound = it } }
+    LaunchedEffect(Unit) { repository.observeTimerVibrate().collect { container.timers.vibrate = it } }
     val mode = themeMode ?: return
     val lang = language ?: return
     val dark = when (mode) {
@@ -161,6 +164,7 @@ private fun AppContent(
         val feedSeenFlow = remember { container.repository.observeFeedSeen() }
         val feedSeen by feedSeenFlow.collectAsState(initial = Long.MAX_VALUE)
         val chatMessages by container.social.messages.collectAsState()
+        val notifications by container.social.notifications.collectAsState()
         val newPosts = feed.orEmpty().any { !it.mine && it.createdAt > feedSeen } ||
             chatMessages.orEmpty().any { !it.mine && it.createdAt > feedSeen }
         // Screens glide in from the side a little and fade, instead of jumping.
@@ -181,6 +185,7 @@ private fun AppContent(
                     if (container.social.account.value is Account.SignedIn) {
                         runCatching { container.social.refreshFeed() }
                         runCatching { container.social.refreshFriends() }
+                        runCatching { container.social.refreshNotifications() }
                     }
                 }
                 HomeScreen(
@@ -188,10 +193,11 @@ private fun AppContent(
                     onAddRecipe = { if (entry.isActive()) nav.navigate(EditRoute()) },
                     onOpenRecipe = { id -> if (entry.isActive()) nav.navigate(DetailRoute(id)) },
                     onSettings = { if (entry.isActive()) nav.navigate(SettingsRoute) },
-                    hasFriendRequests = friends.incoming.isNotEmpty() || newPosts,
+                    hasFriendRequests = friends.incoming.isNotEmpty() || newPosts || notifications.any { !it.read },
                     onFriends = { if (entry.isActive()) nav.navigate(FeedRoute) },
                     timers = container.timers,
                     onPlan = { if (entry.isActive()) nav.navigate(PlanRoute()) },
+                    onOpenDraft = { id -> if (entry.isActive()) nav.navigate(EditRoute(id)) },
                 )
               }
             }

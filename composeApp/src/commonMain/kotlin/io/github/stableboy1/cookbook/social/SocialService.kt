@@ -1,6 +1,7 @@
 package io.github.stableboy1.cookbook.social
 
 import io.github.jan.supabase.auth.Auth
+import io.github.jan.supabase.auth.OtpType
 import io.github.jan.supabase.compose.auth.ComposeAuth
 import io.github.jan.supabase.compose.auth.composeAuth
 import io.github.jan.supabase.compose.auth.googleNativeLogin
@@ -77,7 +78,7 @@ sealed interface Account {
 /** What went wrong, in terms the screens can explain. */
 enum class SocialProblem {
     NO_CONNECTION, WRONG_LOGIN, EMAIL_TAKEN, USERNAME_TAKEN, USERNAME_INVALID, WEAK_PASSWORD, EMAIL_INVALID,
-    EMAIL_NOT_CONFIRMED, TOO_MANY_TRIES, SIGNED_OUT, NOT_ALLOWED, SERVER_TROUBLE, GOOGLE_NOT_SET_UP, FAILED,
+    EMAIL_NOT_CONFIRMED, TOO_MANY_TRIES, SIGNED_OUT, NOT_ALLOWED, SERVER_TROUBLE, GOOGLE_NOT_SET_UP, CODE_INVALID, FAILED,
 }
 
 class SocialException(
@@ -117,6 +118,10 @@ class SocialService {
     /** Newest first; null until loaded. */
     val feed: StateFlow<List<FeedPost>?> = _feed.asStateFlow()
 
+    private val _notifications = MutableStateFlow<List<AppNotification>>(emptyList())
+    /** Newest first; [AppNotification.read] = seen in the list already. */
+    val notifications: StateFlow<List<AppNotification>> = _notifications.asStateFlow()
+
     private val _messages = MutableStateFlow<List<ChatMessage>?>(null)
     /** Messages to and from you, newest first; null until loaded. */
     val messages: StateFlow<List<ChatMessage>?> = _messages.asStateFlow()
@@ -140,12 +145,14 @@ class SocialService {
                             _friends.value = FriendsState()
                             _feed.value = null
                             _messages.value = null
+                            _notifications.value = emptyList()
                         }
                         else -> {
                             loadAccount(userId)
                             runCatching { refreshFriends() }
                             runCatching { refreshFeed() }
                             runCatching { refreshMessages() }
+                            runCatching { refreshNotifications() }
                         }
                     }
                 }
@@ -254,6 +261,16 @@ class SocialService {
     }
 
     suspend fun sendPasswordReset(email: String) = call { client.auth.resetPasswordForEmail(email.trim()) }
+
+    /**
+     * Second half of "Forgot password?": the code from the reset mail signs you in,
+     * then the new password is saved. (The mail template must show {{ .Token }}.)
+     */
+    suspend fun resetPasswordWithCode(email: String, code: String, newPassword: String) = call {
+        if (newPassword.length < MIN_PASSWORD) throw SocialException(SocialProblem.WEAK_PASSWORD)
+        client.auth.verifyEmailOtp(type = OtpType.Email.RECOVERY, email = email.trim(), token = code.filter { it.isDigit() })
+        client.auth.updateUser { password = newPassword }
+    }
 
     suspend fun signOut() = call { client.auth.signOut() }
 
@@ -567,6 +584,42 @@ class SocialService {
         }
     }
 
+    // ---- Notifications ----
+
+    suspend fun refreshNotifications() = call {
+        val rows = client.from("notifications").select {
+            order("created_at", Order.DESCENDING)
+            limit(NOTIFICATIONS_SIZE.toLong())
+        }.decodeList<NotificationRow>()
+        val people = profiles(rows.map { it.actor })
+        _notifications.value = rows.mapNotNull { r ->
+            AppNotification(
+                id = r.id,
+                kind = r.kind,
+                actor = people[r.actor] ?: return@mapNotNull null,
+                postId = r.postId,
+                commentId = r.commentId,
+                createdAt = millis(r.createdAt),
+                read = r.readAt != null,
+            )
+        }
+    }
+
+    /** Marks every notification as read (the list stays, without the dots). */
+    @OptIn(ExperimentalTime::class)
+    suspend fun markNotificationsRead() = call {
+        if (_notifications.value.none { !it.read }) return@call
+        client.from("notifications").update({ set("read_at", kotlin.time.Clock.System.now().toString()) }) {
+            filter { exact("read_at", null) }
+        }
+        _notifications.value = _notifications.value.map { it.copy(read = true) }
+    }
+
+    suspend fun clearNotifications() = call {
+        client.from("notifications").delete { filter { neq("id", "00000000-0000-0000-0000-000000000000") } }
+        _notifications.value = emptyList()
+    }
+
     suspend fun sendMessage(to: Profile, body: String) = call {
         val text = body.trim().take(2000)
         if (text.isEmpty()) return@call
@@ -682,6 +735,7 @@ class SocialService {
                 "23505" in text || "duplicate key" in text -> SocialProblem.USERNAME_TAKEN
                 "username_format" in text -> SocialProblem.USERNAME_INVALID
                 "email_not_confirmed" in text -> SocialProblem.EMAIL_NOT_CONFIRMED
+                "otp_expired" in text || "token has expired" in text || "otp" in text && "invalid" in text -> SocialProblem.CODE_INVALID
                 "rate_limit" in text || "rate limit" in text || e.statusCode == 429 -> SocialProblem.TOO_MANY_TRIES
                 "jwt" in text || "session_not_found" in text || "refresh_token" in text || e.statusCode == 401 ->
                     SocialProblem.SIGNED_OUT
@@ -718,6 +772,7 @@ class SocialService {
         private const val RECIPE_PHOTOS = "recipe-photos"
         private const val FEED_SIZE = 60
         private const val MESSAGES_SIZE = 300
+        private const val NOTIFICATIONS_SIZE = 60
         private const val MIN_PASSWORD = 8
 
         /** 3 to 20 characters: lowercase letters, digits, dot and underscore. */

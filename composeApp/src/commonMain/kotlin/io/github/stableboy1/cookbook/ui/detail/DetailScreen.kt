@@ -109,6 +109,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import io.github.stableboy1.cookbook.ui.components.formatMinutes
 import io.github.stableboy1.cookbook.ui.components.sharedRecipePhoto
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -636,17 +637,6 @@ private fun InfoItem(icon: ImageVector, text: String) {
 }
 
 /** "45 min", "1 h 30 min". */
-@Composable
-private fun formatMinutes(minutes: Int): String {
-    val h = minutes / 60
-    val m = minutes % 60
-    return when {
-        h == 0 -> stringResource(Res.string.time_minutes, m)
-        m == 0 -> stringResource(Res.string.time_hours, h)
-        else -> stringResource(Res.string.time_hours, h) + " " + stringResource(Res.string.time_minutes, m)
-    }
-}
-
 /** A step with its times ("20 min") as tap-to-start timer buttons. */
 @Composable
 internal fun stepText(text: String, onTime: (Int) -> Unit): AnnotatedString {

@@ -9,6 +9,9 @@ import androidx.compose.material.icons.filled.CalendarMonth
 import io.github.stableboy1.cookbook.data.RecipeCollection
 import io.github.stableboy1.cookbook.resources.plan_title
 import io.github.stableboy1.cookbook.ui.components.VegetarianMark
+import io.github.stableboy1.cookbook.ui.components.TimePill
+import io.github.stableboy1.cookbook.ui.components.formatMinutes
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -116,6 +119,7 @@ fun HomeScreen(
     onFriends: () -> Unit,
     timers: TimerManager,
     onPlan: () -> Unit,
+    onOpenDraft: (recipeId: Long) -> Unit,
 ) {
     val runningTimers by timers.timers.collectAsStateWithLifecycle()
     val recipes by viewModel.recipes.collectAsStateWithLifecycle()
@@ -125,6 +129,7 @@ fun HomeScreen(
     val backupReminder by viewModel.backupReminder.collectAsStateWithLifecycle()
     val collections by viewModel.collections.collectAsStateWithLifecycle()
     val lastOpened by viewModel.lastOpened.collectAsStateWithLifecycle()
+    val draft by viewModel.draft.collectAsStateWithLifecycle()
     val filter = viewModel.filter
     var showFilters by remember { mutableStateOf(false) }
     var naming by remember { mutableStateOf<RecipeCollection?>(null) }
@@ -247,9 +252,13 @@ fun HomeScreen(
                     onVegetarian = viewModel::toggleVegetarian,
                     onRating = viewModel::setMinRating,
                     onDifficulty = viewModel::toggleDifficulty,
+                    onTime = viewModel::setMaxTime,
                     onTag = viewModel::toggleTag,
                     onClear = viewModel::clearChips,
                 )
+            }
+            draft?.let { d ->
+                DraftCard(d, onContinue = { onOpenDraft(d.recipeId) }, onDiscard = viewModel::discardDraft)
             }
             val continueWith = lastOpened
             AnimatedVisibility(
@@ -290,6 +299,7 @@ fun HomeScreen(
             onVegetarian = viewModel::toggleVegetarian,
             onRating = viewModel::setMinRating,
             onDifficulty = viewModel::toggleDifficulty,
+            onTime = viewModel::setMaxTime,
             onTag = viewModel::toggleTag,
             onSort = viewModel::setSort,
             onClear = viewModel::clearChips,
@@ -397,6 +407,7 @@ private fun RecipeGrid(recipes: List<RecipeSummary>, state: LazyGridState, onOpe
                     )
                     if (recipe.isFavorite) FavoriteBadge(Modifier.align(Alignment.TopEnd).padding(8.dp))
                     if (recipe.vegetarian) VegetarianBadge(Modifier.align(Alignment.TopStart).padding(8.dp))
+                    recipe.totalMinutes?.let { TimePill(it, Modifier.align(Alignment.BottomStart).padding(8.dp)) }
                 }
                 Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
                     Text(
@@ -443,13 +454,25 @@ private fun RecipeList(recipes: List<RecipeSummary>, state: LazyListState, onOpe
                         contentDescription = null,
                         modifier = Modifier.sharedRecipePhoto(recipe.id).size(84.dp),
                     )
-                    Text(
-                        recipe.title,
-                        style = MaterialTheme.typography.titleMedium,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f).padding(horizontal = 16.dp),
-                    )
+                    Column(Modifier.weight(1f).padding(horizontal = 16.dp)) {
+                        Text(
+                            recipe.title,
+                            style = MaterialTheme.typography.titleMedium,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        recipe.totalMinutes?.let { minutes ->
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
+                                Icon(Icons.Filled.Schedule, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(14.dp))
+                                Text(
+                                    formatMinutes(minutes),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(start = 4.dp),
+                                )
+                            }
+                        }
+                    }
                     if (recipe.vegetarian) VegetarianMark(Modifier.padding(end = if (recipe.isFavorite) 8.dp else 16.dp), size = 20.dp)
                     if (recipe.isFavorite) {
                         Icon(

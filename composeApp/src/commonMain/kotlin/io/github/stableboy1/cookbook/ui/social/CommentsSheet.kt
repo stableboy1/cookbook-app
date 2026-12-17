@@ -45,6 +45,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import io.github.stableboy1.cookbook.social.Profile
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -78,6 +83,8 @@ internal fun CommentsSheet(post: FeedPost, viewModel: FeedViewModel, onDismiss: 
     var text by rememberSaveable(post.id) { mutableStateOf("") }
     var madeIt by rememberSaveable(post.id) { mutableStateOf(false) }
     var replyToId by rememberSaveable(post.id) { mutableStateOf<String?>(null) }
+    var person by remember { mutableStateOf<Profile?>(null) }
+    val friends by viewModel.friends.collectAsStateWithLifecycle()
     val replyTo = post.comments.firstOrNull { it.id == replyToId }
     val picker = rememberPhotoPicker(
         onPhoto = { path -> viewModel.comment(post, text, path) { text = ""; madeIt = false } },
@@ -99,6 +106,7 @@ internal fun CommentsSheet(post: FeedPost, viewModel: FeedViewModel, onDismiss: 
                             onDelete = { viewModel.deleteComment(comment) },
                             onHeart = { viewModel.toggleCommentHeart(comment) },
                             onReply = { replyToId = comment.id },
+                            onPerson = { if (!comment.mine) person = comment.author },
                             modifier = Modifier.animateItem(),
                         )
                     }
@@ -108,6 +116,7 @@ internal fun CommentsSheet(post: FeedPost, viewModel: FeedViewModel, onDismiss: 
                             onDelete = { viewModel.deleteComment(reply) },
                             onHeart = { viewModel.toggleCommentHeart(reply) },
                             onReply = { replyToId = reply.id },
+                            onPerson = { if (!reply.mine) person = reply.author },
                             modifier = Modifier.animateItem().padding(start = 46.dp),
                         )
                     }
@@ -167,15 +176,38 @@ internal fun CommentsSheet(post: FeedPost, viewModel: FeedViewModel, onDismiss: 
             }
         }
     }
+    person?.let { p ->
+        PersonDialog(
+            person = p,
+            friends = friends,
+            onAdd = {
+                viewModel.addFriend(p)
+                person = null
+            },
+            onDismiss = { person = null },
+        )
+    }
 }
 
 @Composable
-private fun CommentRow(comment: Comment, onDelete: () -> Unit, onHeart: () -> Unit, onReply: () -> Unit, modifier: Modifier = Modifier) {
+private fun CommentRow(
+    comment: Comment,
+    onDelete: () -> Unit,
+    onHeart: () -> Unit,
+    onReply: () -> Unit,
+    onPerson: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = modifier) {
-        Avatar(comment.author.name, comment.author.avatarUrl, size = 36.dp)
+        // Tap a picture or name to see who it is (and add them as a friend).
+        Avatar(comment.author.name, comment.author.avatarUrl, size = 36.dp, modifier = Modifier.clip(CircleShape).clickable(onClick = onPerson))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(comment.author.name, style = MaterialTheme.typography.titleSmall)
+                Text(
+                    comment.author.name,
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.clickable(onClick = onPerson),
+                )
                 if (comment.madeIt) {
                     Text(
                         "  🍳 " + stringResource(Res.string.made_it_badge),

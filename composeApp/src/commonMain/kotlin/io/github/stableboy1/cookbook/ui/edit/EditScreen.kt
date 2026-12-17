@@ -120,6 +120,7 @@ import io.github.stableboy1.cookbook.resources.paste_title
 import io.github.stableboy1.cookbook.resources.steps_hint
 import io.github.stableboy1.cookbook.resources.close
 import io.github.stableboy1.cookbook.resources.discard
+import io.github.stableboy1.cookbook.resources.draft_restored
 import io.github.stableboy1.cookbook.resources.discard_body
 import io.github.stableboy1.cookbook.resources.discard_title
 import io.github.stableboy1.cookbook.resources.edit_recipe
@@ -180,6 +181,12 @@ fun EditScreen(
     onSaved: (Long) -> Unit,
 ) {
     val snackbar = remember { SnackbarHostState() }
+    LaunchedEffect(viewModel.restoredDraft) {
+        if (viewModel.restoredDraft) {
+            viewModel.draftNoticeShown()
+            snackbar.showSnackbar(getString(Res.string.draft_restored))
+        }
+    }
     val scope = rememberCoroutineScope()
     var confirmDiscard by rememberSaveable { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current

@@ -49,6 +49,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.material.icons.filled.Vibration
+import androidx.compose.material.icons.filled.Alarm
+import io.github.stableboy1.cookbook.resources.timer_vibrate
+import io.github.stableboy1.cookbook.resources.timer_vibrate_hint
+import io.github.stableboy1.cookbook.resources.timer_sound
+import io.github.stableboy1.cookbook.resources.timer_sound_hint
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -188,6 +194,26 @@ fun SettingsScreen(
                     checked = on,
                     onCheckedChange = viewModel::setKeepScreenOn,
                     icon = Icons.Filled.Lightbulb,
+                )
+            }
+            val timerVibrate by viewModel.timerVibrate.collectAsStateWithLifecycle()
+            val timerSound by viewModel.timerSound.collectAsStateWithLifecycle()
+            timerVibrate?.let { on ->
+                SwitchRow(
+                    title = stringResource(Res.string.timer_vibrate),
+                    subtitle = stringResource(Res.string.timer_vibrate_hint),
+                    checked = on,
+                    onCheckedChange = viewModel::setTimerVibrate,
+                    icon = Icons.Filled.Vibration,
+                )
+            }
+            timerSound?.let { on ->
+                SwitchRow(
+                    title = stringResource(Res.string.timer_sound),
+                    subtitle = stringResource(Res.string.timer_sound_hint),
+                    checked = on,
+                    onCheckedChange = viewModel::setTimerSound,
+                    icon = Icons.Filled.Alarm,
                 )
             }
 

@@ -55,6 +55,11 @@ import io.github.stableboy1.cookbook.resources.Res
 import io.github.stableboy1.cookbook.resources.account_create
 import io.github.stableboy1.cookbook.resources.account_email
 import io.github.stableboy1.cookbook.resources.account_forgot_password
+import io.github.stableboy1.cookbook.resources.cancel
+import io.github.stableboy1.cookbook.resources.password_reset_save
+import io.github.stableboy1.cookbook.resources.password_reset_code
+import io.github.stableboy1.cookbook.resources.password_reset_code_sent
+import io.github.stableboy1.cookbook.resources.password_reset_title
 import io.github.stableboy1.cookbook.resources.account_password
 import io.github.stableboy1.cookbook.resources.account_password_hint
 import io.github.stableboy1.cookbook.resources.account_photo_add
@@ -167,6 +172,48 @@ internal fun SignInForms(viewModel: SocialViewModel) {
             ) { Text(stringResource(Res.string.account_forgot_password)) }
         }
     }
+    viewModel.resetEmail?.let { sentTo ->
+        ResetPasswordDialog(
+            email = sentTo,
+            busy = viewModel.busy,
+            onSave = viewModel::finishReset,
+            onDismiss = { viewModel.resetEmail = null },
+        )
+    }
+}
+
+/** "Forgot password?" part two: the 6-digit code from the mail, and a new password. */
+@Composable
+private fun ResetPasswordDialog(email: String, busy: Boolean, onSave: (String, String) -> Unit, onDismiss: () -> Unit) {
+    var code by rememberSaveable { mutableStateOf("") }
+    var newPassword by rememberSaveable { mutableStateOf("") }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(Res.string.password_reset_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(Res.string.password_reset_code_sent, email), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                OutlinedTextField(
+                    value = code,
+                    onValueChange = { v -> code = v.filter { it.isDigit() }.take(10) },
+                    label = { Text(stringResource(Res.string.password_reset_code)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Next),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                PasswordField(newPassword, supporting = Res.string.account_password_hint, onDone = {
+                    if (code.length >= 6 && newPassword.isNotBlank()) onSave(code, newPassword)
+                }) { newPassword = it }
+            }
+        },
+        confirmButton = {
+            androidx.compose.material3.TextButton(
+                onClick = { onSave(code, newPassword) },
+                enabled = !busy && code.length >= 6 && newPassword.isNotBlank(),
+            ) { Text(stringResource(Res.string.password_reset_save)) }
+        },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) } },
+    )
 }
 
 @Composable
