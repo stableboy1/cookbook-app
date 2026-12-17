@@ -1,6 +1,7 @@
 package io.github.stableboy1.cookbook.ui.wheel
 
 import androidx.compose.animation.AnimatedVisibility
+import io.github.stableboy1.cookbook.ui.components.readableWidth
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
@@ -225,6 +226,7 @@ fun WheelScreen(
             modifier = Modifier
                 .padding(padding)
                 .fillMaxSize()
+                .readableWidth()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
                 .navigationBarsPadding()

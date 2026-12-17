@@ -1,6 +1,7 @@
 package io.github.stableboy1.cookbook.ui.social
 
 import androidx.compose.foundation.clickable
+import io.github.stableboy1.cookbook.ui.components.readableWidth
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import io.github.stableboy1.cookbook.resources.share_recipes_hint
@@ -134,7 +135,7 @@ fun FriendsScreen(
             )
         },
     ) { padding ->
-        Box(Modifier.padding(padding).fillMaxSize().imePadding()) {
+        Box(Modifier.padding(padding).fillMaxSize().readableWidth().imePadding()) {
             when (val a = account) {
                 Account.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
                 Account.SignedOut -> SignInForms(viewModel)

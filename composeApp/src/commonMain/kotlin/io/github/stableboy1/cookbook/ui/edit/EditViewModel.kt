@@ -281,9 +281,11 @@ class EditViewModel(
         changed()
     }
 
-    fun addIngredient() {
+    /** Adds an empty row at the end, or right after the row [afterKey] (in between two filled rows). */
+    fun addIngredient(afterKey: Long? = null) {
         val row = IngredientRow(newKey())
-        ingredients.add(row)
+        val index = ingredients.indexOfFirst { it.key == afterKey }
+        if (index >= 0) ingredients.add(index + 1, row) else ingredients.add(row)
         focusRowKey = row.key
     }
 
@@ -350,9 +352,11 @@ class EditViewModel(
         }
     }
 
-    fun addStep() {
+    /** Adds an empty step at the end, or right after the step [afterKey] (in between two filled steps). */
+    fun addStep(afterKey: Long? = null) {
         val row = StepRow(newKey())
-        steps.add(row)
+        val index = steps.indexOfFirst { it.key == afterKey }
+        if (index >= 0) steps.add(index + 1, row) else steps.add(row)
         focusRowKey = row.key
     }
 

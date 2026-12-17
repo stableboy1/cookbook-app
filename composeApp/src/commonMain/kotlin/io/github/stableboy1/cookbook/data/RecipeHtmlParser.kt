@@ -19,6 +19,10 @@ data class ParsedRecipe(
     val imageUrls: List<String> = emptyList(),
     /** A photo already downloaded and saved for this recipe. */
     val photoPath: String? = null,
+    /** From the page's recipeYield ("4 servings" → 4), if it has one. */
+    val servings: Int? = null,
+    /** From totalTime (or prep + cook time), in minutes. */
+    val totalMinutes: Int? = null,
 )
 
 /**
@@ -93,7 +97,12 @@ object RecipeHtmlParser {
             obj.text("totalTime")?.let(::duration)?.let { "⏱ $it" },
         ).joinToString("   ")
         val images = obj["image"]?.let(::imageLinks).orEmpty()
-        return ParsedRecipe(clean(title), limit(ingredients), limit(steps), notes, imageUrls = images)
+        val minutes = minutesOf(obj.text("totalTime"))
+            ?: sumMinutes(minutesOf(obj.text("prepTime")), minutesOf(obj.text("cookTime")))
+        return ParsedRecipe(
+            clean(title), limit(ingredients), limit(steps), notes, imageUrls = images,
+            servings = servingsOf(obj.text("recipeYield")), totalMinutes = minutes,
+        )
     }
 
     /** schema.org image: a link, a list of links, or ImageObjects with a url. */
@@ -129,6 +138,21 @@ object RecipeHtmlParser {
             }
         }
     }
+
+    /** "4 servings", "Serves 4-6" or "4" → 4 (1 to 99), else null. */
+    internal fun servingsOf(text: String?): Int? =
+        text?.let { Regex("""\d{1,2}""").find(it)?.value?.toIntOrNull() }?.takeIf { it in 1..99 }
+
+    /** ISO 8601 duration (PT1H30M, P0DT2H) → minutes (1 to 5999), else null. */
+    internal fun minutesOf(text: String?): Int? {
+        val match = Regex("""^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?""").find(text?.trim()?.uppercase() ?: return null) ?: return null
+        val days = match.groupValues[1].toIntOrNull() ?: 0
+        val hours = match.groupValues[2].toIntOrNull() ?: 0
+        val minutes = match.groupValues[3].toIntOrNull() ?: 0
+        return (days * 1440 + hours * 60 + minutes).takeIf { it in 1..5999 }
+    }
+
+    private fun sumMinutes(a: Int?, b: Int?): Int? = if (a == null && b == null) null else (a ?: 0) + (b ?: 0)
 
     /** ISO 8601 durations like PT1H30M become "1 h 30 min". */
     private fun duration(value: String): String {
@@ -190,7 +214,13 @@ object RecipeHtmlParser {
                 props("totalTime").firstOrNull()?.let { duration(clean(value(it))) }?.takeIf { it.isNotEmpty() }?.let { "⏱ $it" },
             ).joinToString("   ")
             val images = props("image").mapNotNull { attr(it.attrs, "src") ?: attr(it.attrs, "content") ?: attr(it.attrs, "href") }
-            ParsedRecipe(title, limit(ingredients), limit(steps), notes, imageUrls = images)
+            fun first(name: String) = props(name).firstOrNull()?.let { clean(value(it)) }
+            ParsedRecipe(
+                title, limit(ingredients), limit(steps), notes, imageUrls = images,
+                servings = servingsOf(first("recipeYield")),
+                totalMinutes = minutesOf(first("totalTime"))
+                    ?: sumMinutes(minutesOf(first("prepTime")), minutesOf(first("cookTime"))),
+            )
         }
     }
 

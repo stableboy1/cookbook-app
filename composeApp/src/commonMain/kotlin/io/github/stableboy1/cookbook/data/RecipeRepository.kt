@@ -431,6 +431,11 @@ class RecipeRepository(
     suspend fun setTimerVibrate(on: Boolean) = dao.putSetting(SettingEntity(KEY_TIMER_VIBRATE, on.toString()))
 
     /** Shopping list: American amounts (cups, oz, lb) become metric when added. On by default. */
+    /** Text size on the recipe page (and cooking mode): "small", "normal" (default) or "large". */
+    fun observeRecipeTextSize(): Flow<String> = dao.observeSetting(KEY_RECIPE_TEXT_SIZE).map { it ?: "normal" }
+
+    suspend fun setRecipeTextSize(size: String) = dao.putSetting(SettingEntity(KEY_RECIPE_TEXT_SIZE, size))
+
     fun observeShoppingMetric(): Flow<Boolean> = dao.observeSetting(KEY_SHOPPING_METRIC).map { it != "false" }
 
     suspend fun setShoppingMetric(on: Boolean) = dao.putSetting(SettingEntity(KEY_SHOPPING_METRIC, on.toString()))
@@ -505,6 +510,7 @@ class RecipeRepository(
         private const val KEY_TIMER_VIBRATE = "timer_vibrate"
         private const val KEY_PLAN_PICKER_WEEK = "plan_picker_week"
         private const val KEY_SHOPPING_METRIC = "shopping_metric"
+        private const val KEY_RECIPE_TEXT_SIZE = "recipe_text_size"
         private const val KEY_LANGUAGE = "language"
         private const val KEY_FEED_SEEN = "feed_seen"
         private const val KEY_BACKUP_MARK = "backup_mark"

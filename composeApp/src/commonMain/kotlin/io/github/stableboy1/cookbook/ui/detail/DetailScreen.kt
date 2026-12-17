@@ -72,6 +72,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.ui.unit.coerceAtLeast
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -477,10 +481,7 @@ private fun RecipeContent(
     onPlan: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 32.dp),
-    ) {
+    val header: LazyListScope.() -> Unit = {
         item {
             Box {
                 RecipeImage(
@@ -611,6 +612,8 @@ private fun RecipeContent(
                 }
             }
         }
+    }
+    val ingredientsPart: LazyListScope.() -> Unit = {
         if (recipe.ingredients.isNotEmpty()) {
             item { SectionTitle(stringResource(Res.string.section_ingredients)) { onEditStep(1) } }
             if (recipe.ingredients.any { scalable(it).let { i -> QuantityScaler.scale(i.quantity, 2.0) != i.quantity } }) {
@@ -654,6 +657,8 @@ private fun RecipeContent(
                 }
             }
         }
+    }
+    val stepsPart: LazyListScope.() -> Unit = {
         if (recipe.steps.isNotEmpty()) {
             item { SectionTitle(stringResource(Res.string.section_steps)) { onEditStep(2) } }
             itemsIndexed(recipe.steps) { index, step ->
@@ -676,7 +681,33 @@ private fun RecipeContent(
                 }
             }
         }
-        item { Box(Modifier.navigationBarsPadding()) }
+    }
+    // Tablets: ingredients on the left, steps on the right; otherwise one column (at most 720 dp wide).
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        if (maxWidth >= 840.dp) {
+            Row(Modifier.fillMaxSize()) {
+                LazyColumn(Modifier.weight(0.45f).fillMaxHeight(), contentPadding = PaddingValues(bottom = 32.dp)) {
+                    header()
+                    ingredientsPart()
+                    item { Box(Modifier.navigationBarsPadding()) }
+                }
+                LazyColumn(Modifier.weight(0.55f).fillMaxHeight(), contentPadding = PaddingValues(top = 4.dp, bottom = 32.dp)) {
+                    stepsPart()
+                    item { Box(Modifier.navigationBarsPadding()) }
+                }
+            }
+        } else {
+            val side = ((maxWidth - 720.dp) / 2).coerceAtLeast(0.dp)
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = side, end = side, bottom = 32.dp),
+            ) {
+                header()
+                ingredientsPart()
+                stepsPart()
+                item { Box(Modifier.navigationBarsPadding()) }
+            }
+        }
     }
 }
 

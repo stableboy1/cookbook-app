@@ -1,6 +1,7 @@
 package io.github.stableboy1.cookbook.ui.home
 
 import androidx.compose.animation.AnimatedVisibility
+import io.github.stableboy1.cookbook.ui.components.readableWidth
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.scaleIn
@@ -222,7 +223,7 @@ fun HomeScreen(
                 RunningTimers(runningTimers, timers)
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp),
+                    modifier = Modifier.readableWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp),
                 ) {
                     // Shopping list, one tap from Home (count = items still to buy).
                     OutlinedButton(
@@ -473,7 +474,7 @@ private fun RecipeList(recipes: List<RecipeSummary>, state: LazyListState, onOpe
         state = state,
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().readableWidth(840.dp),
     ) {
         items(recipes, key = { it.id }) { recipe ->
             Card(

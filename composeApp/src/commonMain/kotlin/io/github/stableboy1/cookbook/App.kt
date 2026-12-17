@@ -32,6 +32,8 @@ import androidx.compose.animation.slideOutHorizontally
 import io.github.stableboy1.cookbook.ui.components.Motion
 import io.github.stableboy1.cookbook.data.ThemeMode
 import io.github.stableboy1.cookbook.social.Account
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import io.github.stableboy1.cookbook.platform.ProvideAppLanguage
 import io.github.stableboy1.cookbook.platform.TimerTexts
 import io.github.stableboy1.cookbook.resources.Res
@@ -289,7 +291,13 @@ private fun AppContent(
             }
             composable<DetailRoute> { entry ->
                 val id = entry.toRoute<DetailRoute>().id
-              CompositionLocalProvider(LocalNavAnimation provides this) {
+              val textSize by remember { container.repository.observeRecipeTextSize() }.collectAsState(initial = "normal")
+              val density = LocalDensity.current
+              val factor = when (textSize) { "small" -> 0.9f; "large" -> 1.2f; else -> 1f }
+              CompositionLocalProvider(
+                  LocalNavAnimation provides this,
+                  LocalDensity provides Density(density.density, density.fontScale * factor),
+              ) {
                 DetailScreen(
                     viewModel = viewModel { DetailViewModel(container.repository, id) },
                     keepScreenOn = keepScreenOn,

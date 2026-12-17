@@ -24,6 +24,19 @@ class RecipeHtmlParserTest {
         assertEquals(listOf("Cut the chicken.", "Cook it."), recipe.steps)
         assertTrue("1 h 30 min" in recipe.notes)
         assertTrue("https://example.com/r" in recipe.notes)
+        assertEquals(4, recipe.servings)
+        assertEquals(90, recipe.totalMinutes)
+    }
+
+    @Test
+    fun servingsAndTime() {
+        assertEquals(6, RecipeHtmlParser.servingsOf("Serves 6-8"))
+        assertNull(RecipeHtmlParser.servingsOf("a few"))
+        assertEquals(45, RecipeHtmlParser.minutesOf("PT45M"))
+        assertEquals(1500, RecipeHtmlParser.minutesOf("P1DT1H"))
+        assertNull(RecipeHtmlParser.minutesOf("PT0M"))
+        val html = """<script type="application/ld+json">{"@type":"Recipe","name":"Soup","recipeIngredient":["1 l water"],"recipeInstructions":"Boil.","prepTime":"PT10M","cookTime":"PT20M"}</script>"""
+        assertEquals(30, RecipeHtmlParser.parse(html).single().totalMinutes)
     }
 
     @Test

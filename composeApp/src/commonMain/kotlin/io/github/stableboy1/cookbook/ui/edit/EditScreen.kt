@@ -1,6 +1,7 @@
 package io.github.stableboy1.cookbook.ui.edit
 
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import io.github.stableboy1.cookbook.ui.components.readableWidth
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.ui.text.input.KeyboardType
@@ -266,7 +267,8 @@ fun EditScreen(
                 .padding(padding)
                 .consumeWindowInsets(padding)
                 .imePadding()
-                .fillMaxSize(),
+                .fillMaxSize()
+                .readableWidth(),
         ) {
             StepIndicator(current = viewModel.step, onSelect = { focusManager.clearFocus(); viewModel.goToStep(it) })
             if (!viewModel.loading) {
@@ -344,7 +346,7 @@ private fun BottomButtons(step: Int, saving: Boolean, onBack: () -> Unit, onNext
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier
                 .navigationBarsPadding()
-                .fillMaxWidth()
+                .readableWidth()
                 .padding(horizontal = 16.dp, vertical = 12.dp),
         ) {
             if (step > 0) {
@@ -558,8 +560,16 @@ private fun IngredientsStep(viewModel: EditViewModel) {
             val nameField = remember(row.key) { FocusRequester() }
             FocusWhenRequested(viewModel, row.key, firstField)
             val nextRow = viewModel.ingredients.getOrNull(index + 1)
+            // Keyboard "Next": a new row at the end; between two filled rows a new row in between;
+            // otherwise on to the next (empty) row.
             val onNameNext = {
-                if (nextRow == null) viewModel.addIngredient() else viewModel.requestFocus(nextRow.key)
+                val filled = row.name.isNotBlank() || row.quantity.isNotBlank()
+                val nextFilled = nextRow != null && (nextRow.name.isNotBlank() || nextRow.quantity.isNotBlank())
+                when {
+                    nextRow == null -> viewModel.addIngredient()
+                    filled && nextFilled -> viewModel.addIngredient(afterKey = row.key)
+                    else -> viewModel.requestFocus(nextRow.key)
+                }
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (free) {
@@ -784,9 +794,12 @@ private fun StepsStep(viewModel: EditViewModel) {
             val requester = remember(row.key) { FocusRequester() }
             FocusWhenRequested(viewModel, row.key, requester)
             val nextRow = viewModel.steps.getOrNull(index + 1)
-            // Keyboard "Next" confirms this step and jumps to the next one (a new one if this is the last).
+            // Keyboard "Next" confirms this step and jumps to the next one (a new one if this is the last,
+            // or a new one in between when the next step is already written).
             val onNext = {
                 when {
+                    nextRow != null && row.text.isNotBlank() && nextRow.text.isNotBlank() ->
+                        viewModel.addStep(afterKey = row.key)
                     nextRow != null -> viewModel.requestFocus(nextRow.key)
                     row.text.isBlank() -> focusManager.clearFocus()
                     else -> viewModel.addStep()

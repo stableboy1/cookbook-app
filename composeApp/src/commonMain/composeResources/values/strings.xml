@@ -524,4 +524,8 @@
     <string name="update_available_body">Build %1$d is ready (you have build %2$d). Download it, then open the file to install the update. Your recipes stay.</string>
     <string name="update_download">Download</string>
     <string name="update_later">Later</string>
+    <string name="text_size_hint">Text size on the recipe page and in cooking mode</string>
+    <string name="text_size_small">Smaller</string>
+    <string name="text_size_normal">Normal</string>
+    <string name="text_size_large">Larger</string>
 </resources>

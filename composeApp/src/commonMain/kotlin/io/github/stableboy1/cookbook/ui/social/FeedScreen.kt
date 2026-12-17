@@ -1,6 +1,7 @@
 package io.github.stableboy1.cookbook.ui.social
 
 import io.github.stableboy1.cookbook.ui.components.Burst
+import io.github.stableboy1.cookbook.ui.components.readableWidth
 import org.jetbrains.compose.resources.pluralStringResource
 import io.github.stableboy1.cookbook.ui.components.SaveToCookbookButton
 import io.github.stableboy1.cookbook.ui.components.VegetarianMark
@@ -236,7 +237,7 @@ fun FeedScreen(viewModel: FeedViewModel, onBack: () -> Unit, onFriends: () -> Un
             )
         },
     ) { padding ->
-        Box(Modifier.padding(padding).fillMaxSize()) {
+        Box(Modifier.padding(padding).fillMaxSize().readableWidth()) {
             when {
                 account is Account.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
                 !signedIn -> Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {

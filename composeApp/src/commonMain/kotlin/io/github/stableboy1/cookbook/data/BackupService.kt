@@ -185,6 +185,8 @@ class BackupService(private val repository: RecipeRepository) {
                     steps = recipe.steps,
                     notes = recipe.notes,
                     tags = emptyList(),
+                    servings = recipe.servings,
+                    totalMinutes = recipe.totalMinutes,
                 ),
             )
             imported++

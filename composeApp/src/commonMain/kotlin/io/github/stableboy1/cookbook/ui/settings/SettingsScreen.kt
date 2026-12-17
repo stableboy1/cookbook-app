@@ -1,6 +1,7 @@
 package io.github.stableboy1.cookbook.ui.settings
 
 import androidx.compose.foundation.clickable
+import io.github.stableboy1.cookbook.ui.components.readableWidth
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -127,6 +128,10 @@ import io.github.stableboy1.cookbook.resources.update_available
 import io.github.stableboy1.cookbook.resources.update_available_body
 import io.github.stableboy1.cookbook.resources.update_download
 import io.github.stableboy1.cookbook.resources.update_later
+import io.github.stableboy1.cookbook.resources.text_size_hint
+import io.github.stableboy1.cookbook.resources.text_size_small
+import io.github.stableboy1.cookbook.resources.text_size_normal
+import io.github.stableboy1.cookbook.resources.text_size_large
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getPluralString
@@ -186,7 +191,7 @@ fun SettingsScreen(
         },
     ) { padding ->
         Column(
-            Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding(),
+            Modifier.padding(padding).fillMaxSize().readableWidth().verticalScroll(rememberScrollState()).navigationBarsPadding(),
         ) {
             SectionTitle(stringResource(Res.string.settings_friends))
             Surface(
@@ -207,6 +212,17 @@ fun SettingsScreen(
                 ),
                 selected = themeMode,
                 onSelect = viewModel::setThemeMode,
+            )
+            val textSize by viewModel.recipeTextSize.collectAsStateWithLifecycle()
+            Hint(stringResource(Res.string.text_size_hint))
+            ChoiceChips(
+                options = listOf(
+                    Choice("small", Res.string.text_size_small, null),
+                    Choice("normal", Res.string.text_size_normal, null),
+                    Choice("large", Res.string.text_size_large, null),
+                ),
+                selected = textSize,
+                onSelect = viewModel::setRecipeTextSize,
             )
 
             SectionTitle(stringResource(Res.string.settings_cooking))

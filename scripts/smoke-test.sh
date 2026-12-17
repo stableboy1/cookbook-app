@@ -534,6 +534,23 @@ wait_for "Test pancakes"
 hide_keyboard
 shot search-in-steps
 tap "Clear search"
+
+# Tablet look (screenshots only): pretend the screen is a 1280×800 dp tablet.
+tap "Show as grid"
+adb shell wm size 2560x1600; adb shell wm density 320
+sleep 4
+shot tablet-home
+pos=$(find_node "Test pancakes")
+if [ -n "$pos" ]; then
+  adb shell input tap $pos
+  sleep 3
+  shot tablet-recipe
+  adb shell input keyevent 4
+  sleep 2
+fi
+adb shell wm size reset; adb shell wm density reset
+sleep 3
+check_alive
 fi
 
 if has_part backup; then

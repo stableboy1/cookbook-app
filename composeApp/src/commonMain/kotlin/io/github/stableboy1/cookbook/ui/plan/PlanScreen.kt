@@ -1,6 +1,7 @@
 package io.github.stableboy1.cookbook.ui.plan
 
 import androidx.compose.foundation.clickable
+import io.github.stableboy1.cookbook.ui.components.readableWidth
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -158,7 +159,7 @@ fun PlanScreen(
             )
         },
     ) { padding ->
-      Column(Modifier.padding(padding).fillMaxSize()) {
+      Column(Modifier.padding(padding).fillMaxSize().readableWidth()) {
         PrimaryTabRow(selectedTabIndex = tab, containerColor = MaterialTheme.colorScheme.background) {
             Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text(stringResource(Res.string.shopping_tab_week)) })
             Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text(stringResource(Res.string.shopping_title)) })

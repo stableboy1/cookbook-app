@@ -1,6 +1,7 @@
 package io.github.stableboy1.cookbook.ui.social
 
 import androidx.compose.foundation.layout.Arrangement
+import io.github.stableboy1.cookbook.ui.components.readableWidth
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -112,7 +113,7 @@ fun ProfileScreen(viewModel: SocialViewModel, onBack: () -> Unit) {
         }
 
         Column(
-            Modifier.padding(padding).fillMaxSize().imePadding().verticalScroll(rememberScrollState())
+            Modifier.padding(padding).fillMaxSize().readableWidth().imePadding().verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp).navigationBarsPadding(),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {

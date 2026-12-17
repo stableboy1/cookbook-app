@@ -522,4 +522,8 @@
     <string name="update_available_body">Build %1$d is klaar (jij hebt build %2$d). Download hem en open het bestand om de update te installeren. Je recepten blijven bewaard.</string>
     <string name="update_download">Downloaden</string>
     <string name="update_later">Later</string>
+    <string name="text_size_hint">Tekstgrootte op de receptpagina en in kookmodus</string>
+    <string name="text_size_small">Kleiner</string>
+    <string name="text_size_normal">Normaal</string>
+    <string name="text_size_large">Groter</string>
 </resources>

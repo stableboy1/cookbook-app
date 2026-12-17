@@ -32,6 +32,13 @@ class SettingsViewModel(private val repository: RecipeRepository) : ViewModel() 
     val shoppingMetric: StateFlow<Boolean?> =
         repository.observeShoppingMetric().stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
+    val recipeTextSize: StateFlow<String?> =
+        repository.observeRecipeTextSize().stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    fun setRecipeTextSize(size: String) {
+        viewModelScope.launch { repository.setRecipeTextSize(size) }
+    }
+
     fun setShoppingMetric(on: Boolean) {
         viewModelScope.launch { repository.setShoppingMetric(on) }
     }
