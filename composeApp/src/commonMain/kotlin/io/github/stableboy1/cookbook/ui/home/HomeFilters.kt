@@ -456,3 +456,33 @@ internal fun DeleteCollectionDialog(name: String, onDelete: () -> Unit, onDismis
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) } },
     )
 }
+
+/**
+ * While typing in search, tags that match show as chips: one tap filters on that tag
+ * and clears the search text (handy once there are too many tags to scroll through).
+ */
+@Composable
+internal fun TagSuggestions(query: String, tags: List<Tag>, selected: Set<Long>, onPick: (Long) -> Unit) {
+    val q = query.trim()
+    val matches = if (q.isEmpty()) emptyList() else
+        tags.filter { it.id !in selected && it.name.contains(q, ignoreCase = true) }
+            .sortedByDescending { it.name.startsWith(q, ignoreCase = true) }
+            .take(10)
+    androidx.compose.animation.AnimatedVisibility(matches.isNotEmpty()) {
+        LazyRow(
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            items(matches, key = { "s${it.id}" }) { tag ->
+                FilterChip(
+                    selected = false,
+                    onClick = { onPick(tag.id) },
+                    label = { Text(tag.name) },
+                    leadingIcon = { Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) },
+                    colors = homeChipColors(),
+                    modifier = Modifier.height(40.dp),
+                )
+            }
+        }
+    }
+}

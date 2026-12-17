@@ -181,7 +181,7 @@ fun HomeScreen(
                     IconButton(onClick = onFriends) {
                         BadgedBox(badge = {
                             // The dot pops in with a little bounce when something new arrives.
-                            AnimatedVisibility(
+                            androidx.compose.animation.AnimatedVisibility(
                                 hasFriendRequests,
                                 enter = scaleIn(spring(dampingRatio = 0.35f, stiffness = Spring.StiffnessMediumLow)),
                                 exit = scaleOut(),
@@ -226,6 +226,10 @@ fun HomeScreen(
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
             SearchField(query = viewModel.query, onQueryChange = viewModel::onQueryChange)
+            TagSuggestions(viewModel.query, tags, filter.tagIds) { id ->
+                viewModel.toggleTag(id)
+                viewModel.onQueryChange("")
+            }
             CollectionRow(
                 filter = filter,
                 collections = collections,
