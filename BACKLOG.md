@@ -29,8 +29,14 @@
 - Calm “You’re offline” banner on Feed, Chats and Friends; clearer messages for common server and Google sign-in errors
 - Faster CI: emulator snapshot, test split in 3 parallel parts, only affected parts run
 
+## Collections + meal plan round (build 65+, waiting for Seppe’s test)
+- Vegetarian leaf, my rating (stars), difficulty; all usable as filters (DB v4)
+- Home: Filter sheet (vegetarian, rating, difficulty, searchable tags, sort) + tag suggestions while typing; Favorites chip; collections row (long-press to rename/delete); “Continue with” last opened recipe
+- Collections on the recipe page; Plan a day; Meal plan week view (move/swap, remove)
+- Recipe wheel (filters; 1 recipe or a 5/7/x-day menu, then add to the calendar)
+- Animations: save tick, “I made this” burst, timer bell, badge bounce, photo grows into the recipe page
+
 ## Next
-- Animations: pick from the mock page (ideas A–E)
 - iPhone web app (PWA) on Cloudflare Pages: see the plan doc
 
 ## Milestone 2 (done)
