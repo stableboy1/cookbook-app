@@ -2,15 +2,16 @@ package io.github.stableboy1.cookbook.ui.social
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AddAPhoto
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material3.Button
@@ -34,6 +35,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import io.github.stableboy1.cookbook.resources.Res
+import io.github.stableboy1.cookbook.resources.feed_new_post
 import io.github.stableboy1.cookbook.resources.feed_photo_hint
 import io.github.stableboy1.cookbook.resources.feed_photo_post
 import io.github.stableboy1.cookbook.resources.feed_photo_text
@@ -44,25 +46,33 @@ import io.github.stableboy1.cookbook.ui.components.RecipeImage
 import io.github.stableboy1.cookbook.ui.theme.LocalAccent
 import org.jetbrains.compose.resources.stringResource
 
-/** Top of the Feed: share a photo straight away (camera or gallery). */
+/** "New post" at the bottom of the Feed. */
 @Composable
-internal fun NewPhotoCard(onCamera: () -> Unit, onGallery: () -> Unit) {
-    Surface(
+internal fun NewPostButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Button(
+        onClick = onClick,
         shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().height(60.dp),
     ) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(stringResource(Res.string.feed_photo_title), style = MaterialTheme.typography.titleMedium, color = LocalAccent.current)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = onCamera, shape = MaterialTheme.shapes.large, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) {
-                    Icon(Icons.Filled.PhotoCamera, contentDescription = null)
-                    Text(stringResource(Res.string.photo_take), modifier = Modifier.padding(start = 6.dp))
-                }
-                OutlinedButton(onClick = onGallery, shape = MaterialTheme.shapes.large, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) {
-                    Icon(Icons.Filled.PhotoLibrary, contentDescription = null)
-                    Text(stringResource(Res.string.photo_from_gallery), modifier = Modifier.padding(start = 6.dp))
-                }
+        Icon(Icons.Filled.AddAPhoto, contentDescription = null)
+        Text(stringResource(Res.string.feed_new_post), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 10.dp))
+    }
+}
+
+/** After "New post": take a new picture or pick one from the gallery. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun NewPostSourceSheet(onCamera: () -> Unit, onGallery: () -> Unit, onDismiss: () -> Unit) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(stringResource(Res.string.feed_photo_title), style = MaterialTheme.typography.titleLarge, color = LocalAccent.current)
+            OutlinedButton(onClick = onCamera, shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                Icon(Icons.Filled.PhotoCamera, contentDescription = null)
+                Text(stringResource(Res.string.photo_take), modifier = Modifier.padding(start = 8.dp))
+            }
+            OutlinedButton(onClick = onGallery, shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                Icon(Icons.Filled.PhotoLibrary, contentDescription = null)
+                Text(stringResource(Res.string.photo_from_gallery), modifier = Modifier.padding(start = 8.dp))
             }
         }
     }

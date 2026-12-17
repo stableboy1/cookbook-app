@@ -347,7 +347,7 @@
     <string name="comment_send">Send comment</string>
     <string name="comment_delete">Delete comment</string>
     <string name="made_it_badge">made this</string>
-    <string name="made_it_hint">Add a photo of your dish. What you typed below goes with it.</string>
+    <string name="made_it_hint">Add a photo of your dish, or post it without one. What you typed below goes with it.</string>
     <string name="share_recipes_title">Friends can see my recipes</string>
     <string name="share_recipes_hint">Your friends can browse your cookbook and save recipes. Off: they only see what you share.</string>
     <string name="friend_recipes_empty">%1$s has no recipes yet.</string>
@@ -528,4 +528,6 @@
     <string name="text_size_small">Smaller</string>
     <string name="text_size_normal">Normal</string>
     <string name="text_size_large">Larger</string>
+    <string name="made_it_without_photo">Post without a photo</string>
+    <string name="feed_new_post">New post</string>
 </resources>

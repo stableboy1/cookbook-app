@@ -345,7 +345,7 @@
     <string name="comment_send">Reactie versturen</string>
     <string name="comment_delete">Reactie verwijderen</string>
     <string name="made_it_badge">heeft dit gemaakt</string>
-    <string name="made_it_hint">Voeg een foto van je gerecht toe. Wat je hieronder typt, komt erbij.</string>
+    <string name="made_it_hint">Voeg een foto van je gerecht toe, of post zonder foto. Wat je hieronder typt, komt erbij.</string>
     <string name="share_recipes_title">Vrienden zien mijn recepten</string>
     <string name="share_recipes_hint">Je vrienden kunnen je kookboek bekijken en recepten bewaren. Uit: ze zien alleen wat je deelt.</string>
     <string name="friend_recipes_empty">%1$s heeft nog geen recepten.</string>
@@ -526,4 +526,6 @@
     <string name="text_size_small">Kleiner</string>
     <string name="text_size_normal">Normaal</string>
     <string name="text_size_large">Groter</string>
+    <string name="made_it_without_photo">Posten zonder foto</string>
+    <string name="feed_new_post">Nieuw bericht</string>
 </resources>

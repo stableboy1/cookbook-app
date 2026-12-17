@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Restaurant
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -64,6 +65,7 @@ import io.github.stableboy1.cookbook.resources.comments_empty
 import io.github.stableboy1.cookbook.resources.comments_title
 import io.github.stableboy1.cookbook.resources.made_it_badge
 import io.github.stableboy1.cookbook.resources.made_it_hint
+import io.github.stableboy1.cookbook.resources.made_it_without_photo
 import io.github.stableboy1.cookbook.resources.photo_from_gallery
 import io.github.stableboy1.cookbook.resources.photo_take
 import io.github.stableboy1.cookbook.resources.post_made_it
@@ -87,7 +89,7 @@ internal fun CommentsSheet(post: FeedPost, viewModel: FeedViewModel, onDismiss: 
     val friends by viewModel.friends.collectAsStateWithLifecycle()
     val replyTo = post.comments.firstOrNull { it.id == replyToId }
     val picker = rememberPhotoPicker(
-        onPhoto = { path -> viewModel.comment(post, text, path) { text = ""; madeIt = false } },
+        onPhoto = { path -> viewModel.comment(post, text, path, onDone = { text = ""; madeIt = false }) },
         onError = {},
     )
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
@@ -133,6 +135,16 @@ internal fun CommentsSheet(post: FeedPost, viewModel: FeedViewModel, onDismiss: 
                         Icon(Icons.Filled.PhotoLibrary, contentDescription = null)
                         Text(stringResource(Res.string.photo_from_gallery), modifier = Modifier.padding(start = 6.dp))
                     }
+                }
+                // No photo needed: post "I made this" with just the text (or nothing at all).
+                Button(
+                    onClick = { viewModel.comment(post, text, madeIt = true) { text = ""; madeIt = false } },
+                    enabled = !viewModel.sending,
+                    shape = MaterialTheme.shapes.large,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                ) {
+                    Icon(Icons.Filled.Restaurant, contentDescription = null)
+                    Text(stringResource(Res.string.made_it_without_photo), modifier = Modifier.padding(start = 8.dp))
                 }
             } else {
                 OutlinedButton(onClick = { madeIt = true }, shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {

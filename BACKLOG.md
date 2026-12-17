@@ -49,9 +49,12 @@
 - Timers keep counting and ring with the app closed or the phone locked (countdown notification, “Stop” button)
 - Website on Cloudflare Pages (seppes-cookbook.pages.dev): APK download, privacy policy; “Check for updates” in Settings
 
+## Polish round (build 79+)
+- Editor: keyboard “Next” between two filled steps (or ingredients) inserts a new one in between
+- Recipe text size Smaller / Normal / Larger (Settings); tablet layouts (two columns on the recipe page, centered screens)
+- Web import fills servings and time; Feed: one “New post” button; “I made this” without a photo
+
 ## Next
-- Editor: keyboard "Next" on a step that has a filled step after it inserts a new empty step in between (same for ingredients)
-- Polish: recipe text size, tablet layouts, web import servings/time
 - iPhone web app (PWA) on Cloudflare Pages: see the plan doc
 
 ## Milestone 2 (done)
@@ -67,5 +70,4 @@
 - Push notifications (friend requests, comments)
 - “Download my data” for the online account; own email sender (Brevo) for password reset mails
 - Keep an unsaved draft if Android closes the app while the camera is open
-- Web import: fill servings and time from the page (recipeYield, totalTime)
 - Accessibility pass (much later): TalkBack labels on icon-only buttons, 48 dp tap targets

@@ -146,14 +146,21 @@ class FeedViewModel(
     var sending by mutableStateOf(false)
         private set
 
-    /** A comment; [photoPath] (a photo in app storage) makes it an "I made this" reply. */
-    fun comment(post: FeedPost, body: String, photoPath: String? = null, replyTo: Comment? = null, onDone: () -> Unit = {}) {
+    /** A comment; [madeIt] (or a [photoPath], a photo in app storage) makes it an "I made this" reply. */
+    fun comment(
+        post: FeedPost,
+        body: String,
+        photoPath: String? = null,
+        replyTo: Comment? = null,
+        madeIt: Boolean = photoPath != null,
+        onDone: () -> Unit = {},
+    ) {
         if (sending) return
         viewModelScope.launch {
             sending = true
             try {
                 val jpeg = photoPath?.let { shareJpeg(it) }
-                social.comment(post, body, jpeg, madeIt = photoPath != null, replyTo = replyTo)
+                social.comment(post, body, jpeg, madeIt = madeIt, replyTo = replyTo)
                 onDone()
             } catch (e: SocialException) {
                 _messages.send(SocialViewModel.Message(e.problem.message(), e.detail.takeIf { e.problem == SocialProblem.FAILED }))

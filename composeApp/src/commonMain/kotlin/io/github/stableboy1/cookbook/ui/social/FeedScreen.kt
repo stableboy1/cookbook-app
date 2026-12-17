@@ -195,6 +195,14 @@ fun FeedScreen(viewModel: FeedViewModel, onBack: () -> Unit, onFriends: () -> Un
     // A photo post: take or pick a photo, then add some text in the sheet.
     var newPhoto by rememberSaveable { mutableStateOf<String?>(null) }
     val photoPicker = rememberPhotoPicker(onPhoto = { newPhoto = it }, onError = {})
+    var choosingSource by rememberSaveable { mutableStateOf(false) }
+    if (choosingSource) {
+        NewPostSourceSheet(
+            onCamera = { choosingSource = false; photoPicker.takePicture() },
+            onGallery = { choosingSource = false; photoPicker.pickFromGallery() },
+            onDismiss = { choosingSource = false },
+        )
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -235,6 +243,17 @@ fun FeedScreen(viewModel: FeedViewModel, onBack: () -> Unit, onFriends: () -> Un
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
+        },
+        bottomBar = {
+            // One "New post" button under the Feed (not in Chats or an open chat).
+            if (signedIn && tab == 0 && openChat == null) {
+                Surface(color = MaterialTheme.colorScheme.background) {
+                    NewPostButton(
+                        onClick = { choosingSource = true },
+                        modifier = Modifier.readableWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp),
+                    )
+                }
+            }
         },
     ) { padding ->
         Box(Modifier.padding(padding).fillMaxSize().readableWidth()) {
@@ -296,11 +315,6 @@ fun FeedScreen(viewModel: FeedViewModel, onBack: () -> Unit, onFriends: () -> Un
                                 items(others, key = { "friend-" + it.id }) { friend ->
                                     ChatRow(Chat(friend, emptyList())) { chatWith = friend.id }
                                 }
-                            }
-                        }
-                        if (posts != null) {
-                            item(key = "new-photo") {
-                                NewPhotoCard(onCamera = photoPicker::takePicture, onGallery = photoPicker::pickFromGallery)
                             }
                         }
                         if (posts != null && posts.isEmpty()) {
