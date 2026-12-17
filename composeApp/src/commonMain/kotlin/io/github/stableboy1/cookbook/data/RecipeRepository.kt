@@ -212,6 +212,14 @@ class RecipeRepository(
 
     suspend fun unplan(mealId: Long) = dao.deletePlanned(mealId)
 
+    suspend fun movePlanned(mealId: Long, day: Int) = dao.movePlanned(mealId, day)
+
+    suspend fun swapPlanned(a: PlannedMeal, b: PlannedMeal) = dao.swapPlanned(a.id, a.day, b.id, b.day)
+
+    /** A week menu: the recipes on [firstDay], the day after, and so on. */
+    suspend fun planDays(recipeIds: List<Long>, firstDay: Int) =
+        dao.insertPlannedAll(recipeIds.mapIndexed { i, id -> PlannedMealEntity(day = firstDay + i, recipeId = id) })
+
     fun observeRecipe(id: Long): Flow<Recipe?> = dao.observeRecipe(id).map { it?.toRecipe() }
 
     suspend fun getRecipe(id: Long): Recipe? = dao.getRecipe(id)?.toRecipe()

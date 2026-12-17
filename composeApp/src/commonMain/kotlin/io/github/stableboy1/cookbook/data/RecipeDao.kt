@@ -309,4 +309,17 @@ abstract class RecipeDao {
 
     @Query("DELETE FROM planned_meals WHERE recipeId = :recipeId")
     abstract suspend fun deletePlannedOfRecipe(recipeId: Long)
+
+    @Query("UPDATE planned_meals SET day = :day WHERE id = :id")
+    abstract suspend fun movePlanned(id: Long, day: Int)
+
+    /** Two planned recipes trade days. */
+    @Transaction
+    open suspend fun swapPlanned(a: Long, aDay: Int, b: Long, bDay: Int) {
+        movePlanned(a, bDay)
+        movePlanned(b, aDay)
+    }
+
+    @Insert
+    abstract suspend fun insertPlannedAll(meals: List<PlannedMealEntity>)
 }

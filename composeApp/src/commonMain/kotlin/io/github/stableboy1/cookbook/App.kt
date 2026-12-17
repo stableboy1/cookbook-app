@@ -21,6 +21,8 @@ import io.github.stableboy1.cookbook.ui.components.LocalNavAnimation
 import io.github.stableboy1.cookbook.ui.components.LocalSharedTransition
 import io.github.stableboy1.cookbook.ui.plan.PlanScreen
 import io.github.stableboy1.cookbook.ui.plan.PlanViewModel
+import io.github.stableboy1.cookbook.ui.wheel.WheelScreen
+import io.github.stableboy1.cookbook.ui.wheel.WheelViewModel
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -80,8 +82,12 @@ object FeedRoute
 @Serializable
 data class FriendRecipesRoute(val friendId: String)
 
+/** [day]: a day in the week to show first (Int.MIN_VALUE = this week). */
 @Serializable
-object PlanRoute
+data class PlanRoute(val day: Int = Int.MIN_VALUE)
+
+@Serializable
+object WheelRoute
 
 /**
  * [onDarkTheme] lets the platform match its status/navigation bar icons.
@@ -185,15 +191,28 @@ private fun AppContent(
                     hasFriendRequests = friends.incoming.isNotEmpty() || newPosts,
                     onFriends = { if (entry.isActive()) nav.navigate(FeedRoute) },
                     timers = container.timers,
-                    onPlan = { if (entry.isActive()) nav.navigate(PlanRoute) },
+                    onPlan = { if (entry.isActive()) nav.navigate(PlanRoute()) },
                 )
               }
             }
             composable<PlanRoute> { entry ->
+                val day = entry.toRoute<PlanRoute>().day
                 PlanScreen(
-                    viewModel = viewModel { PlanViewModel(container.repository) },
+                    viewModel = viewModel { PlanViewModel(container.repository, day.takeIf { it != Int.MIN_VALUE }) },
                     onBack = { nav.popIfActive(entry) },
                     onOpenRecipe = { id -> if (entry.isActive()) nav.navigate(DetailRoute(id)) },
+                    onSpin = { if (entry.isActive()) nav.navigate(WheelRoute) },
+                )
+            }
+            composable<WheelRoute> { entry ->
+                WheelScreen(
+                    viewModel = viewModel { WheelViewModel(container.repository) },
+                    onBack = { nav.popIfActive(entry) },
+                    onOpenRecipe = { id -> if (entry.isActive()) nav.navigate(DetailRoute(id)) },
+                    onPlanned = { day ->
+                        // Show the menu on the calendar; Back then goes Home.
+                        nav.navigate(PlanRoute(day)) { popUpTo<HomeRoute> { inclusive = false } }
+                    },
                 )
             }
             composable<SettingsRoute> { entry ->

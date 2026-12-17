@@ -45,6 +45,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material.icons.filled.Casino
+import androidx.compose.material.icons.filled.SwapVert
+import io.github.stableboy1.cookbook.resources.plan_move
+import io.github.stableboy1.cookbook.resources.plan_moving
+import io.github.stableboy1.cookbook.resources.plan_spin_card
+import io.github.stableboy1.cookbook.resources.wheel_title
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -76,9 +85,9 @@ import org.jetbrains.compose.resources.stringResource
  * A simple week planner: each day lists the recipes you want to cook, "Add" picks one.
  * Tap a recipe to open it.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-fun PlanScreen(viewModel: PlanViewModel, onBack: () -> Unit, onOpenRecipe: (Long) -> Unit) {
+fun PlanScreen(viewModel: PlanViewModel, onBack: () -> Unit, onOpenRecipe: (Long) -> Unit, onSpin: () -> Unit) {
     val planned by viewModel.planned.collectAsStateWithLifecycle()
     var addingTo by rememberSaveable { mutableStateOf<Int?>(null) }
     val today = todayEpochDay()
@@ -92,6 +101,11 @@ fun PlanScreen(viewModel: PlanViewModel, onBack: () -> Unit, onOpenRecipe: (Long
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))
+                    }
+                },
+                actions = {
+                    IconButton(onClick = onSpin) {
+                        Icon(Icons.Filled.Casino, contentDescription = stringResource(Res.string.wheel_title))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
@@ -111,6 +125,25 @@ fun PlanScreen(viewModel: PlanViewModel, onBack: () -> Unit, onOpenRecipe: (Long
                 )
             }
             item {
+                // Not sure what to cook? The wheel fills a whole week in one go.
+                Surface(
+                    onClick = onSpin,
+                    shape = MaterialTheme.shapes.large,
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+                        Icon(Icons.Filled.Casino, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                        Text(
+                            stringResource(Res.string.plan_spin_card),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.padding(start = 12.dp),
+                        )
+                    }
+                }
+            }
+            item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = viewModel::previousWeek) {
                         Icon(Icons.Filled.ChevronLeft, contentDescription = stringResource(Res.string.plan_previous_week))
@@ -128,15 +161,37 @@ fun PlanScreen(viewModel: PlanViewModel, onBack: () -> Unit, onOpenRecipe: (Long
                     }
                 }
             }
+            viewModel.moving?.let { m ->
+                stickyHeader(key = "moving") {
+                    Surface(
+                        shape = MaterialTheme.shapes.large,
+                        color = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp)) {
+                            Text(stringResource(Res.string.plan_moving, m.title), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                            TextButton(onClick = viewModel::cancelMove) {
+                                Text(stringResource(Res.string.cancel), color = MaterialTheme.colorScheme.onPrimary)
+                            }
+                        }
+                    }
+                }
+            }
             items((0..6).map { start + it }, key = { it }) { day ->
                 DayCard(
                     day = day,
                     isToday = day == today,
                     isPast = day < today,
                     meals = planned.orEmpty().filter { it.day == day },
+                    moving = viewModel.moving,
                     onAdd = { addingTo = day },
                     onOpen = onOpenRecipe,
                     onRemove = viewModel::remove,
+                    onMove = viewModel::startMove,
+                    onDropHere = { viewModel.moveTo(day) },
+                    onSwap = viewModel::swapWith,
+                    modifier = Modifier.animateItem(),
                 )
             }
         }
@@ -165,14 +220,22 @@ private fun DayCard(
     isToday: Boolean,
     isPast: Boolean,
     meals: List<PlannedMeal>,
+    moving: PlannedMeal?,
     onAdd: () -> Unit,
     onOpen: (Long) -> Unit,
     onRemove: (Long) -> Unit,
+    onMove: (PlannedMeal) -> Unit,
+    onDropHere: () -> Unit,
+    onSwap: (PlannedMeal) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
+    // While moving, a whole day is a target: tap it to move the recipe there.
+    val target = moving != null && meals.none { it.id == moving.id }
     Surface(
         shape = MaterialTheme.shapes.large,
         color = if (isToday) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLowest,
-        modifier = Modifier.fillMaxWidth(),
+        border = if (target) BorderStroke(2.dp, LocalAccent.current) else null,
+        modifier = modifier.fillMaxWidth().then(if (target) Modifier.clickable(onClick = onDropHere) else Modifier),
     ) {
         Column(Modifier.padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -187,7 +250,7 @@ private fun DayCard(
                     },
                     modifier = Modifier.weight(1f),
                 )
-                TextButton(onClick = onAdd) {
+                if (moving == null) TextButton(onClick = onAdd) {
                     Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                     Text(stringResource(Res.string.plan_add), modifier = Modifier.padding(start = 4.dp))
                 }
@@ -201,9 +264,21 @@ private fun DayCard(
                 )
             }
             meals.forEach { meal ->
+                val isMoving = moving?.id == meal.id
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable { onOpen(meal.recipeId) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 56.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (isMoving) LocalAccent.current.copy(alpha = 0.18f) else Color.Transparent)
+                        .clickable {
+                            when {
+                                moving == null -> onOpen(meal.recipeId)
+                                isMoving -> onMove(meal)   // tap again: stop moving
+                                else -> onSwap(meal)
+                            }
+                        },
                 ) {
                     RecipeImage(
                         photoPath = meal.photoPath,
@@ -219,6 +294,13 @@ private fun DayCard(
                     )
                     if (meal.vegetarian) VegetarianMark(Modifier.padding(start = 6.dp), size = 18.dp)
                     Box(Modifier.weight(1f, fill = true))
+                    IconButton(onClick = { onMove(meal) }) {
+                        Icon(
+                            Icons.Filled.SwapVert,
+                            contentDescription = stringResource(Res.string.plan_move, meal.title),
+                            tint = if (isMoving) LocalAccent.current else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                     IconButton(onClick = { onRemove(meal.id) }) {
                         Icon(
                             Icons.Filled.Close,

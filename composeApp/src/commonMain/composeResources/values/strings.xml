@@ -402,4 +402,26 @@
     <string name="plan_tomorrow">Tomorrow</string>
     <string name="weekdays_short">Mon,Tue,Wed,Thu,Fri,Sat,Sun</string>
     <string name="months_short">Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec</string>
+    <string name="wheel_title">What shall I cook?</string>
+    <string name="wheel_only">Only spin between…</string>
+    <string name="wheel_quick">Quick (30 min)</string>
+    <string name="wheel_count_title">How many recipes?</string>
+    <string name="wheel_count_one">1 recipe</string>
+    <string name="wheel_count_days">%1$d days</string>
+    <string name="wheel_more">One more</string>
+    <string name="wheel_less">One less</string>
+    <string name="wheel_spin">Spin</string>
+    <string name="wheel_spin_n">Spin %1$d times</string>
+    <string name="wheel_candidates">%1$d recipes in the wheel</string>
+    <string name="wheel_none">No recipes match these choices.</string>
+    <string name="wheel_open">Open</string>
+    <string name="wheel_plan_one">Plan</string>
+    <string name="wheel_reroll">Pick another</string>
+    <string name="wheel_add_to_plan">Add to calendar</string>
+    <string name="wheel_start_day">Which day comes first?</string>
+    <string name="wheel_next_monday">Next Monday</string>
+    <string name="wheel_pick_date">Pick a date</string>
+    <string name="plan_spin_card">Not sure what to cook? Spin the wheel</string>
+    <string name="plan_move">Move %1$s</string>
+    <string name="plan_moving">Tap a day to move %1$s there, or another recipe to swap them.</string>
 </resources>

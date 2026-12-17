@@ -400,4 +400,26 @@
     <string name="plan_tomorrow">Morgen</string>
     <string name="weekdays_short">ma,di,wo,do,vr,za,zo</string>
     <string name="months_short">jan,feb,mrt,apr,mei,jun,jul,aug,sep,okt,nov,dec</string>
+    <string name="wheel_title">Wat zal ik koken?</string>
+    <string name="wheel_only">Enkel draaien tussen…</string>
+    <string name="wheel_quick">Snel (30 min)</string>
+    <string name="wheel_count_title">Hoeveel recepten?</string>
+    <string name="wheel_count_one">1 recept</string>
+    <string name="wheel_count_days">%1$d dagen</string>
+    <string name="wheel_more">Eén meer</string>
+    <string name="wheel_less">Eén minder</string>
+    <string name="wheel_spin">Draaien</string>
+    <string name="wheel_spin_n">%1$d keer draaien</string>
+    <string name="wheel_candidates">%1$d recepten in het rad</string>
+    <string name="wheel_none">Geen recepten voor deze keuzes.</string>
+    <string name="wheel_open">Openen</string>
+    <string name="wheel_plan_one">Plannen</string>
+    <string name="wheel_reroll">Kies een ander</string>
+    <string name="wheel_add_to_plan">Aan kalender toevoegen</string>
+    <string name="wheel_start_day">Welke dag eerst?</string>
+    <string name="wheel_next_monday">Volgende maandag</string>
+    <string name="wheel_pick_date">Kies een datum</string>
+    <string name="plan_spin_card">Geen idee wat te koken? Draai aan het rad</string>
+    <string name="plan_move">%1$s verplaatsen</string>
+    <string name="plan_moving">Tik op een dag om %1$s te verplaatsen, of op een ander recept om ze te wisselen.</string>
 </resources>

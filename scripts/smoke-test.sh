@@ -638,6 +638,33 @@ shot home-continue
 tap "Meal plan"
 wait_for "Today"
 shot meal-plan
+# The wheel: spin a 5-day menu and put it on the calendar from next Monday.
+tap "Not sure what to cook? Spin the wheel"
+wait_for "What shall I cook?"
+tap "5 days"
+tap "Spin 5 times"
+sleep 3
+shot wheel-spinning
+sleep 12
+# The menu is below the wheel: scroll down to it.
+for _ in 1 2 3; do
+  [ -n "$(find_node "Add to calendar")" ] && break
+  adb shell input swipe 540 1800 540 600 300
+  sleep 1.5
+done
+wait_for "Add to calendar"
+shot wheel-week-menu
+check_alive
+tap "Add to calendar"
+tap "Next Monday"
+wait_for_prefix "Week of"
+sleep 1
+shot plan-week-menu
+# Move: pick a recipe, then the banner explains where to tap.
+tap_prefix "Move "
+sleep 1
+shot plan-moving
+tap "Cancel"
 check_alive
 tap "Back"
 wait_for "Seppe’s cookbook"
