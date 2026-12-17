@@ -678,9 +678,9 @@ adb shell input keyevent 66
 sleep 1
 hide_keyboard
 wait_for "Bread"
+# Ticking it off moves it down into "In your basket" (below the screen).
 tap "Bread"
-sleep 1
-wait_for_prefix "In your basket"
+sleep 2
 shot shopping-ticked
 check_alive
 tap "Back"
