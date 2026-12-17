@@ -79,6 +79,23 @@ import io.github.stableboy1.cookbook.resources.search_placeholder
 import io.github.stableboy1.cookbook.ui.components.RecipeImage
 import io.github.stableboy1.cookbook.ui.components.VegetarianMark
 import io.github.stableboy1.cookbook.ui.theme.LocalAccent
+import io.github.stableboy1.cookbook.data.BackupService
+import io.github.stableboy1.cookbook.data.ShoppingList
+import io.github.stableboy1.cookbook.platform.ShareRequest
+import io.github.stableboy1.cookbook.platform.rememberRecipeSharer
+import io.github.stableboy1.cookbook.ui.components.unitLabels
+import io.github.stableboy1.cookbook.ui.shopping.ShoppingTab
+import io.github.stableboy1.cookbook.ui.shopping.ShoppingViewModel
+import io.github.stableboy1.cookbook.resources.shopping_clear_all
+import io.github.stableboy1.cookbook.resources.shopping_clear_basket
+import io.github.stableboy1.cookbook.resources.shopping_share
+import io.github.stableboy1.cookbook.resources.shopping_tab_week
+import io.github.stableboy1.cookbook.resources.shopping_title
+import androidx.compose.material.icons.filled.DeleteSweep
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.Tab
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -87,8 +104,22 @@ import org.jetbrains.compose.resources.stringResource
  */
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-fun PlanScreen(viewModel: PlanViewModel, onBack: () -> Unit, onOpenRecipe: (Long) -> Unit, onSpin: () -> Unit) {
+fun PlanScreen(
+    viewModel: PlanViewModel,
+    shopping: ShoppingViewModel,
+    backup: BackupService,
+    initialTab: Int,
+    onBack: () -> Unit,
+    onOpenRecipe: (Long) -> Unit,
+    onSpin: () -> Unit,
+) {
     val planned by viewModel.planned.collectAsStateWithLifecycle()
+    var tab by rememberSaveable { mutableStateOf(initialTab.coerceIn(0, 1)) }
+    val sharer = rememberRecipeSharer(backup)
+    val shoppingItems by shopping.items.collectAsStateWithLifecycle()
+    val labels = unitLabels()
+    val shareTitle = stringResource(Res.string.shopping_title)
+    var confirmClear by rememberSaveable { mutableStateOf(false) }
     var addingTo by rememberSaveable { mutableStateOf<Int?>(null) }
     val today = todayEpochDay()
     val start = viewModel.weekStart
@@ -104,16 +135,42 @@ fun PlanScreen(viewModel: PlanViewModel, onBack: () -> Unit, onOpenRecipe: (Long
                     }
                 },
                 actions = {
-                    IconButton(onClick = onSpin) {
-                        Icon(Icons.Filled.Casino, contentDescription = stringResource(Res.string.wheel_title))
+                    if (tab == 0) {
+                        IconButton(onClick = onSpin) {
+                            Icon(Icons.Filled.Casino, contentDescription = stringResource(Res.string.wheel_title))
+                        }
+                    } else if (!shoppingItems.isNullOrEmpty()) {
+                        IconButton(onClick = {
+                            val lines = ShoppingList.combine(shoppingItems.orEmpty()) { labels[it] ?: it }.filter { !it.checked }
+                            val text = shareTitle + "\n\n" + lines.joinToString("\n") { l ->
+                                "- " + listOf(l.amount, l.name).filter { it.isNotBlank() }.joinToString(" ")
+                            }
+                            sharer.share(ShareRequest(0, shareTitle, text, null, false, shareTitle)) {}
+                        }) {
+                            Icon(Icons.Filled.Share, contentDescription = stringResource(Res.string.shopping_share))
+                        }
+                        IconButton(onClick = { confirmClear = true }) {
+                            Icon(Icons.Filled.DeleteSweep, contentDescription = stringResource(Res.string.shopping_clear_all))
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
         },
     ) { padding ->
+      Column(Modifier.padding(padding).fillMaxSize()) {
+        PrimaryTabRow(selectedTabIndex = tab, containerColor = MaterialTheme.colorScheme.background) {
+            Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text(stringResource(Res.string.shopping_tab_week)) })
+            Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text(stringResource(Res.string.shopping_title)) })
+        }
+        if (tab == 1) {
+            ShoppingTab(
+                viewModel = shopping,
+                weekRecipeIds = planned.orEmpty().map { it.recipeId }.distinct(),
+            )
+        } else
         LazyColumn(
-            modifier = Modifier.padding(padding).fillMaxSize().navigationBarsPadding(),
+            modifier = Modifier.fillMaxSize().navigationBarsPadding(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -195,6 +252,18 @@ fun PlanScreen(viewModel: PlanViewModel, onBack: () -> Unit, onOpenRecipe: (Long
                 )
             }
         }
+      }
+    }
+
+    if (confirmClear) {
+        AlertDialog(
+            onDismissRequest = { confirmClear = false },
+            title = { Text(stringResource(Res.string.shopping_clear_all)) },
+            confirmButton = {
+                TextButton(onClick = { shopping.clearAll(); confirmClear = false }) { Text(stringResource(Res.string.shopping_clear_basket)) }
+            },
+            dismissButton = { TextButton(onClick = { confirmClear = false }) { Text(stringResource(Res.string.cancel)) } },
+        )
     }
 
     addingTo?.let { day ->

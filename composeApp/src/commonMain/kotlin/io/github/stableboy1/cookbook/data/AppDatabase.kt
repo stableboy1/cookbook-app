@@ -24,13 +24,15 @@ import kotlinx.coroutines.IO
         CollectionEntity::class,
         RecipeCollectionCrossRef::class,
         PlannedMealEntity::class,
+        ShoppingItemEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2), // recipes.notes
         AutoMigration(from = 2, to = 3), // recipes.servings, recipes.totalMinutes
         AutoMigration(from = 3, to = 4), // vegetarian, rating, difficulty, last opened; collections; calendar
+        AutoMigration(from = 4, to = 5), // shopping list
     ],
 )
 @ConstructedBy(AppDatabaseConstructor::class)

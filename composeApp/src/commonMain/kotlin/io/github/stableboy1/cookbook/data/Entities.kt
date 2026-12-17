@@ -199,3 +199,16 @@ data class PlannedRow(val id: Long, val day: Int, val recipeId: Long, val title:
 
 /** The membership of every recipe, for filtering on Home (query result, not a table). */
 data class RecipeCollectionRow(val recipeId: Long, val collectionId: Long)
+
+/** One line on the shopping list: from a recipe ([recipeId]) or typed in (null). */
+@Entity(tableName = "shopping_items")
+data class ShoppingItemEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val quantity: String = "",
+    val unit: String = "",
+    val name: String,
+    val recipeId: Long? = null,
+    val recipeTitle: String? = null,
+    @ColumnInfo(defaultValue = "0") val checked: Boolean = false,
+    val createdAt: Long = 0,
+)

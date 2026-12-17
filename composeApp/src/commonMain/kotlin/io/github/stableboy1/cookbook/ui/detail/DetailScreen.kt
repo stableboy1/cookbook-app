@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.outlined.Circle
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextDecoration
@@ -109,6 +110,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.material.icons.filled.Straighten
+import androidx.compose.material.icons.filled.Calculate
+import io.github.stableboy1.cookbook.data.UnitConverter
+import io.github.stableboy1.cookbook.ui.components.LocalMetric
+import io.github.stableboy1.cookbook.ui.components.ConverterSheet
+import io.github.stableboy1.cookbook.resources.metric_toggle
+import io.github.stableboy1.cookbook.resources.converter_title
 import io.github.stableboy1.cookbook.ui.components.formatMinutes
 import io.github.stableboy1.cookbook.ui.components.sharedRecipePhoto
 import androidx.compose.ui.semantics.contentDescription
@@ -147,6 +156,11 @@ import io.github.stableboy1.cookbook.ui.share.rememberShareRecipe
 import io.github.stableboy1.cookbook.ui.theme.LocalAccent
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
+import androidx.compose.material.icons.filled.AddShoppingCart
+import androidx.compose.material3.AssistChipDefaults
+import io.github.stableboy1.cookbook.resources.shopping_add_recipe
+import io.github.stableboy1.cookbook.resources.shopping_added
+import io.github.stableboy1.cookbook.resources.shopping_open
 import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -160,9 +174,12 @@ fun DetailScreen(
     onBack: () -> Unit,
     onEdit: () -> Unit,
     onFriends: () -> Unit,
+    onOpenShopping: () -> Unit,
 ) {
     var sharingWithFriends by rememberSaveable { mutableStateOf(false) }
     var scale by rememberSaveable { mutableStateOf(1.0) }
+    var metric by rememberSaveable { mutableStateOf(false) }
+    var converter by rememberSaveable { mutableStateOf(false) }
     var checked by rememberSaveable { mutableStateOf(listOf<Int>()) }
     var cooking by rememberSaveable { mutableStateOf(false) }
     PlatformBackHandler(enabled = cooking) { cooking = false }
@@ -239,6 +256,7 @@ fun DetailScreen(
                 timers.start(stepLabel.replace("%1\$d", step.toString()).replace("%2\$s", recipe.title), seconds.toLong())
             }
             val toggle = { index: Int -> checked = if (index in checked) checked - index else checked + index }
+            CompositionLocalProvider(LocalMetric provides metric) {
             if (cooking) {
                 CookingMode(
                     recipe = recipe,
@@ -273,8 +291,23 @@ fun DetailScreen(
                 onRate = viewModel::setRating,
                 onCollections = { collectionsSheet = true },
                 onPlan = { planning = true },
+                onMetric = { metric = !metric },
+                onConverter = { converter = true },
+                onShopping = {
+                    viewModel.addToShopping(scale)
+                    scope.launch {
+                        snackbar.currentSnackbarData?.dismiss()
+                        val result = snackbar.showSnackbar(
+                            getString(Res.string.shopping_added),
+                            actionLabel = getString(Res.string.shopping_open),
+                            duration = SnackbarDuration.Short,
+                        )
+                        if (result == SnackbarResult.ActionPerformed) onOpenShopping()
+                    }
+                },
                 modifier = Modifier.padding(padding),
             )
+            }
         }
     }
 
@@ -361,6 +394,8 @@ fun DetailScreen(
         )
     }
 
+    if (converter) ConverterSheet(onDismiss = { converter = false })
+
     if (confirmDelete && recipe != null) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
@@ -386,6 +421,9 @@ fun DetailScreen(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun RecipeContent(
+    onMetric: () -> Unit,
+    onConverter: () -> Unit,
+    onShopping: () -> Unit,
     recipe: Recipe,
     scale: Double,
     onScale: (Double) -> Unit,
@@ -506,6 +544,34 @@ private fun RecipeContent(
             if (recipe.ingredients.any { scalable(it).let { i -> QuantityScaler.scale(i.quantity, 2.0) != i.quantity } }) {
                 item { ScaleChips(scale, onScale, Modifier.padding(start = 20.dp, end = 20.dp, bottom = 4.dp)) }
             }
+            // American amounts (cups, oz, °F): show them in metric, or open the converter.
+            val convertible = recipe.ingredients.any { UnitConverter.convert(it) != null } ||
+                recipe.steps.any { UnitConverter.hasFahrenheit(it) }
+            item {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 4.dp),
+                ) {
+                    AssistChip(
+                        onClick = onShopping,
+                        label = { Text(stringResource(Res.string.shopping_add_recipe)) },
+                        leadingIcon = { Icon(Icons.Filled.AddShoppingCart, contentDescription = null, modifier = Modifier.size(AssistChipDefaults.IconSize)) },
+                    )
+                    if (convertible) {
+                        FilterChip(
+                            selected = LocalMetric.current,
+                            onClick = onMetric,
+                            label = { Text(stringResource(Res.string.metric_toggle)) },
+                            leadingIcon = { Icon(Icons.Filled.Straighten, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) },
+                        )
+                    }
+                    TextButton(onClick = onConverter) {
+                        Icon(Icons.Filled.Calculate, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Text(stringResource(Res.string.converter_title), modifier = Modifier.padding(start = 6.dp))
+                    }
+                }
+            }
             itemsIndexed(recipe.ingredients) { index, ingredient ->
                 IngredientLine(ingredient, scale, index in checked) { onToggle(index) }
                 if (index < recipe.ingredients.lastIndex) {
@@ -556,8 +622,10 @@ private fun SectionTitle(text: String) {
 @Composable
 internal fun IngredientLine(original: Ingredient, scale: Double, checked: Boolean, onToggle: () -> Unit) {
     // A free-text line ("200 gr flour") is split only when scaled, so its amount can change.
-    val ingredient = if (scale != 1.0) scalable(original) else original
-    val amount = amountText(ingredient, scale)
+    val metric = if (LocalMetric.current) UnitConverter.convert(original, scale) else null
+    val ingredient = metric ?: if (scale != 1.0) scalable(original) else original
+    // A converted amount is already scaled.
+    val amount = amountText(ingredient, if (metric != null) 1.0 else scale)
     // Ticking off fades the line and fills the circle, softly.
     val faded by animateColorAsState(
         if (checked) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f) else MaterialTheme.colorScheme.onSurface,
@@ -566,7 +634,7 @@ internal fun IngredientLine(original: Ingredient, scale: Double, checked: Boolea
     val amountColor by animateColorAsState(
         when {
             checked -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-            scale != 1.0 -> MaterialTheme.colorScheme.primary
+            scale != 1.0 || metric != null -> MaterialTheme.colorScheme.primary
             else -> MaterialTheme.colorScheme.onSurface
         },
         tween(Motion.SHORT),
@@ -639,7 +707,8 @@ private fun InfoItem(icon: ImageVector, text: String) {
 /** "45 min", "1 h 30 min". */
 /** A step with its times ("20 min") as tap-to-start timer buttons. */
 @Composable
-internal fun stepText(text: String, onTime: (Int) -> Unit): AnnotatedString {
+internal fun stepText(original: String, onTime: (Int) -> Unit): AnnotatedString {
+    val text = if (LocalMetric.current) UnitConverter.addCelsius(original) else original
     val accent = MaterialTheme.colorScheme.primary
     val chipBackground = MaterialTheme.colorScheme.primaryContainer
     return remember(text, accent, chipBackground) {

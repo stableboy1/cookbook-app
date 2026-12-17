@@ -32,6 +32,17 @@ object QuantityScaler {
         return out.toString()
     }
 
+    /** The number(s) in an amount: "1 1/2" → [1.5], "2-3" → [2, 3]; null if it isn't just numbers. */
+    fun values(quantity: String): List<Double>? {
+        val matches = number.findAll(quantity).toList()
+        if (matches.isEmpty() || matches.size > 2) return null
+        var rest = quantity
+        matches.reversed().forEach { rest = rest.removeRange(it.range) }
+        val leftover = rest.trim()
+        if (leftover.isNotEmpty() && !(matches.size == 2 && separators.matches(leftover))) return null
+        return matches.map { valueOf(it) ?: return null }
+    }
+
     private fun valueOf(m: MatchResult): Double? {
         val g = m.groupValues
         return when {

@@ -324,6 +324,44 @@ class RecipeRepository(
         photoStorage.cleanUp(keep)
     }
 
+    // ---- Shopping list ----
+
+    fun observeShopping(): Flow<List<ShoppingItemEntity>> = dao.observeShopping()
+
+    /** Adds a recipe's ingredients (scaled by [scale]); free-text lines are split into amount and name. */
+    suspend fun addToShopping(recipeId: Long, scale: Double = 1.0) {
+        val recipe = getRecipe(recipeId) ?: return
+        val now = Clock.System.now().toEpochMilliseconds()
+        dao.insertShopping(recipe.ingredients.filter { it.name.isNotBlank() }.map { original ->
+            val i = if (original.quantity.isBlank() && original.unit.isBlank()) IngredientParser.parseLine(original.name) else original
+            ShoppingItemEntity(
+                quantity = QuantityScaler.scale(i.quantity, scale),
+                unit = i.unit,
+                name = i.name,
+                recipeId = recipe.id,
+                recipeTitle = recipe.title,
+                createdAt = now,
+            )
+        })
+    }
+
+    /** A typed line ("2 l milk"). */
+    suspend fun addShoppingText(text: String) {
+        val line = text.trim().takeIf { it.isNotEmpty() } ?: return
+        val i = IngredientParser.parseLine(line)
+        dao.insertShopping(listOf(ShoppingItemEntity(quantity = i.quantity, unit = i.unit, name = i.name, createdAt = Clock.System.now().toEpochMilliseconds())))
+    }
+
+    suspend fun setShoppingChecked(ids: List<Long>, checked: Boolean) = dao.setShoppingChecked(ids, checked)
+
+    suspend fun deleteShopping(ids: List<Long>) = dao.deleteShopping(ids)
+
+    suspend fun removeRecipeFromShopping(recipeId: Long) = dao.deleteShoppingOfRecipe(recipeId)
+
+    suspend fun clearCheckedShopping() = dao.deleteCheckedShopping()
+
+    suspend fun clearShopping() = dao.deleteAllShopping()
+
     // ---- Unsaved draft of the add/edit screen ----
 
     private val draftJson = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }

@@ -666,6 +666,23 @@ sleep 1
 shot plan-moving
 tap "Cancel"
 check_alive
+# Shopping list: add the week's meals and a typed item, then tick it off.
+tap "Shopping list"
+wait_for_prefix "Add this week"
+tap_prefix "Add this week"
+sleep 2
+shot shopping-week
+tap "Add an item"
+type_text "Bread"
+adb shell input keyevent 66
+sleep 1
+hide_keyboard
+wait_for "Bread"
+tap "Bread"
+sleep 1
+wait_for_prefix "In your basket"
+shot shopping-ticked
+check_alive
 tap "Back"
 wait_for "Seppe’s cookbook"
 

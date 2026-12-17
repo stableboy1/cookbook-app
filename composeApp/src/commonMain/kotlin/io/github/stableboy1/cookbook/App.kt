@@ -1,5 +1,6 @@
 package io.github.stableboy1.cookbook
 
+import io.github.stableboy1.cookbook.ui.shopping.ShoppingViewModel
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -84,7 +85,7 @@ data class FriendRecipesRoute(val friendId: String)
 
 /** [day]: a day in the week to show first (Int.MIN_VALUE = this week). */
 @Serializable
-data class PlanRoute(val day: Int = Int.MIN_VALUE)
+data class PlanRoute(val day: Int = Int.MIN_VALUE, val tab: Int = 0)
 
 @Serializable
 object WheelRoute
@@ -202,9 +203,13 @@ private fun AppContent(
               }
             }
             composable<PlanRoute> { entry ->
-                val day = entry.toRoute<PlanRoute>().day
+                val route = entry.toRoute<PlanRoute>()
+                val day = route.day
                 PlanScreen(
                     viewModel = viewModel { PlanViewModel(container.repository, day.takeIf { it != Int.MIN_VALUE }) },
+                    shopping = viewModel { ShoppingViewModel(container.repository) },
+                    backup = container.backup,
+                    initialTab = route.tab,
                     onBack = { nav.popIfActive(entry) },
                     onOpenRecipe = { id -> if (entry.isActive()) nav.navigate(DetailRoute(id)) },
                     onSpin = { if (entry.isActive()) nav.navigate(WheelRoute) },
@@ -278,6 +283,7 @@ private fun AppContent(
                     onFriends = { if (entry.isActive()) nav.navigate(FriendsRoute) },
                     onBack = { nav.popIfActive(entry) },
                     onEdit = { if (entry.isActive()) nav.navigate(EditRoute(id)) },
+                    onOpenShopping = { if (entry.isActive()) nav.navigate(PlanRoute(tab = 1)) },
                 )
               }
             }

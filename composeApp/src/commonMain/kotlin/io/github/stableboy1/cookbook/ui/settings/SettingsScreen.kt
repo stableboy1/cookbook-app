@@ -49,6 +49,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material.icons.filled.Calculate
+import io.github.stableboy1.cookbook.ui.components.ConverterSheet
+import io.github.stableboy1.cookbook.resources.converter_title
+import io.github.stableboy1.cookbook.resources.converter_hint
 import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material.icons.filled.Alarm
 import io.github.stableboy1.cookbook.resources.timer_vibrate
@@ -207,6 +214,9 @@ fun SettingsScreen(
                     icon = Icons.Filled.Vibration,
                 )
             }
+            var converter by rememberSaveable { mutableStateOf(false) }
+            LinkRow(Icons.Filled.Calculate, Res.string.converter_title, Res.string.converter_hint) { converter = true }
+            if (converter) ConverterSheet(onDismiss = { converter = false })
             timerSound?.let { on ->
                 SwitchRow(
                     title = stringResource(Res.string.timer_sound),

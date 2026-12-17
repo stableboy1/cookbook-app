@@ -51,6 +51,10 @@ class DetailViewModel(
         viewModelScope.launch { repository.plan(recipeId, day) }
     }
 
+    fun addToShopping(scale: Double) {
+        viewModelScope.launch { repository.addToShopping(recipeId, scale) }
+    }
+
     fun toggleFavorite() {
         val recipe = (state.value as? DetailState.Loaded)?.recipe ?: return
         viewModelScope.launch { repository.setFavorite(recipe.id, !recipe.isFavorite) }

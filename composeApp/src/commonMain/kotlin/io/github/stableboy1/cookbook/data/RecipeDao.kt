@@ -310,6 +310,29 @@ abstract class RecipeDao {
     @Query("DELETE FROM planned_meals WHERE recipeId = :recipeId")
     abstract suspend fun deletePlannedOfRecipe(recipeId: Long)
 
+    // ---- Shopping list ----
+
+    @Query("SELECT * FROM shopping_items ORDER BY createdAt, id")
+    abstract fun observeShopping(): Flow<List<ShoppingItemEntity>>
+
+    @Insert
+    abstract suspend fun insertShopping(items: List<ShoppingItemEntity>)
+
+    @Query("UPDATE shopping_items SET checked = :checked WHERE id IN (:ids)")
+    abstract suspend fun setShoppingChecked(ids: List<Long>, checked: Boolean)
+
+    @Query("DELETE FROM shopping_items WHERE id IN (:ids)")
+    abstract suspend fun deleteShopping(ids: List<Long>)
+
+    @Query("DELETE FROM shopping_items WHERE recipeId = :recipeId")
+    abstract suspend fun deleteShoppingOfRecipe(recipeId: Long)
+
+    @Query("DELETE FROM shopping_items WHERE checked = 1")
+    abstract suspend fun deleteCheckedShopping()
+
+    @Query("DELETE FROM shopping_items")
+    abstract suspend fun deleteAllShopping()
+
     @Query("UPDATE planned_meals SET day = :day WHERE id = :id")
     abstract suspend fun movePlanned(id: Long, day: Int)
 

@@ -36,7 +36,18 @@
 - Recipe wheel (filters; 1 recipe or a 5/7/x-day menu, then add to the calendar)
 - Animations: save tick, “I made this” burst, timer bell, badge bounce, photo grows into the recipe page
 
+## Notifications + shopping round (build 68+)
+- In-app notifications (bell on the Feed): likes, comments, replies, friend requests, shares, posts, messages
+- Tap a name in comments: add as friend (messages stay friends-only)
+- Timer: vibrate on, sound off by default (Settings)
+- Forgot password with an emailed code (needs Brevo SMTP + `{{ .Token }}` in the Supabase template)
+- Unsaved recipe draft kept; time on cards, time filter, “Quickest first”
+- Unit converter + “Metric” toggle (cups → ml only, never grams; oz/lb → g; °F → °C)
+- Shopping list tab in Meal plan (from a recipe, picked recipes, or this week; sums equal items; share) (DB v5)
+- Later: scan a cookbook page (ML Kit text recognition + review)
+
 ## Next
+- Polish: recipe text size, tablet layouts, web import servings/time
 - iPhone web app (PWA) on Cloudflare Pages: see the plan doc
 
 ## Milestone 2 (done)
