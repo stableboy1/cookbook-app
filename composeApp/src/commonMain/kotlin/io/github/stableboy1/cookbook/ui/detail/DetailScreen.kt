@@ -168,6 +168,15 @@ import androidx.compose.ui.graphics.Color
 import io.github.stableboy1.cookbook.resources.vegetarian
 import io.github.stableboy1.cookbook.resources.vegetarian_off
 import io.github.stableboy1.cookbook.resources.vegetarian_on
+import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material3.SmallFloatingActionButton
+import io.github.stableboy1.cookbook.platform.rememberPhotoPicker
+import io.github.stableboy1.cookbook.ui.edit.PhotoCropDialog
+import io.github.stableboy1.cookbook.resources.photo_change
+import io.github.stableboy1.cookbook.resources.photo_take
+import io.github.stableboy1.cookbook.resources.photo_from_gallery
+import io.github.stableboy1.cookbook.resources.edit_section
 import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -180,10 +189,20 @@ fun DetailScreen(
     social: SocialService,
     onBack: () -> Unit,
     onEdit: () -> Unit,
+    onEditStep: (Int) -> Unit,
     onFriends: () -> Unit,
     onOpenShopping: () -> Unit,
 ) {
     var sharingWithFriends by rememberSaveable { mutableStateOf(false) }
+    // "Change photo" on the recipe page: pick or take one, frame it, saved right away.
+    val photoPicker = rememberPhotoPicker(onPhoto = viewModel::onPhotoPicked, onError = {})
+    viewModel.adjustingPhoto?.let { path ->
+        PhotoCropDialog(
+            path = path,
+            onDone = { viewModel.onPhotoAdjusted(it) },
+            onCancel = { viewModel.onPhotoAdjusted(null) },
+        )
+    }
     var scale by rememberSaveable { mutableStateOf(1.0) }
     var metric by rememberSaveable { mutableStateOf(false) }
     var converter by rememberSaveable { mutableStateOf(false) }
@@ -300,6 +319,8 @@ fun DetailScreen(
                 onPlan = { planning = true },
                 onMetric = { metric = !metric },
                 onConverter = { converter = true },
+                onEditStep = onEditStep,
+                onChangePhoto = { camera -> if (camera) photoPicker.takePicture() else photoPicker.pickFromGallery() },
                 onVegetarian = { on ->
                     viewModel.setVegetarian(on)
                     scope.launch {
@@ -440,6 +461,8 @@ private fun RecipeContent(
     onConverter: () -> Unit,
     onShopping: () -> Unit,
     onVegetarian: (Boolean) -> Unit,
+    onEditStep: (Int) -> Unit,
+    onChangePhoto: (camera: Boolean) -> Unit,
     recipe: Recipe,
     scale: Double,
     onScale: (Double) -> Unit,
@@ -459,11 +482,36 @@ private fun RecipeContent(
         contentPadding = PaddingValues(bottom = 32.dp),
     ) {
         item {
-            RecipeImage(
-                photoPath = recipe.photoPath,
-                contentDescription = recipe.title,
-                modifier = Modifier.sharedRecipePhoto(recipe.id).fillMaxWidth().aspectRatio(4f / 3f),
-            )
+            Box {
+                RecipeImage(
+                    photoPath = recipe.photoPath,
+                    contentDescription = recipe.title,
+                    modifier = Modifier.sharedRecipePhoto(recipe.id).fillMaxWidth().aspectRatio(4f / 3f),
+                )
+                // Quick photo change, without opening the editor.
+                var photoMenu by remember { mutableStateOf(false) }
+                Box(Modifier.align(Alignment.BottomEnd).padding(12.dp)) {
+                    SmallFloatingActionButton(
+                        onClick = { photoMenu = true },
+                        containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
+                        contentColor = LocalAccent.current,
+                    ) {
+                        Icon(Icons.Filled.PhotoCamera, contentDescription = stringResource(Res.string.photo_change))
+                    }
+                    DropdownMenu(expanded = photoMenu, onDismissRequest = { photoMenu = false }) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(Res.string.photo_take)) },
+                            leadingIcon = { Icon(Icons.Filled.PhotoCamera, contentDescription = null) },
+                            onClick = { photoMenu = false; onChangePhoto(true) },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(Res.string.photo_from_gallery)) },
+                            leadingIcon = { Icon(Icons.Filled.PhotoLibrary, contentDescription = null) },
+                            onClick = { photoMenu = false; onChangePhoto(false) },
+                        )
+                    }
+                }
+            }
         }
         item {
             Row(
@@ -564,13 +612,13 @@ private fun RecipeContent(
             }
         }
         if (recipe.ingredients.isNotEmpty()) {
-            item { SectionTitle(stringResource(Res.string.section_ingredients)) }
+            item { SectionTitle(stringResource(Res.string.section_ingredients)) { onEditStep(1) } }
             if (recipe.ingredients.any { scalable(it).let { i -> QuantityScaler.scale(i.quantity, 2.0) != i.quantity } }) {
                 item { ScaleChips(scale, onScale, Modifier.padding(start = 20.dp, end = 20.dp, bottom = 4.dp)) }
             }
             // American amounts (cups, oz, °F): show them in metric, or open the converter.
             val convertible = recipe.ingredients.any { UnitConverter.convert(it) != null } ||
-                recipe.steps.any { UnitConverter.hasFahrenheit(it) }
+                recipe.steps.any { UnitConverter.hasFahrenheit(it) } || UnitConverter.hasFahrenheit(recipe.notes)
             item {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -607,13 +655,13 @@ private fun RecipeContent(
             }
         }
         if (recipe.steps.isNotEmpty()) {
-            item { SectionTitle(stringResource(Res.string.section_steps)) }
+            item { SectionTitle(stringResource(Res.string.section_steps)) { onEditStep(2) } }
             itemsIndexed(recipe.steps) { index, step ->
                 StepLine(number = index + 1, text = step, onTime = { seconds -> onStepTime(index + 1, seconds) })
             }
         }
         if (recipe.notes.isNotBlank()) {
-            item { SectionTitle(stringResource(Res.string.section_extra_info)) }
+            item { SectionTitle(stringResource(Res.string.section_extra_info)) { onEditStep(3) } }
             item {
                 Surface(
                     shape = MaterialTheme.shapes.medium,
@@ -621,7 +669,7 @@ private fun RecipeContent(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
                 ) {
                     Text(
-                        recipe.notes,
+                        if (LocalMetric.current) UnitConverter.addCelsius(recipe.notes) else recipe.notes,
                         style = MaterialTheme.typography.bodyLarge,
                         modifier = Modifier.padding(16.dp),
                     )
@@ -633,13 +681,29 @@ private fun RecipeContent(
 }
 
 @Composable
-private fun SectionTitle(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.titleLarge,
-        color = LocalAccent.current,
-        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 8.dp),
-    )
+private fun SectionTitle(text: String, onEdit: (() -> Unit)? = null) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 24.dp, bottom = 8.dp),
+    ) {
+        Text(
+            text,
+            style = MaterialTheme.typography.titleLarge,
+            color = LocalAccent.current,
+            modifier = Modifier.weight(1f),
+        )
+        // Pencil: opens the editor right at this part.
+        if (onEdit != null) {
+            IconButton(onClick = onEdit) {
+                Icon(
+                    Icons.Filled.Edit,
+                    contentDescription = stringResource(Res.string.edit_section, text),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
+    }
 }
 
 /** One ingredient. Tapping it ticks it off (struck through) while cooking. */

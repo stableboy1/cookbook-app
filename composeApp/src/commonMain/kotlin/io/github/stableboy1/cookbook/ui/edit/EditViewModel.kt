@@ -30,6 +30,7 @@ data class StepRow(val key: Long, val text: String = "")
 class EditViewModel(
     private val repository: RecipeRepository,
     private val recipeId: Long,
+    initialStep: Int = 0,
 ) : ViewModel() {
 
     val isNew = recipeId == 0L
@@ -38,7 +39,7 @@ class EditViewModel(
         private set
     var missing by mutableStateOf(false)
         private set
-    var step by mutableIntStateOf(0)
+    var step by mutableIntStateOf(initialStep.coerceIn(0, LAST_STEP))
         private set
     var title by mutableStateOf("")
         private set

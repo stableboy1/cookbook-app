@@ -104,15 +104,27 @@ object UnitConverter {
         return Ingredient(amount, parts.first().second, name)
     }
 
-    private val fahrenheit = Regex("""(\d{2,3})\s*(?:°\s*F|º\s*F|degrees\s*F(?:ahrenheit)?|F\b(?=[\s.,;)]|$))""")
+    /** "350°F", "15 fahrenheit", "400 degrees F": clearly Fahrenheit, any temperature. */
+    private val fahrenheit = Regex("""(-?\d{1,3})\s*(?:[°º]\s*F|degrees?\s*(?:F|fahrenheit)|fahrenheit)\b""", RegexOption.IGNORE_CASE)
 
-    /** "Bake at 350°F" → "Bake at 350°F (175 °C)". Celsius rounded to 5, like oven dials. */
-    fun addCelsius(text: String): String = fahrenheit.replace(text) { m ->
-        val f = m.groupValues[1].toInt()
-        if (f < 90) return@replace m.value
-        val c = ((f - 32) * 5.0 / 9 / 5).roundToLong() * 5
-        "${m.value} ($c °C)"
+    /** A bare "350 F": only oven temperatures (90 and up), so "2 F" stays alone. */
+    private val bareF = Regex("""(\d{2,3})\s*F\b(?=[\s.,;)]|$)""")
+
+    private fun celsius(f: Int): Long {
+        val c = (f - 32) * 5.0 / 9
+        // Oven temperatures round to 5 like the dials; others to whole degrees.
+        return if (f >= 90) (c / 5).roundToLong() * 5 else c.roundToLong()
     }
 
-    fun hasFahrenheit(text: String): Boolean = fahrenheit.findAll(text).any { it.groupValues[1].toInt() >= 90 }
+    /** "Bake at 350°F" → "Bake at 350°F (175 °C)"; "15 fahrenheit" → "15 fahrenheit (-9 °C)". */
+    fun addCelsius(text: String): String {
+        val explicit = fahrenheit.replace(text) { m -> "${m.value} (${celsius(m.groupValues[1].toInt())} °C)" }
+        return bareF.replace(explicit) { m ->
+            val f = m.groupValues[1].toInt()
+            if (f < 90) m.value else "${m.value} (${celsius(f)} °C)"
+        }
+    }
+
+    fun hasFahrenheit(text: String): Boolean =
+        fahrenheit.containsMatchIn(text) || bareF.findAll(text).any { it.groupValues[1].toInt() >= 90 }
 }

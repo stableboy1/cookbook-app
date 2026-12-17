@@ -106,6 +106,11 @@ import io.github.stableboy1.cookbook.resources.show_as_grid
 import io.github.stableboy1.cookbook.resources.show_as_list
 import io.github.stableboy1.cookbook.ui.components.RecipeImage
 import io.github.stableboy1.cookbook.ui.theme.LocalAccent
+import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material3.OutlinedButton
+import io.github.stableboy1.cookbook.resources.shopping_title
+import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
+import io.github.stableboy1.cookbook.resources.collection_pick
 import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -120,7 +125,11 @@ fun HomeScreen(
     timers: TimerManager,
     onPlan: () -> Unit,
     onOpenDraft: (recipeId: Long) -> Unit,
+    onShopping: () -> Unit,
 ) {
+    val shoppingOpen by viewModel.shoppingOpen.collectAsStateWithLifecycle()
+    var pickingFor by remember { mutableStateOf<RecipeCollection?>(null) }
+    pickingFor?.let { c -> CollectionPickerSheet(c, viewModel) { pickingFor = null } }
     val runningTimers by timers.timers.collectAsStateWithLifecycle()
     val recipes by viewModel.recipes.collectAsStateWithLifecycle()
     val tags by viewModel.tags.collectAsStateWithLifecycle()
@@ -211,19 +220,31 @@ fun HomeScreen(
             Surface(color = MaterialTheme.colorScheme.background) {
               Column {
                 RunningTimers(runningTimers, timers)
-                Button(
-                    onClick = onAddRecipe,
-                    shape = MaterialTheme.shapes.large,
-                    contentPadding = PaddingValues(horizontal = 24.dp),
-                    modifier = Modifier
-                        .navigationBarsPadding()
-                        .padding(horizontal = 16.dp, vertical = 12.dp)
-                        .fillMaxWidth()
-                        .height(60.dp),
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp),
                 ) {
-                    Icon(Icons.Filled.Add, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(Res.string.add_recipe), style = MaterialTheme.typography.titleSmall)
+                    // Shopping list, one tap from Home (count = items still to buy).
+                    OutlinedButton(
+                        onClick = onShopping,
+                        shape = MaterialTheme.shapes.large,
+                        contentPadding = PaddingValues(0.dp),
+                        modifier = Modifier.size(60.dp),
+                    ) {
+                        BadgedBox(badge = { if (shoppingOpen > 0) Badge { Text(if (shoppingOpen > 99) "99+" else "$shoppingOpen") } }) {
+                            Icon(Icons.Filled.ShoppingCart, contentDescription = stringResource(Res.string.shopping_title))
+                        }
+                    }
+                    Button(
+                        onClick = onAddRecipe,
+                        shape = MaterialTheme.shapes.large,
+                        contentPadding = PaddingValues(horizontal = 24.dp),
+                        modifier = Modifier.weight(1f).height(60.dp),
+                    ) {
+                        Icon(Icons.Filled.Add, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(Res.string.add_recipe), style = MaterialTheme.typography.titleSmall)
+                    }
                 }
               }
             }
@@ -245,6 +266,20 @@ fun HomeScreen(
                 onRename = { naming = it },
                 onDelete = { deleting = it },
             )
+            // A collection is open: pick recipes to put in it (or take out).
+            val openCollection = collections.firstOrNull { it.id == filter.collectionId }
+            AnimatedVisibility(openCollection != null) {
+                TextButton(
+                    onClick = { pickingFor = openCollection },
+                    modifier = Modifier.padding(start = 8.dp),
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.PlaylistAdd, contentDescription = null, modifier = Modifier.size(20.dp))
+                    Text(
+                        stringResource(Res.string.collection_pick, openCollection?.name.orEmpty()),
+                        modifier = Modifier.padding(start = 8.dp),
+                    )
+                }
+            }
             AnimatedVisibility(filter.sheetCount > 0) {
                 ActiveFilters(
                     filter = filter,

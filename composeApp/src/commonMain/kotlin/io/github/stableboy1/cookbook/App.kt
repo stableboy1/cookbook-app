@@ -66,7 +66,7 @@ data class DetailRoute(val id: Long)
 
 /** [id] 0 = new recipe. */
 @Serializable
-data class EditRoute(val id: Long = 0L)
+data class EditRoute(val id: Long = 0L, val step: Int = 0)
 
 @Serializable
 object SettingsRoute
@@ -199,6 +199,7 @@ private fun AppContent(
                     timers = container.timers,
                     onPlan = { if (entry.isActive()) nav.navigate(PlanRoute()) },
                     onOpenDraft = { id -> if (entry.isActive()) nav.navigate(EditRoute(id)) },
+                    onShopping = { if (entry.isActive()) nav.navigate(PlanRoute(tab = 1)) },
                 )
               }
             }
@@ -283,14 +284,16 @@ private fun AppContent(
                     onFriends = { if (entry.isActive()) nav.navigate(FriendsRoute) },
                     onBack = { nav.popIfActive(entry) },
                     onEdit = { if (entry.isActive()) nav.navigate(EditRoute(id)) },
+                    onEditStep = { step -> if (entry.isActive()) nav.navigate(EditRoute(id, step)) },
                     onOpenShopping = { if (entry.isActive()) nav.navigate(PlanRoute(tab = 1)) },
                 )
               }
             }
             composable<EditRoute> { entry ->
-                val id = entry.toRoute<EditRoute>().id
+                val route = entry.toRoute<EditRoute>()
+                val id = route.id
                 EditScreen(
-                    viewModel = viewModel { EditViewModel(container.repository, id) },
+                    viewModel = viewModel { EditViewModel(container.repository, id, route.step) },
                     onClose = { nav.popIfActive(entry) },
                     onSaved = { savedId ->
                         if (entry.isActive()) {

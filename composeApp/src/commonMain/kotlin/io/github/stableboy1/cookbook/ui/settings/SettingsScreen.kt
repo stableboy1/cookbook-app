@@ -118,6 +118,9 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
+import io.github.stableboy1.cookbook.resources.shopping_metric
+import io.github.stableboy1.cookbook.resources.shopping_metric_hint
+import androidx.compose.material.icons.filled.Straighten
 import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -217,6 +220,16 @@ fun SettingsScreen(
             var converter by rememberSaveable { mutableStateOf(false) }
             LinkRow(Icons.Filled.Calculate, Res.string.converter_title, Res.string.converter_hint) { converter = true }
             if (converter) ConverterSheet(onDismiss = { converter = false })
+            val shoppingMetric by viewModel.shoppingMetric.collectAsStateWithLifecycle()
+            shoppingMetric?.let { on ->
+                SwitchRow(
+                    title = stringResource(Res.string.shopping_metric),
+                    subtitle = stringResource(Res.string.shopping_metric_hint),
+                    checked = on,
+                    onCheckedChange = viewModel::setShoppingMetric,
+                    icon = Icons.Filled.Straighten,
+                )
+            }
             timerSound?.let { on ->
                 SwitchRow(
                     title = stringResource(Res.string.timer_sound),

@@ -503,4 +503,11 @@
     <string name="password_too_short">Te kort: nog %1$d teken(s) nodig (minstens 8)</string>
     <string name="password_forgot_hint">Typ het e-mailadres van je account. We sturen je een code om een nieuw wachtwoord te kiezen.</string>
     <string name="password_send_code">Code sturen</string>
+    <string name="photo_change">Foto wijzigen</string>
+    <string name="edit_section">%1$s bewerken</string>
+    <string name="shopping_metric">Boodschappenlijst metrisch</string>
+    <string name="shopping_metric_hint">Cups, ounces en pounds worden ml en gram als je een recept toevoegt. Cups worden nooit gram.</string>
+    <string name="collection_pick">Recepten toevoegen aan %1$s</string>
+    <string name="collection_pick_title">Recepten in %1$s</string>
+    <string name="collection_pick_save">Opslaan (%1$d)</string>
 </resources>

@@ -505,4 +505,11 @@
     <string name="password_too_short">Too short: %1$d more character(s) needed (at least 8)</string>
     <string name="password_forgot_hint">Type the email of your account. We’ll send you a code to choose a new password.</string>
     <string name="password_send_code">Send code</string>
+    <string name="photo_change">Change photo</string>
+    <string name="edit_section">Edit %1$s</string>
+    <string name="shopping_metric">Shopping list in metric</string>
+    <string name="shopping_metric_hint">Cups, ounces and pounds become ml and grams when a recipe is added. Cups never become grams.</string>
+    <string name="collection_pick">Add recipes to %1$s</string>
+    <string name="collection_pick_title">Recipes in %1$s</string>
+    <string name="collection_pick_save">Save (%1$d)</string>
 </resources>

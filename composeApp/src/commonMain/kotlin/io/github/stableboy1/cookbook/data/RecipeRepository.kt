@@ -310,6 +310,13 @@ class RecipeRepository(
 
     suspend fun deletePhoto(path: String) = photoStorage.delete(path)
 
+    /** Swaps a recipe's photo (from the recipe page); the old file is removed. */
+    suspend fun replacePhoto(id: Long, newPath: String) {
+        val old = photoStorage.resolvePhoto(dao.getRecipeRow(id)?.photoPath)
+        dao.setPhotoPath(id, photoStorage.storedPhoto(newPath))
+        if (old != null && old != newPath) photoStorage.delete(old)
+    }
+
     /**
      * Run once per app start: older rows stored the photo's full path; keep only its file name
      * (see [storedPhoto]). Then removes photos no recipe uses anymore.
@@ -335,10 +342,14 @@ class RecipeRepository(
     suspend fun addToShopping(recipeId: Long, scale: Double = 1.0) {
         val recipe = getRecipe(recipeId) ?: return
         val now = Clock.System.now().toEpochMilliseconds()
+        val metric = observeShoppingMetric().first()
         dao.insertShopping(recipe.ingredients.filter { it.name.isNotBlank() }.map { original ->
-            val i = if (original.quantity.isBlank() && original.unit.isBlank()) IngredientParser.parseLine(original.name) else original
+            val parsed = if (original.quantity.isBlank() && original.unit.isBlank()) IngredientParser.parseLine(original.name) else original
+            // Converted amounts are already scaled (cups only ever become ml).
+            val converted = if (metric) UnitConverter.convert(parsed, scale) else null
+            val i = converted ?: parsed
             ShoppingItemEntity(
-                quantity = QuantityScaler.scale(i.quantity, scale),
+                quantity = if (converted != null) i.quantity else QuantityScaler.scale(i.quantity, scale),
                 unit = i.unit,
                 name = i.name,
                 recipeId = recipe.id,
@@ -419,6 +430,11 @@ class RecipeRepository(
 
     suspend fun setTimerVibrate(on: Boolean) = dao.putSetting(SettingEntity(KEY_TIMER_VIBRATE, on.toString()))
 
+    /** Shopping list: American amounts (cups, oz, lb) become metric when added. On by default. */
+    fun observeShoppingMetric(): Flow<Boolean> = dao.observeSetting(KEY_SHOPPING_METRIC).map { it != "false" }
+
+    suspend fun setShoppingMetric(on: Boolean) = dao.putSetting(SettingEntity(KEY_SHOPPING_METRIC, on.toString()))
+
     /** "Plan" on a recipe: show a week (default) or a month. */
     fun observePlanPickerWeek(): Flow<Boolean> = dao.observeSetting(KEY_PLAN_PICKER_WEEK).map { it != "false" }
 
@@ -488,6 +504,7 @@ class RecipeRepository(
         private const val KEY_EDIT_DRAFT = "edit_draft"
         private const val KEY_TIMER_VIBRATE = "timer_vibrate"
         private const val KEY_PLAN_PICKER_WEEK = "plan_picker_week"
+        private const val KEY_SHOPPING_METRIC = "shopping_metric"
         private const val KEY_LANGUAGE = "language"
         private const val KEY_FEED_SEEN = "feed_seen"
         private const val KEY_BACKUP_MARK = "backup_mark"

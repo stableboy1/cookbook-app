@@ -29,6 +29,13 @@ class SettingsViewModel(private val repository: RecipeRepository) : ViewModel() 
     val timerVibrate: StateFlow<Boolean?> =
         repository.observeTimerVibrate().stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
+    val shoppingMetric: StateFlow<Boolean?> =
+        repository.observeShoppingMetric().stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    fun setShoppingMetric(on: Boolean) {
+        viewModelScope.launch { repository.setShoppingMetric(on) }
+    }
+
     fun setTimerSound(on: Boolean) {
         viewModelScope.launch { repository.setTimerSound(on) }
     }

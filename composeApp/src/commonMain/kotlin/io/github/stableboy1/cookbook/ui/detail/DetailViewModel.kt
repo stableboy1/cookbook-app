@@ -10,6 +10,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 
 sealed interface DetailState {
     data object Loading : DetailState
@@ -40,6 +42,24 @@ class DetailViewModel(
 
     fun addToNewCollection(name: String) {
         viewModelScope.launch { repository.addToCollections(recipeId, listOf(name)) }
+    }
+
+    /** The photo being framed after "Change photo", or null. */
+    var adjustingPhoto by androidx.compose.runtime.mutableStateOf<String?>(null)
+
+    fun onPhotoPicked(path: String) {
+        adjustingPhoto = path
+    }
+
+    /** [croppedPath] is the framed copy, or null to keep the photo as picked. */
+    fun onPhotoAdjusted(croppedPath: String?) {
+        val picked = adjustingPhoto ?: return
+        adjustingPhoto = null
+        viewModelScope.launch {
+            val use = croppedPath ?: picked
+            repository.replacePhoto(recipeId, use)
+            if (croppedPath != null && croppedPath != picked) repository.deletePhoto(picked)
+        }
     }
 
     fun setVegetarian(on: Boolean) {

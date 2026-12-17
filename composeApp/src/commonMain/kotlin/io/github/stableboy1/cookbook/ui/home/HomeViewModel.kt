@@ -21,6 +21,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 
 class HomeViewModel(private val repository: RecipeRepository) : ViewModel() {
 
@@ -47,6 +49,29 @@ class HomeViewModel(private val repository: RecipeRepository) : ViewModel() {
 
     val collections: StateFlow<List<RecipeCollection>> =
         repository.observeCollections().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Items on the shopping list still to buy (badge on Home). */
+    val shoppingOpen: StateFlow<Int> = repository.observeShopping().map { list -> list.count { !it.checked } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+
+    /** "Add recipes" to the selected collection: search text, and every recipe A to Z. */
+    var pickerQuery by mutableStateOf("")
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val pickerRecipes: StateFlow<List<RecipeSummary>> = snapshotFlow { pickerQuery }
+        .flatMapLatest { q -> repository.observeRecipes(RecipeFilter(query = q), RecipeSort.A_TO_Z) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** The recipes in collection [id] now. */
+    suspend fun collectionMembers(id: Long): Set<Long> =
+        repository.observeRecipes(RecipeFilter(collectionId = id), RecipeSort.A_TO_Z).first().map { it.id }.toSet()
+
+    fun setCollectionMembers(id: Long, before: Set<Long>, after: Set<Long>) {
+        viewModelScope.launch {
+            (after - before).forEach { repository.setInCollection(it, id, true) }
+            (before - after).forEach { repository.setInCollection(it, id, false) }
+        }
+    }
 
     /** The recipe opened last, for "Continue with". */
     val lastOpened: StateFlow<RecipeSummary?> =
