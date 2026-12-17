@@ -661,9 +661,8 @@ tap "5 days"
 tap "Spin 5 times"
 sleep 3
 shot wheel-spinning
-tap "Skip"
-sleep 3
-shot wheel-skipped
+# Skip lands the remaining spins at once (the slow emulator may already be done).
+if [ -n "$(find_node "Skip")" ]; then tap "Skip"; sleep 2; shot wheel-skipped; else sleep 10; fi
 # The menu is below the wheel: scroll down to it.
 for _ in 1 2 3; do
   [ -n "$(find_node "Add to calendar")" ] && break
