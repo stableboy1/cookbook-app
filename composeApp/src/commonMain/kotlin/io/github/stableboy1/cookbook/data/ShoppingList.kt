@@ -40,7 +40,7 @@ object ShoppingList {
                 checked = rows.all { it.checked },
                 recipes = rows.mapNotNull { it.recipeTitle }.distinct(),
             )
-        }.sortedBy { it.checked }
+        }.sortedWith(compareBy({ it.checked }, { it.recipes.isNotEmpty() })) // typed-in items on top
     }
 
     private fun amountOf(rows: List<ShoppingItemEntity>, unitLabel: (String) -> String): String {
