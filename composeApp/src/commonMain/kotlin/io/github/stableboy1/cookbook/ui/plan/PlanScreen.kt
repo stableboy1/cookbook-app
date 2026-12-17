@@ -423,22 +423,3 @@ private fun RecipePickerSheet(viewModel: PlanViewModel, title: String, onPick: (
         }
     }
 }
-
-/** Picks a day for "Plan" on a recipe page. Returns days since 1970-01-01. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun PlanDayDialog(onPick: (Int) -> Unit, onDismiss: () -> Unit) {
-    val state = rememberDatePickerState(initialSelectedDateMillis = todayEpochDay() * 86_400_000L)
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(
-                onClick = { state.selectedDateMillis?.let { onPick((it / 86_400_000L).toInt()) } },
-                enabled = state.selectedDateMillis != null,
-            ) { Text(stringResource(Res.string.plan_pick_day)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) } },
-    ) {
-        DatePicker(state = state)
-    }
-}

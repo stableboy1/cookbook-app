@@ -18,7 +18,7 @@ sealed interface DetailState {
 }
 
 class DetailViewModel(
-    private val repository: RecipeRepository,
+    val repository: RecipeRepository,
     private val recipeId: Long,
 ) : ViewModel() {
 
@@ -40,6 +40,10 @@ class DetailViewModel(
 
     fun addToNewCollection(name: String) {
         viewModelScope.launch { repository.addToCollections(recipeId, listOf(name)) }
+    }
+
+    fun setVegetarian(on: Boolean) {
+        viewModelScope.launch { repository.setVegetarian(recipeId, on) }
     }
 
     fun setRating(rating: Int?) {

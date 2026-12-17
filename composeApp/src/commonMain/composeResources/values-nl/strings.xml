@@ -485,4 +485,14 @@
     <string name="shopping_open">Openen</string>
     <string name="shopping_share">Lijst delen</string>
     <string name="shopping_clear_all">Hele lijst wissen</string>
+    <string name="plan_pick_title">Welke dag?</string>
+    <string name="plan_view_week">Week</string>
+    <string name="plan_view_month">Maand</string>
+    <string name="plan_free_day">Nog niets gepland</string>
+    <string name="plan_already">Al gepland: %1$s</string>
+    <string name="plan_on_day">Plannen op %1$s</string>
+    <string name="wheel_skip">Overslaan</string>
+    <string name="vegetarian_on">Gemarkeerd als vegetarisch</string>
+    <string name="vegetarian_off">Niet meer gemarkeerd als vegetarisch</string>
+    <string name="vegetarian_toggle">Vegetarisch: tik om te wijzigen</string>
 </resources>

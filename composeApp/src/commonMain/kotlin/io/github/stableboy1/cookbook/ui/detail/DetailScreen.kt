@@ -161,6 +161,13 @@ import androidx.compose.material3.AssistChipDefaults
 import io.github.stableboy1.cookbook.resources.shopping_add_recipe
 import io.github.stableboy1.cookbook.resources.shopping_added
 import io.github.stableboy1.cookbook.resources.shopping_open
+import androidx.compose.material.icons.filled.Eco
+import androidx.compose.material.icons.outlined.Eco
+import androidx.compose.material3.IconToggleButton
+import androidx.compose.ui.graphics.Color
+import io.github.stableboy1.cookbook.resources.vegetarian
+import io.github.stableboy1.cookbook.resources.vegetarian_off
+import io.github.stableboy1.cookbook.resources.vegetarian_on
 import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -293,6 +300,13 @@ fun DetailScreen(
                 onPlan = { planning = true },
                 onMetric = { metric = !metric },
                 onConverter = { converter = true },
+                onVegetarian = { on ->
+                    viewModel.setVegetarian(on)
+                    scope.launch {
+                        snackbar.currentSnackbarData?.dismiss()
+                        snackbar.showSnackbar(getString(if (on) Res.string.vegetarian_on else Res.string.vegetarian_off))
+                    }
+                },
                 onShopping = {
                     viewModel.addToShopping(scale)
                     scope.launch {
@@ -323,6 +337,7 @@ fun DetailScreen(
 
     if (planning && recipe != null) {
         PlanDayDialog(
+            repository = viewModel.repository,
             onPick = { day ->
                 planning = false
                 viewModel.plan(day)
@@ -424,6 +439,7 @@ private fun RecipeContent(
     onMetric: () -> Unit,
     onConverter: () -> Unit,
     onShopping: () -> Unit,
+    onVegetarian: (Boolean) -> Unit,
     recipe: Recipe,
     scale: Double,
     onScale: (Double) -> Unit,
@@ -456,7 +472,15 @@ private fun RecipeContent(
                 modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp),
             ) {
                 Text(recipe.title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f, fill = false))
-                if (recipe.vegetarian) VegetarianMark(size = 26.dp)
+                // Tap the leaf to mark or unmark the recipe as vegetarian.
+                IconToggleButton(checked = recipe.vegetarian, onCheckedChange = onVegetarian) {
+                    Icon(
+                        if (recipe.vegetarian) Icons.Filled.Eco else Icons.Outlined.Eco,
+                        contentDescription = stringResource(Res.string.vegetarian),
+                        tint = if (recipe.vegetarian) Color(0xFF4E8A4F) else MaterialTheme.colorScheme.outline,
+                        modifier = Modifier.size(26.dp),
+                    )
+                }
             }
         }
         if (recipe.servings != null || recipe.totalMinutes != null || recipe.difficulty != null) {

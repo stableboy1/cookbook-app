@@ -487,4 +487,14 @@
     <string name="shopping_open">Open</string>
     <string name="shopping_share">Share list</string>
     <string name="shopping_clear_all">Clear the whole list</string>
+    <string name="plan_pick_title">Which day?</string>
+    <string name="plan_view_week">Week</string>
+    <string name="plan_view_month">Month</string>
+    <string name="plan_free_day">Nothing planned yet</string>
+    <string name="plan_already">Already planned: %1$s</string>
+    <string name="plan_on_day">Plan on %1$s</string>
+    <string name="wheel_skip">Skip</string>
+    <string name="vegetarian_on">Marked as vegetarian</string>
+    <string name="vegetarian_off">No longer marked as vegetarian</string>
+    <string name="vegetarian_toggle">Vegetarian: tap to change</string>
 </resources>

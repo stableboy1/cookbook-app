@@ -120,6 +120,8 @@ import io.github.stableboy1.cookbook.ui.plan.PlanDayDialog
 import io.github.stableboy1.cookbook.ui.theme.LocalAccent
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import androidx.compose.material.icons.filled.FastForward
+import io.github.stableboy1.cookbook.resources.wheel_skip
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.min
 import kotlin.random.Random
@@ -164,10 +166,13 @@ fun WheelScreen(
     var pickingDate by remember { mutableStateOf(false) }
     val choices = viewModel.choices
     val busy = viewModel.spinning
+    // "Skip": the remaining spins land at once.
+    var skipping by remember { mutableStateOf(false) }
 
     fun spin() {
         if (busy || pool.isEmpty()) return
         viewModel.spinning = true
+        skipping = false
         viewModel.results.clear()
         scope.launch {
             try {
@@ -183,9 +188,17 @@ fun WheelScreen(
                     val turns = if (n == 0) 4 else 2
                     var end = current - current.mod(360f) + (360f - center).mod(360f)
                     while (end < current + 360f * turns) end += 360f
-                    rotation.animateTo(end, tween(if (n == 0) 3200 else 1700, easing = spinEasing))
+                    if (!skipping) {
+                        try {
+                            rotation.animateTo(end, tween(if (n == 0) 3200 else 1700, easing = spinEasing))
+                        } catch (e: kotlinx.coroutines.CancellationException) {
+                            // Skip stops the turning wheel; anything else really cancels.
+                            if (!skipping) throw e
+                        }
+                    }
+                    if (skipping) rotation.snapTo(end)
                     viewModel.results.add(target)
-                    delay(350)
+                    if (!skipping) delay(350)
                 }
             } finally {
                 viewModel.spinning = false
@@ -258,16 +271,31 @@ fun WheelScreen(
 
             Wheel(slices, rotation.value, Modifier.align(Alignment.CenterHorizontally).size(300.dp))
 
-            Button(
-                onClick = { spin() },
-                enabled = !busy && pool.isNotEmpty(),
-                shape = CircleShape,
-                modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 56.dp).widthIn(min = 180.dp),
-            ) {
-                Text(
-                    if (viewModel.count == 1) stringResource(Res.string.wheel_spin) else stringResource(Res.string.wheel_spin_n, viewModel.count),
-                    style = MaterialTheme.typography.titleMedium,
-                )
+            if (busy) {
+                OutlinedButton(
+                    onClick = {
+                        skipping = true
+                        scope.launch { rotation.stop() }
+                    },
+                    enabled = !skipping,
+                    shape = CircleShape,
+                    modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 56.dp).widthIn(min = 180.dp),
+                ) {
+                    Icon(Icons.Filled.FastForward, contentDescription = null)
+                    Text(stringResource(Res.string.wheel_skip), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 8.dp))
+                }
+            } else {
+                Button(
+                    onClick = { spin() },
+                    enabled = pool.isNotEmpty(),
+                    shape = CircleShape,
+                    modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 56.dp).widthIn(min = 180.dp),
+                ) {
+                    Text(
+                        if (viewModel.count == 1) stringResource(Res.string.wheel_spin) else stringResource(Res.string.wheel_spin_n, viewModel.count),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                }
             }
 
             val results = viewModel.results
@@ -320,6 +348,7 @@ fun WheelScreen(
     }
     if (pickingDate) {
         PlanDayDialog(
+            repository = viewModel.repository,
             onPick = { day ->
                 pickingDate = false
                 viewModel.addToPlan(day) { onPlanned(day) }

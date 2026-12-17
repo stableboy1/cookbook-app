@@ -238,6 +238,9 @@ abstract class RecipeDao {
     @Query("UPDATE recipes SET myRating = :rating WHERE id = :id")
     abstract suspend fun setRating(id: Long, rating: Int?)
 
+    @Query("UPDATE recipes SET vegetarian = :on WHERE id = :id")
+    abstract suspend fun setVegetarian(id: Long, on: Boolean)
+
     @Query("UPDATE recipes SET lastOpenedAt = :millis WHERE id = :id")
     abstract suspend fun setLastOpened(id: Long, millis: Long)
 

@@ -175,6 +175,8 @@ class RecipeRepository(
 
     suspend fun setRating(id: Long, rating: Int?) = dao.setRating(id, rating?.takeIf { it in 1..5 })
 
+    suspend fun setVegetarian(id: Long, on: Boolean) = dao.setVegetarian(id, on)
+
     // ---- Collections ----
 
     fun observeCollections(): Flow<List<RecipeCollection>> =
@@ -417,6 +419,11 @@ class RecipeRepository(
 
     suspend fun setTimerVibrate(on: Boolean) = dao.putSetting(SettingEntity(KEY_TIMER_VIBRATE, on.toString()))
 
+    /** "Plan" on a recipe: show a week (default) or a month. */
+    fun observePlanPickerWeek(): Flow<Boolean> = dao.observeSetting(KEY_PLAN_PICKER_WEEK).map { it != "false" }
+
+    suspend fun setPlanPickerWeek(on: Boolean) = dao.putSetting(SettingEntity(KEY_PLAN_PICKER_WEEK, on.toString()))
+
     fun observeLanguage(): Flow<AppLanguage> = dao.observeSetting(KEY_LANGUAGE).map { value ->
         AppLanguage.entries.firstOrNull { it.code == value } ?: AppLanguage.ENGLISH
     }
@@ -480,6 +487,7 @@ class RecipeRepository(
         private const val KEY_TIMER_SOUND = "timer_sound"
         private const val KEY_EDIT_DRAFT = "edit_draft"
         private const val KEY_TIMER_VIBRATE = "timer_vibrate"
+        private const val KEY_PLAN_PICKER_WEEK = "plan_picker_week"
         private const val KEY_LANGUAGE = "language"
         private const val KEY_FEED_SEEN = "feed_seen"
         private const val KEY_BACKUP_MARK = "backup_mark"

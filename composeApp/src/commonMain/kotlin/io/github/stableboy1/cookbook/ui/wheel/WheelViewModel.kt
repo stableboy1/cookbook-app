@@ -29,7 +29,7 @@ data class WheelChoices(
 
 /** "What shall I cook?": spin once, or several times for a week menu. */
 @OptIn(ExperimentalCoroutinesApi::class)
-class WheelViewModel(private val repository: RecipeRepository) : ViewModel() {
+class WheelViewModel(val repository: RecipeRepository) : ViewModel() {
 
     var choices by mutableStateOf(WheelChoices())
         private set

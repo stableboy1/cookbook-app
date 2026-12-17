@@ -626,6 +626,22 @@ adb shell input keyevent 4
 sleep 1
 wait_for "Weeknight"
 shot detail-rated
+# Tap the leaf to mark as vegetarian, then again to undo.
+tap "Vegetarian"
+wait_for "Marked as vegetarian"
+shot detail-vegetarian
+tap "Vegetarian"
+wait_for "No longer marked as vegetarian"
+# Plan: the week view shows what's already planned; the month view is a calendar.
+tap "Plan"
+wait_for "Which day?"
+sleep 1
+shot plan-picker-week
+tap "Month"
+sleep 1
+shot plan-picker-month
+adb shell input keyevent 4
+sleep 1
 check_alive
 tap "Back"
 wait_for "Seppe’s cookbook"
@@ -645,7 +661,9 @@ tap "5 days"
 tap "Spin 5 times"
 sleep 3
 shot wheel-spinning
-sleep 12
+tap "Skip"
+sleep 3
+shot wheel-skipped
 # The menu is below the wheel: scroll down to it.
 for _ in 1 2 3; do
   [ -n "$(find_node "Add to calendar")" ] && break
