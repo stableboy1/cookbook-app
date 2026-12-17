@@ -48,6 +48,7 @@
 - Later: scan a cookbook page (ML Kit text recognition + review)
 
 ## Next
+- Editor: keyboard "Next" on a step that has a filled step after it inserts a new empty step in between (same for ingredients)
 - Polish: recipe text size, tablet layouts, web import servings/time
 - iPhone web app (PWA) on Cloudflare Pages: see the plan doc
 
