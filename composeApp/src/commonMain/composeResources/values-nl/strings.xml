@@ -495,4 +495,8 @@
     <string name="vegetarian_on">Gemarkeerd als vegetarisch</string>
     <string name="vegetarian_off">Niet meer gemarkeerd als vegetarisch</string>
     <string name="vegetarian_toggle">Vegetarisch: tik om te wijzigen</string>
+    <string name="feed_photo_title">Deel een foto</string>
+    <string name="feed_photo_text">Tekst (optioneel)</string>
+    <string name="feed_photo_hint">Wat kook je?</string>
+    <string name="feed_photo_post">Op de Feed zetten</string>
 </resources>

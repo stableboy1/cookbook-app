@@ -22,6 +22,8 @@ data class PostRecipe(
     val minutes: Int? = null,
     val vegetarian: Boolean = false,
     val difficulty: Int? = null,
+    /** A plain photo post on the Feed (text in the caption), not a recipe. */
+    val photoOnly: Boolean = false,
 )
 
 @Serializable

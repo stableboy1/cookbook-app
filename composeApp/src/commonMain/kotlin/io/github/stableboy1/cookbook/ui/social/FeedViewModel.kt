@@ -164,6 +164,30 @@ class FeedViewModel(
         }
     }
 
+    /** Posts a photo (in app storage) with optional [text] straight to your Feed. */
+    fun postPhoto(photoPath: String, text: String, onDone: () -> Unit) {
+        if (sending) return
+        viewModelScope.launch {
+            sending = true
+            try {
+                val jpeg = shareJpeg(photoPath)
+                val title = text.trim().lineSequence().firstOrNull()?.take(80)?.ifBlank { null } ?: "\uD83D\uDCF7"
+                social.share(title, PostRecipe(photoOnly = true), jpeg, text, toFeed = true, to = emptyList())
+                repository.deletePhoto(photoPath)
+                onDone()
+            } catch (e: SocialException) {
+                _messages.send(SocialViewModel.Message(e.problem.message(), e.detail.takeIf { e.problem == SocialProblem.FAILED }))
+            } finally {
+                sending = false
+            }
+        }
+    }
+
+    /** The photo for a new post was dropped. */
+    fun discardPhoto(photoPath: String) {
+        viewModelScope.launch { repository.deletePhoto(photoPath) }
+    }
+
     fun deleteComment(comment: Comment) = attempt { social.deleteComment(comment) }
 
     fun toggleCommentHeart(comment: Comment) = attempt { social.toggleCommentHeart(comment) }

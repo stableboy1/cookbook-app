@@ -44,6 +44,7 @@
 - Unsaved recipe draft kept; time on cards, time filter, “Quickest first”
 - Unit converter + “Metric” toggle (cups → ml only, never grams; oz/lb → g; °F → °C)
 - Shopping list tab in Meal plan (from a recipe, picked recipes, or this week; sums equal items; share) (DB v5)
+- Feed: post a photo (camera or gallery) with optional text
 - Later: scan a cookbook page (ML Kit text recognition + review)
 
 ## Next

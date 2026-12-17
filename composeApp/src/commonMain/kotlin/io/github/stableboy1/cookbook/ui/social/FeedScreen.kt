@@ -139,6 +139,7 @@ import io.github.stableboy1.cookbook.ui.components.Avatar
 import io.github.stableboy1.cookbook.ui.components.unitLabel
 import io.github.stableboy1.cookbook.ui.theme.LocalAccent
 import org.jetbrains.compose.resources.getString
+import io.github.stableboy1.cookbook.platform.rememberPhotoPicker
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
@@ -190,6 +191,9 @@ fun FeedScreen(viewModel: FeedViewModel, onBack: () -> Unit, onFriends: () -> Un
     val notifications by viewModel.notifications.collectAsStateWithLifecycle()
     var showNotifications by rememberSaveable { mutableStateOf(false) }
     PlatformBackHandler(enabled = openChat != null) { chatWith = null }
+    // A photo post: take or pick a photo, then add some text in the sheet.
+    var newPhoto by rememberSaveable { mutableStateOf<String?>(null) }
+    val photoPicker = rememberPhotoPicker(onPhoto = { newPhoto = it }, onError = {})
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -293,6 +297,11 @@ fun FeedScreen(viewModel: FeedViewModel, onBack: () -> Unit, onFriends: () -> Un
                                 }
                             }
                         }
+                        if (posts != null) {
+                            item(key = "new-photo") {
+                                NewPhotoCard(onCamera = photoPicker::takePicture, onGallery = photoPicker::pickFromGallery)
+                            }
+                        }
                         if (posts != null && posts.isEmpty()) {
                             item {
                                 Text(
@@ -318,6 +327,20 @@ fun FeedScreen(viewModel: FeedViewModel, onBack: () -> Unit, onFriends: () -> Un
                 }
             }
         }
+    }
+
+    newPhoto?.let { path ->
+        NewPhotoSheet(
+            photoPath = path,
+            sending = viewModel.sending,
+            onPost = { text -> viewModel.postPhoto(path, text) { newPhoto = null } },
+            onDismiss = {
+                if (!viewModel.sending) {
+                    viewModel.discardPhoto(path)
+                    newPhoto = null
+                }
+            },
+        )
     }
 
     if (showNotifications) {
@@ -564,6 +587,10 @@ internal fun PostCard(
                 Modifier.animateContentSize(tween(Motion.MEDIUM)).padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
+                val photoOnly = post.recipe.photoOnly
+                if (photoOnly) {
+                    if (post.caption.isNotBlank()) Text(post.caption, style = MaterialTheme.typography.bodyLarge)
+                } else {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(post.title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f, fill = false))
                     if (post.recipe.vegetarian) VegetarianMark()
@@ -571,8 +598,9 @@ internal fun PostCard(
                 if (post.caption.isNotBlank()) {
                     Text(post.caption, style = MaterialTheme.typography.bodyLarge, fontStyle = FontStyle.Italic)
                 }
+                }
                 if (expanded) RecipeDetails(post.recipe)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (!photoOnly) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = { expanded = !expanded }) {
                         Icon(if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, contentDescription = null)
                         Text(stringResource(if (expanded) Res.string.feed_hide_recipe else Res.string.feed_show_recipe))
@@ -595,6 +623,7 @@ internal fun PostCard(
                 }
                 val madeIt = post.comments.count { it.madeIt }
                 Box(Modifier.weight(1f))
+                if (!post.recipe.photoOnly)
                 // A little celebration when your own "I made this" photo arrives.
                 Burst(trigger = post.comments.count { it.madeIt && it.mine }) {
                     TextButton(onClick = onComments) {

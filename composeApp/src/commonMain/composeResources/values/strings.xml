@@ -497,4 +497,8 @@
     <string name="vegetarian_on">Marked as vegetarian</string>
     <string name="vegetarian_off">No longer marked as vegetarian</string>
     <string name="vegetarian_toggle">Vegetarian: tap to change</string>
+    <string name="feed_photo_title">Share a photo</string>
+    <string name="feed_photo_text">Text (optional)</string>
+    <string name="feed_photo_hint">What are you cooking?</string>
+    <string name="feed_photo_post">Post on the Feed</string>
 </resources>
