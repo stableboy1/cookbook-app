@@ -1,0 +1,6 @@
+/Cookbook.apk
+  Content-Type: application/vnd.android.package-archive
+  Cache-Control: no-cache
+/version.json
+  Cache-Control: no-cache
+  Access-Control-Allow-Origin: *

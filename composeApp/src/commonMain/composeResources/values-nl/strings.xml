@@ -514,4 +514,12 @@
     <string name="timer_notif_done">%1$s is klaar</string>
     <string name="timer_notif_more">+%1$d meer</string>
     <string name="timer_notif_stop">Stop</string>
+    <string name="update_check">Zoeken naar updates</string>
+    <string name="update_checking">Even zoeken…</string>
+    <string name="update_latest">Je hebt de nieuwste versie</string>
+    <string name="update_failed">Kon niet zoeken naar updates. Controleer je internetverbinding.</string>
+    <string name="update_available">Update beschikbaar</string>
+    <string name="update_available_body">Build %1$d is klaar (jij hebt build %2$d). Download hem en open het bestand om de update te installeren. Je recepten blijven bewaard.</string>
+    <string name="update_download">Downloaden</string>
+    <string name="update_later">Later</string>
 </resources>

@@ -114,6 +114,19 @@ import io.github.stableboy1.cookbook.resources.web_import_link_title
 import io.github.stableboy1.cookbook.ui.components.SwitchRow
 import io.github.stableboy1.cookbook.ui.importer.rememberWebImport
 import io.github.stableboy1.cookbook.ui.theme.LocalAccent
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.foundation.layout.Spacer
+import io.github.stableboy1.cookbook.social.UpdateCheck
+import io.github.stableboy1.cookbook.resources.update_check
+import io.github.stableboy1.cookbook.resources.update_checking
+import io.github.stableboy1.cookbook.resources.update_latest
+import io.github.stableboy1.cookbook.resources.update_failed
+import io.github.stableboy1.cookbook.resources.update_available
+import io.github.stableboy1.cookbook.resources.update_available_body
+import io.github.stableboy1.cookbook.resources.update_download
+import io.github.stableboy1.cookbook.resources.update_later
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getPluralString
@@ -277,14 +290,61 @@ fun SettingsScreen(
                 }
             }
 
+            val appVersion = rememberAppVersion()
             Text(
-                stringResource(Res.string.app_version, rememberAppVersion()),
+                stringResource(Res.string.app_version, appVersion),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
             )
+            UpdateButton(appVersion, snackbar)
+            Spacer(Modifier.height(24.dp))
         }
+    }
+}
+
+/** "Check for updates": compares with the newest build on the app's website. */
+@Composable
+private fun UpdateButton(appVersion: String, snackbar: SnackbarHostState) {
+    val scope = rememberCoroutineScope()
+    val uriHandler = LocalUriHandler.current
+    var checking by remember { mutableStateOf(false) }
+    var available by remember { mutableStateOf<Int?>(null) }
+    val current = UpdateCheck.buildOf(appVersion) ?: 0
+    TextButton(
+        onClick = {
+            checking = true
+            scope.launch {
+                val latest = UpdateCheck.latestBuild()
+                checking = false
+                when {
+                    latest == null -> snackbar.showSnackbar(getString(Res.string.update_failed))
+                    latest > current -> available = latest
+                    else -> snackbar.showSnackbar(getString(Res.string.update_latest))
+                }
+            }
+        },
+        enabled = !checking,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).heightIn(min = 48.dp),
+    ) {
+        Text(stringResource(if (checking) Res.string.update_checking else Res.string.update_check))
+    }
+    available?.let { build ->
+        AlertDialog(
+            onDismissRequest = { available = null },
+            title = { Text(stringResource(Res.string.update_available)) },
+            text = { Text(stringResource(Res.string.update_available_body, build, current)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    available = null
+                    runCatching { uriHandler.openUri(UpdateCheck.APK) }
+                }) { Text(stringResource(Res.string.update_download)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { available = null }) { Text(stringResource(Res.string.update_later)) }
+            },
+        )
     }
 }
 

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seppe’s cookbook</title>
+<meta name="description" content="A small personal recipe app, shared with friends.">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header>
+    <img src="icon.png" alt="">
+    <h1>Seppe’s cookbook</h1>
+  </header>
+  <p>A small recipe app to save your own recipes, plan meals, make a shopping list and share dishes with friends. It is a personal project, shared only with friends. There are no ads and nothing is sold.</p>
+
+  <div class="card">
+    <h2 style="margin-top:0">Android</h2>
+    <p>Download the app on your Android phone and open the file to install it. Android asks once to allow installing apps from your browser.</p>
+    <p><a class="button" href="Cookbook.apk">Download for Android</a></p>
+    <p class="muted" id="version"></p>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">iPhone</h2>
+    <p>An iPhone version (a web app you add to your home screen) is on its way.</p>
+  </div>
+
+  <footer>
+    <a href="privacy">Privacy policy</a>
+  </footer>
+</main>
+<script>
+fetch("version.json").then(r => r.json()).then(v => {
+  document.getElementById("version").textContent = "Version " + v.versionName;
+}).catch(() => {});
+</script>
+</body>
+</html>

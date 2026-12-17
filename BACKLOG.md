@@ -47,6 +47,7 @@
 - Feed: post a photo (camera or gallery) with optional text
 - Later: scan a cookbook page (ML Kit text recognition + review)
 - Timers keep counting and ring with the app closed or the phone locked (countdown notification, “Stop” button)
+- Website on Cloudflare Pages (seppes-cookbook.pages.dev): APK download, privacy policy; “Check for updates” in Settings
 
 ## Next
 - Editor: keyboard "Next" on a step that has a filled step after it inserts a new empty step in between (same for ingredients)
@@ -63,7 +64,6 @@
 - iOS: Xcode project, camera/photo library picker, export/import picker, share sheet, language switch, CI build on macOS
 
 ## Later / ideas
-- “Check for updates” in Settings, once it’s decided how others get the app
 - Push notifications (friend requests, comments)
 - “Download my data” for the online account; own email sender (Brevo) for password reset mails
 - Keep an unsaved draft if Android closes the app while the camera is open
