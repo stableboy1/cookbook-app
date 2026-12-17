@@ -1,5 +1,18 @@
 package io.github.stableboy1.cookbook.ui.social
 
+import io.github.stableboy1.cookbook.ui.components.Burst
+import org.jetbrains.compose.resources.pluralStringResource
+import io.github.stableboy1.cookbook.ui.components.SaveToCookbookButton
+import io.github.stableboy1.cookbook.ui.components.VegetarianMark
+import io.github.stableboy1.cookbook.ui.components.difficultyLabel
+import io.github.stableboy1.cookbook.resources.vegetarian
+import io.github.stableboy1.cookbook.resources.servings_count
+import io.github.stableboy1.cookbook.resources.time_minutes
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
@@ -275,6 +288,7 @@ fun FeedScreen(viewModel: FeedViewModel, onBack: () -> Unit, onFriends: () -> Un
                                 modifier = Modifier.animateItem(),
                                 post = post,
                                 saving = post.id in viewModel.saving,
+                                saved = post.id in viewModel.savedKeys,
                                 onSave = { viewModel.save(post) },
                                 onDelete = { deleting = post },
                                 onLike = { viewModel.toggleLike(post) },
@@ -373,6 +387,7 @@ private fun ChatView(chat: Chat, viewModel: FeedViewModel, onDeletePost: (FeedPo
                     is ChatItem.Recipe -> PostCard(
                         post = item.post,
                         saving = item.post.id in viewModel.saving,
+                        saved = item.post.id in viewModel.savedKeys,
                         onSave = { viewModel.save(item.post) },
                         onDelete = { onDeletePost(item.post) },
                         onLike = { viewModel.toggleLike(item.post) },
@@ -450,6 +465,7 @@ private fun Bubble(message: ChatMessage, onLongPress: () -> Unit) {
 internal fun PostCard(
     post: FeedPost,
     saving: Boolean,
+    saved: Boolean,
     onSave: () -> Unit,
     onDelete: () -> Unit,
     onLike: () -> Unit,
@@ -501,7 +517,10 @@ internal fun PostCard(
                 Modifier.animateContentSize(tween(Motion.MEDIUM)).padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Text(post.title, style = MaterialTheme.typography.headlineSmall)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(post.title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f, fill = false))
+                    if (post.recipe.vegetarian) VegetarianMark()
+                }
                 if (post.caption.isNotBlank()) {
                     Text(post.caption, style = MaterialTheme.typography.bodyLarge, fontStyle = FontStyle.Italic)
                 }
@@ -512,16 +531,7 @@ internal fun PostCard(
                         Text(stringResource(if (expanded) Res.string.feed_hide_recipe else Res.string.feed_show_recipe))
                     }
                     Box(Modifier.weight(1f))
-                    if (!post.mine) {
-                        OutlinedButton(onClick = onSave, enabled = !saving, shape = MaterialTheme.shapes.large) {
-                            if (saving) {
-                                CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                            } else {
-                                Icon(Icons.Filled.Download, contentDescription = null, modifier = Modifier.size(18.dp))
-                            }
-                            Text(stringResource(Res.string.feed_save), modifier = Modifier.padding(start = 6.dp))
-                        }
-                    }
+                    if (!post.mine) SaveToCookbookButton(saving = saving, saved = saved, onSave = onSave)
                 }
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(horizontal = 12.dp))
@@ -538,12 +548,21 @@ internal fun PostCard(
                 }
                 val madeIt = post.comments.count { it.madeIt }
                 Box(Modifier.weight(1f))
-                TextButton(onClick = onComments) {
-                    Icon(Icons.Filled.Restaurant, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Text(
-                        if (madeIt > 0) stringResource(Res.string.post_made_it_count, madeIt) else stringResource(Res.string.post_made_it),
-                        modifier = Modifier.padding(start = 6.dp),
-                    )
+                // A little celebration when your own "I made this" photo arrives.
+                Burst(trigger = post.comments.count { it.madeIt && it.mine }) {
+                    TextButton(onClick = onComments) {
+                        Icon(Icons.Filled.Restaurant, contentDescription = null, modifier = Modifier.size(18.dp))
+                        AnimatedContent(
+                            targetState = madeIt,
+                            transitionSpec = { (fadeIn() + scaleIn(initialScale = 0.7f)) togetherWith fadeOut() },
+                            label = "madeIt",
+                        ) { n ->
+                            Text(
+                                if (n > 0) stringResource(Res.string.post_made_it_count, n) else stringResource(Res.string.post_made_it),
+                                modifier = Modifier.padding(start = 6.dp),
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -552,6 +571,15 @@ internal fun PostCard(
 
 @Composable
 internal fun RecipeDetails(recipe: PostRecipe) {
+    val info = listOfNotNull(
+        recipe.servings?.let { pluralStringResource(Res.plurals.servings_count, it, it) },
+        recipe.minutes?.let { stringResource(Res.string.time_minutes, it) },
+        difficultyLabel(recipe.difficulty)?.let { stringResource(it) },
+        if (recipe.vegetarian) stringResource(Res.string.vegetarian) else null,
+    )
+    if (info.isNotEmpty()) {
+        Text(info.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
     if (recipe.ingredients.isNotEmpty()) {
         Text(stringResource(Res.string.section_ingredients), style = MaterialTheme.typography.titleMedium, color = LocalAccent.current)
         recipe.ingredients.forEach { ing ->

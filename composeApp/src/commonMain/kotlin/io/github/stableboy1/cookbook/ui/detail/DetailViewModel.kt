@@ -3,6 +3,7 @@ package io.github.stableboy1.cookbook.ui.detail
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.stableboy1.cookbook.data.Recipe
+import io.github.stableboy1.cookbook.data.RecipeCollection
 import io.github.stableboy1.cookbook.data.RecipeRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -24,6 +25,31 @@ class DetailViewModel(
     val state: StateFlow<DetailState> = repository.observeRecipe(recipeId)
         .map { recipe -> if (recipe == null) DetailState.Missing else DetailState.Loaded(recipe) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DetailState.Loading)
+
+    init {
+        viewModelScope.launch { repository.markOpened(recipeId) }
+    }
+
+    /** All collections, for the "Add to collection" sheet. */
+    val collections: StateFlow<List<RecipeCollection>> = repository.observeCollections()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    fun setInCollection(collectionId: Long, inIt: Boolean) {
+        viewModelScope.launch { repository.setInCollection(recipeId, collectionId, inIt) }
+    }
+
+    fun addToNewCollection(name: String) {
+        viewModelScope.launch { repository.addToCollections(recipeId, listOf(name)) }
+    }
+
+    fun setRating(rating: Int?) {
+        viewModelScope.launch { repository.setRating(recipeId, rating) }
+    }
+
+    /** Plans this recipe on [day] (days since 1970-01-01). */
+    fun plan(day: Int) {
+        viewModelScope.launch { repository.plan(recipeId, day) }
+    }
 
     fun toggleFavorite() {
         val recipe = (state.value as? DetailState.Loaded)?.recipe ?: return

@@ -29,6 +29,13 @@ data class BackupRecipe(
     val servings: Int? = null,
     /** Total time in minutes. */
     val minutes: Int? = null,
+    val vegetarian: Boolean = false,
+    /** Your own rating, 1 to 5 (not included when sharing one recipe). */
+    val rating: Int? = null,
+    /** 1 easy, 2 medium, 3 hard. */
+    val difficulty: Int? = null,
+    /** Names of the collections it is in (not included when sharing one recipe). */
+    val collections: List<String> = emptyList(),
 )
 
 @Serializable
@@ -69,6 +76,10 @@ class BackupService(private val repository: RecipeRepository) {
                 createdAt = recipe.createdAt.takeIf { it > 0 && recipeId == null },
                 servings = recipe.servings,
                 minutes = recipe.totalMinutes,
+                vegetarian = recipe.vegetarian,
+                rating = recipe.myRating.takeIf { recipeId == null },
+                difficulty = recipe.difficulty,
+                collections = if (recipeId == null) recipe.collections.map { it.name } else emptyList(),
             )
         }
         if (recipeId == null) repository.setBackupMark(items.size)
@@ -94,7 +105,7 @@ class BackupService(private val repository: RecipeRepository) {
                 continue
             }
             val photoPath = item.photo?.let { importPhoto(it) }
-            repository.saveRecipe(
+            val newId = repository.saveRecipe(
                 RecipeDraft(
                     id = 0,
                     title = title,
@@ -107,8 +118,12 @@ class BackupService(private val repository: RecipeRepository) {
                     createdAt = item.createdAt,
                     servings = item.servings,
                     totalMinutes = item.minutes,
+                    vegetarian = item.vegetarian,
+                    difficulty = item.difficulty,
+                    myRating = item.rating,
                 ),
             )
+            if (item.collections.isNotEmpty()) repository.addToCollections(newId, item.collections)
             imported++
         }
         // Restoring a backup: those recipes are already safe in that file.
@@ -129,6 +144,8 @@ class BackupService(private val repository: RecipeRepository) {
         photoPath: String?,
         servings: Int? = null,
         totalMinutes: Int? = null,
+        vegetarian: Boolean = false,
+        difficulty: Int? = null,
     ): Boolean {
         val clean = title.trim()
         if (clean.isEmpty() || repository.getAllTitles().any { it.trim().equals(clean, ignoreCase = true) }) {
@@ -136,7 +153,10 @@ class BackupService(private val repository: RecipeRepository) {
             return false
         }
         repository.saveRecipe(
-            RecipeDraft(0, clean, photoPath, ingredients, steps, notes, tags, servings = servings, totalMinutes = totalMinutes),
+            RecipeDraft(
+                0, clean, photoPath, ingredients, steps, notes, tags,
+                servings = servings, totalMinutes = totalMinutes, vegetarian = vegetarian, difficulty = difficulty,
+            ),
         )
         return true
     }

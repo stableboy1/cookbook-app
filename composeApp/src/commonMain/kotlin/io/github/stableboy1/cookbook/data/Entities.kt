@@ -23,6 +23,49 @@ data class RecipeEntity(
     val servings: Int? = null,
     /** Total time in minutes (database version 3). */
     val totalMinutes: Int? = null,
+    /** Database version 4: vegetarian mark, your own rating (1 to 5), difficulty (1 easy, 2 medium, 3 hard). */
+    @ColumnInfo(defaultValue = "0") val vegetarian: Boolean = false,
+    val myRating: Int? = null,
+    val difficulty: Int? = null,
+    /** When the recipe page was last opened (ms), for "Continue with". */
+    val lastOpenedAt: Long? = null,
+)
+
+/** A user-made group of recipes, like "Fancy dinner" (database version 4). */
+@Entity(tableName = "collections", indices = [Index(value = ["name"], unique = true)])
+data class CollectionEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    @ColumnInfo(collate = ColumnInfo.NOCASE) val name: String,
+    val createdAt: Long,
+)
+
+@Entity(
+    tableName = "recipe_collections",
+    primaryKeys = ["recipeId", "collectionId"],
+    foreignKeys = [
+        ForeignKey(entity = RecipeEntity::class, parentColumns = ["id"], childColumns = ["recipeId"], onDelete = ForeignKey.CASCADE),
+        ForeignKey(entity = CollectionEntity::class, parentColumns = ["id"], childColumns = ["collectionId"], onDelete = ForeignKey.CASCADE),
+    ],
+    indices = [Index("collectionId")],
+)
+data class RecipeCollectionCrossRef(
+    val recipeId: Long,
+    val collectionId: Long,
+)
+
+/** A recipe planned on a day of the calendar ([day] = days since 1970-01-01). Database version 4. */
+@Entity(
+    tableName = "planned_meals",
+    foreignKeys = [
+        ForeignKey(entity = RecipeEntity::class, parentColumns = ["id"], childColumns = ["recipeId"], onDelete = ForeignKey.CASCADE),
+    ],
+    indices = [Index("day"), Index("recipeId")],
+)
+data class PlannedMealEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val day: Int,
+    val recipeId: Long,
+    val position: Int = 0,
 )
 
 @Entity(
@@ -114,6 +157,12 @@ data class RecipeWithTags(
 
 data class RecipeFull(
     @Embedded val recipe: RecipeEntity,
+    @Relation(
+        parentColumn = "id",
+        entityColumn = "id",
+        associateBy = Junction(RecipeCollectionCrossRef::class, parentColumn = "recipeId", entityColumn = "collectionId"),
+    )
+    val collections: List<CollectionEntity>,
     @Relation(parentColumn = "id", entityColumn = "recipeId")
     val ingredients: List<IngredientEntity>,
     @Relation(parentColumn = "id", entityColumn = "recipeId")
@@ -141,3 +190,12 @@ data class SearchText(
 
 /** A recipe's stored photo (query result, not a table). */
 data class RecipePhoto(val id: Long, val photoPath: String?)
+
+/** A collection and how many recipes are in it (query result, not a table). */
+data class CollectionUsage(val id: Long, val name: String, val recipeCount: Int)
+
+/** A planned meal with its recipe's title and photo (query result, not a table). */
+data class PlannedRow(val id: Long, val day: Int, val recipeId: Long, val title: String, val photoPath: String?, val vegetarian: Boolean)
+
+/** The membership of every recipe, for filtering on Home (query result, not a table). */
+data class RecipeCollectionRow(val recipeId: Long, val collectionId: Long)

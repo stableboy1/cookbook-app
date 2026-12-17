@@ -20,6 +20,8 @@ data class PostRecipe(
     val tags: List<String> = emptyList(),
     val servings: Int? = null,
     val minutes: Int? = null,
+    val vegetarian: Boolean = false,
+    val difficulty: Int? = null,
 )
 
 @Serializable

@@ -59,6 +59,10 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.Eco
+import io.github.stableboy1.cookbook.resources.vegetarian
+import io.github.stableboy1.cookbook.ui.components.difficultyLabel
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -680,6 +684,7 @@ private fun UnitPicker(unit: String, onUnit: (String) -> Unit, modifier: Modifie
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ExtraInfoStep(viewModel: EditViewModel) {
     Column(
@@ -709,6 +714,35 @@ private fun ExtraInfoStep(viewModel: EditViewModel) {
                 shape = MaterialTheme.shapes.medium,
                 modifier = Modifier.weight(1f),
             )
+        }
+        // Vegetarian and difficulty: big chips, one tap each (tap again to clear).
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            val colors = FilterChipDefaults.filterChipColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                selectedContainerColor = MaterialTheme.colorScheme.primary,
+                selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary,
+            )
+            FilterChip(
+                selected = viewModel.vegetarian,
+                onClick = { viewModel.updateVegetarian(!viewModel.vegetarian) },
+                label = { Text(stringResource(Res.string.vegetarian)) },
+                leadingIcon = { Icon(Icons.Filled.Eco, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) },
+                colors = colors,
+                modifier = Modifier.height(44.dp),
+            )
+            listOf(1, 2, 3).forEach { level ->
+                FilterChip(
+                    selected = viewModel.difficulty == level,
+                    onClick = { viewModel.updateDifficulty(level) },
+                    label = { Text(stringResource(difficultyLabel(level)!!)) },
+                    leadingIcon = if (level == 1) {
+                        { Icon(Icons.Filled.BarChart, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
+                    } else null,
+                    colors = colors,
+                    modifier = Modifier.height(44.dp),
+                )
+            }
         }
         StepHint(stringResource(Res.string.extra_info_hint))
         OutlinedTextField(

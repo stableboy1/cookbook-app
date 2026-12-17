@@ -1,10 +1,12 @@
 package io.github.stableboy1.cookbook.ui.social
 
+import io.github.stableboy1.cookbook.ui.components.SaveToCookbookButton
+import io.github.stableboy1.cookbook.ui.components.VegetarianMark
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -125,7 +127,7 @@ fun FriendRecipesScreen(viewModel: FeedViewModel, friendId: String, onBack: () -
                 ) {
                     items(list, key = { it.localId }) { recipe ->
                         val key = "${recipe.owner.id}/${recipe.localId}"
-                        FriendRecipeCard(recipe, saving = key in viewModel.saving, onSave = { viewModel.save(recipe) })
+                        FriendRecipeCard(recipe, saving = key in viewModel.saving, saved = key in viewModel.savedKeys, onSave = { viewModel.save(recipe) })
                     }
                 }
             }
@@ -134,7 +136,7 @@ fun FriendRecipesScreen(viewModel: FeedViewModel, friendId: String, onBack: () -
 }
 
 @Composable
-private fun FriendRecipeCard(recipe: FriendRecipe, saving: Boolean, onSave: () -> Unit) {
+private fun FriendRecipeCard(recipe: FriendRecipe, saving: Boolean, saved: Boolean, onSave: () -> Unit) {
     var expanded by rememberSaveable(recipe.localId) { mutableStateOf(false) }
     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLowest, modifier = Modifier.fillMaxWidth()) {
         Column {
@@ -147,7 +149,10 @@ private fun FriendRecipeCard(recipe: FriendRecipe, saving: Boolean, onSave: () -
                 )
             }
             Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(recipe.title, style = MaterialTheme.typography.headlineSmall)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(recipe.title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f, fill = false))
+                    if (recipe.recipe.vegetarian) VegetarianMark()
+                }
                 if (expanded) RecipeDetails(recipe.recipe)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = { expanded = !expanded }) {
@@ -155,14 +160,7 @@ private fun FriendRecipeCard(recipe: FriendRecipe, saving: Boolean, onSave: () -
                         Text(stringResource(if (expanded) Res.string.feed_hide_recipe else Res.string.feed_show_recipe))
                     }
                     Box(Modifier.weight(1f))
-                    OutlinedButton(onClick = onSave, enabled = !saving, shape = MaterialTheme.shapes.large) {
-                        if (saving) {
-                            CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                        } else {
-                            Icon(Icons.Filled.Download, contentDescription = null, modifier = Modifier.size(18.dp))
-                        }
-                        Text(stringResource(Res.string.feed_save), modifier = Modifier.padding(start = 6.dp))
-                    }
+                    SaveToCookbookButton(saving = saving, saved = saved, onSave = onSave)
                 }
             }
         }

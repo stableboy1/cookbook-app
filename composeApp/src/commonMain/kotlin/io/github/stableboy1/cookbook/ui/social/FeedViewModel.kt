@@ -11,7 +11,6 @@ import io.github.stableboy1.cookbook.data.RecipeRepository
 import io.github.stableboy1.cookbook.platform.downloadPhoto
 import io.github.stableboy1.cookbook.resources.Res
 import io.github.stableboy1.cookbook.resources.feed_already_have
-import io.github.stableboy1.cookbook.resources.feed_saved
 import io.github.stableboy1.cookbook.social.ChatMessage
 import io.github.stableboy1.cookbook.social.Comment
 import io.github.stableboy1.cookbook.social.FeedPost
@@ -42,6 +41,10 @@ class FeedViewModel(
 
     /** Posts being saved to the cookbook (shows a spinner on their button). */
     var saving by mutableStateOf(setOf<String>())
+        private set
+
+    /** Posts saved (or already in the cookbook) during this visit: their button shows a tick. */
+    var savedKeys by mutableStateOf(setOf<String>())
         private set
 
     private val _messages = Channel<SocialViewModel.Message>(Channel.BUFFERED)
@@ -95,8 +98,11 @@ class FeedViewModel(
                     photoPath = photo,
                     servings = recipe.servings,
                     totalMinutes = recipe.minutes,
+                    vegetarian = recipe.vegetarian,
+                    difficulty = recipe.difficulty,
                 )
-                _messages.send(SocialViewModel.Message(if (saved) Res.string.feed_saved else Res.string.feed_already_have))
+                savedKeys = savedKeys + key
+                if (!saved) _messages.send(SocialViewModel.Message(Res.string.feed_already_have))
             } finally {
                 saving = saving - key
             }

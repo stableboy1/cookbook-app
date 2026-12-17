@@ -165,8 +165,15 @@ abstract class RecipeDao {
         val id = if (existing == null) {
             insertRecipe(recipe.copy(id = 0))
         } else {
-            // Keep the original creation time; favorite is changed from the detail screen only.
-            updateRecipe(recipe.copy(createdAt = existing.createdAt, isFavorite = existing.isFavorite))
+            // Keep the original creation time; favorite and rating are changed on the recipe page only.
+            updateRecipe(
+                recipe.copy(
+                    createdAt = existing.createdAt,
+                    isFavorite = existing.isFavorite,
+                    myRating = existing.myRating,
+                    lastOpenedAt = existing.lastOpenedAt,
+                ),
+            )
             existing.id
         }
         deleteIngredients(id)
@@ -184,6 +191,8 @@ abstract class RecipeDao {
 
     @Transaction
     open suspend fun deleteRecipe(id: Long) {
+        deleteCollectionRefsOfRecipe(id)
+        deletePlannedOfRecipe(id)
         deleteIngredients(id)
         deleteSteps(id)
         deleteTagRefs(id)
@@ -223,4 +232,81 @@ abstract class RecipeDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     abstract suspend fun putSetting(setting: SettingEntity)
+
+    // ---- Rating, last opened ----
+
+    @Query("UPDATE recipes SET myRating = :rating WHERE id = :id")
+    abstract suspend fun setRating(id: Long, rating: Int?)
+
+    @Query("UPDATE recipes SET lastOpenedAt = :millis WHERE id = :id")
+    abstract suspend fun setLastOpened(id: Long, millis: Long)
+
+    @Query("SELECT * FROM recipes WHERE lastOpenedAt IS NOT NULL ORDER BY lastOpenedAt DESC LIMIT 1")
+    abstract fun observeLastOpened(): Flow<RecipeEntity?>
+
+    // ---- Collections ----
+
+    @Query(
+        """
+        SELECT c.id AS id, c.name AS name, COUNT(rc.recipeId) AS recipeCount
+        FROM collections c LEFT JOIN recipe_collections rc ON rc.collectionId = c.id
+        GROUP BY c.id ORDER BY c.name COLLATE NOCASE
+        """,
+    )
+    abstract fun observeCollections(): Flow<List<CollectionUsage>>
+
+    @Query("SELECT recipeId, collectionId FROM recipe_collections")
+    abstract fun observeCollectionRefs(): Flow<List<RecipeCollectionRow>>
+
+    @Query("SELECT * FROM collections WHERE name = :name COLLATE NOCASE LIMIT 1")
+    abstract suspend fun findCollection(name: String): CollectionEntity?
+
+    @Insert
+    abstract suspend fun insertCollection(collection: CollectionEntity): Long
+
+    @Query("UPDATE collections SET name = :name WHERE id = :id")
+    abstract suspend fun renameCollection(id: Long, name: String)
+
+    @Query("DELETE FROM recipe_collections WHERE collectionId = :id")
+    abstract suspend fun deleteRefsOfCollection(id: Long)
+
+    @Query("DELETE FROM collections WHERE id = :id")
+    abstract suspend fun deleteCollectionRow(id: Long)
+
+    @Transaction
+    open suspend fun deleteCollection(id: Long) {
+        deleteRefsOfCollection(id)
+        deleteCollectionRow(id)
+    }
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    abstract suspend fun insertCollectionRefs(refs: List<RecipeCollectionCrossRef>)
+
+    @Query("DELETE FROM recipe_collections WHERE recipeId = :recipeId AND collectionId = :collectionId")
+    abstract suspend fun deleteCollectionRef(recipeId: Long, collectionId: Long)
+
+    @Query("DELETE FROM recipe_collections WHERE recipeId = :recipeId")
+    abstract suspend fun deleteCollectionRefsOfRecipe(recipeId: Long)
+
+    // ---- Calendar ----
+
+    @Query(
+        """
+        SELECT p.id AS id, p.day AS day, p.recipeId AS recipeId, r.title AS title, r.photoPath AS photoPath,
+               r.vegetarian AS vegetarian
+        FROM planned_meals p JOIN recipes r ON r.id = p.recipeId
+        WHERE p.day BETWEEN :fromDay AND :toDay
+        ORDER BY p.day, p.position, p.id
+        """,
+    )
+    abstract fun observePlanned(fromDay: Int, toDay: Int): Flow<List<PlannedRow>>
+
+    @Insert
+    abstract suspend fun insertPlanned(meal: PlannedMealEntity): Long
+
+    @Query("DELETE FROM planned_meals WHERE id = :id")
+    abstract suspend fun deletePlanned(id: Long)
+
+    @Query("DELETE FROM planned_meals WHERE recipeId = :recipeId")
+    abstract suspend fun deletePlannedOfRecipe(recipeId: Long)
 }

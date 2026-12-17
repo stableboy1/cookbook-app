@@ -1,5 +1,19 @@
 package io.github.stableboy1.cookbook.ui.detail
 
+import io.github.stableboy1.cookbook.ui.components.StarRating
+import io.github.stableboy1.cookbook.ui.components.VegetarianMark
+import io.github.stableboy1.cookbook.ui.components.difficultyLabel
+import io.github.stableboy1.cookbook.ui.plan.PlanDayDialog
+import io.github.stableboy1.cookbook.ui.plan.formatDay
+import io.github.stableboy1.cookbook.resources.plan_added
+import io.github.stableboy1.cookbook.resources.plan_button
+import io.github.stableboy1.cookbook.resources.rating_hint
+import io.github.stableboy1.cookbook.resources.collection_add
+import androidx.compose.material3.AssistChip
+import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.CreateNewFolder
+import androidx.compose.material.icons.filled.Folder
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -95,6 +109,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import io.github.stableboy1.cookbook.ui.components.sharedRecipePhoto
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -172,6 +187,9 @@ fun DetailScreen(
     }
 
     val recipe = (state as? DetailState.Loaded)?.recipe
+    var collectionsSheet by rememberSaveable { mutableStateOf(false) }
+    var planning by rememberSaveable { mutableStateOf(false) }
+    val allCollections by viewModel.collections.collectAsStateWithLifecycle()
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -251,9 +269,33 @@ fun DetailScreen(
                     }
                 },
                 onDeleteTag = { tag -> deleteTag = tag },
+                onRate = viewModel::setRating,
+                onCollections = { collectionsSheet = true },
+                onPlan = { planning = true },
                 modifier = Modifier.padding(padding),
             )
         }
+    }
+
+    if (collectionsSheet && recipe != null) {
+        CollectionsSheet(
+            all = allCollections,
+            selected = recipe.collections.map { it.id }.toSet(),
+            onToggle = viewModel::setInCollection,
+            onCreate = viewModel::addToNewCollection,
+            onDismiss = { collectionsSheet = false },
+        )
+    }
+
+    if (planning && recipe != null) {
+        PlanDayDialog(
+            onPick = { day ->
+                planning = false
+                viewModel.plan(day)
+                scope.launch { snackbar.showSnackbar(getString(Res.string.plan_added, formatDay(day))) }
+            },
+            onDismiss = { planning = false },
+        )
     }
 
     if (timerSheet && recipe != null) {
@@ -352,6 +394,9 @@ private fun RecipeContent(
     onStepTime: (step: Int, seconds: Int) -> Unit,
     onRemoveTag: (String) -> Unit,
     onDeleteTag: (String) -> Unit,
+    onRate: (Int?) -> Unit,
+    onCollections: () -> Unit,
+    onPlan: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
@@ -362,17 +407,20 @@ private fun RecipeContent(
             RecipeImage(
                 photoPath = recipe.photoPath,
                 contentDescription = recipe.title,
-                modifier = Modifier.fillMaxWidth().aspectRatio(4f / 3f),
+                modifier = Modifier.sharedRecipePhoto(recipe.id).fillMaxWidth().aspectRatio(4f / 3f),
             )
         }
         item {
-            Text(
-                recipe.title,
-                style = MaterialTheme.typography.headlineMedium,
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp),
-            )
+            ) {
+                Text(recipe.title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f, fill = false))
+                if (recipe.vegetarian) VegetarianMark(size = 26.dp)
+            }
         }
-        if (recipe.servings != null || recipe.totalMinutes != null) {
+        if (recipe.servings != null || recipe.totalMinutes != null || recipe.difficulty != null) {
             item {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(20.dp),
@@ -383,7 +431,48 @@ private fun RecipeContent(
                         InfoItem(Icons.Filled.People, pluralStringResource(Res.plurals.servings_count, (servings * scale).toInt().coerceAtLeast(1), shown))
                     }
                     recipe.totalMinutes?.let { minutes -> InfoItem(Icons.Filled.Schedule, formatMinutes(minutes)) }
+                    difficultyLabel(recipe.difficulty)?.let { InfoItem(Icons.Filled.BarChart, stringResource(it)) }
                 }
+            }
+        }
+        item {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(start = 12.dp, end = 20.dp, top = 4.dp),
+            ) {
+                StarRating(recipe.myRating, onRate = onRate, size = 26.dp)
+                if (recipe.myRating == null) {
+                    Text(
+                        stringResource(Res.string.rating_hint),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+        item {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.padding(horizontal = 20.dp),
+            ) {
+                recipe.collections.forEach { c ->
+                    AssistChip(
+                        onClick = onCollections,
+                        label = { Text(c.name) },
+                        leadingIcon = { Icon(Icons.Filled.Folder, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                    )
+                }
+                AssistChip(
+                    onClick = onCollections,
+                    label = { Text(stringResource(Res.string.collection_add)) },
+                    leadingIcon = { Icon(Icons.Filled.CreateNewFolder, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                )
+                AssistChip(
+                    onClick = onPlan,
+                    label = { Text(stringResource(Res.string.plan_button)) },
+                    leadingIcon = { Icon(Icons.Filled.CalendarMonth, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                )
             }
         }
         if (recipe.tags.isNotEmpty()) {

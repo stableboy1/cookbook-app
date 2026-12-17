@@ -14,6 +14,13 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
+import io.github.stableboy1.cookbook.ui.components.LocalNavAnimation
+import io.github.stableboy1.cookbook.ui.components.LocalSharedTransition
+import io.github.stableboy1.cookbook.ui.plan.PlanScreen
+import io.github.stableboy1.cookbook.ui.plan.PlanViewModel
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -73,6 +80,9 @@ object FeedRoute
 @Serializable
 data class FriendRecipesRoute(val friendId: String)
 
+@Serializable
+object PlanRoute
+
 /**
  * [onDarkTheme] lets the platform match its status/navigation bar icons.
  * [incomingFile] is a recipe file opened from another app; it's offered for import.
@@ -107,6 +117,7 @@ fun App(
     }
 }
 
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun AppContent(
     container: AppContainer,
@@ -147,6 +158,8 @@ private fun AppContent(
         val newPosts = feed.orEmpty().any { !it.mine && it.createdAt > feedSeen } ||
             chatMessages.orEmpty().any { !it.mine && it.createdAt > feedSeen }
         // Screens glide in from the side a little and fade, instead of jumping.
+        SharedTransitionLayout {
+        CompositionLocalProvider(LocalSharedTransition provides this) {
         NavHost(
             navController = nav,
             startDestination = HomeRoute,
@@ -156,6 +169,7 @@ private fun AppContent(
             popExitTransition = { fadeOut(tween(Motion.SHORT)) + slideOutHorizontally(tween(Motion.MEDIUM)) { it / 10 } },
         ) {
             composable<HomeRoute> { entry ->
+              CompositionLocalProvider(LocalNavAnimation provides this) {
                 // Coming back to Home: check for new posts and friend requests (quietly).
                 LaunchedEffect(Unit) {
                     if (container.social.account.value is Account.SignedIn) {
@@ -171,6 +185,15 @@ private fun AppContent(
                     hasFriendRequests = friends.incoming.isNotEmpty() || newPosts,
                     onFriends = { if (entry.isActive()) nav.navigate(FeedRoute) },
                     timers = container.timers,
+                    onPlan = { if (entry.isActive()) nav.navigate(PlanRoute) },
+                )
+              }
+            }
+            composable<PlanRoute> { entry ->
+                PlanScreen(
+                    viewModel = viewModel { PlanViewModel(container.repository) },
+                    onBack = { nav.popIfActive(entry) },
+                    onOpenRecipe = { id -> if (entry.isActive()) nav.navigate(DetailRoute(id)) },
                 )
             }
             composable<SettingsRoute> { entry ->
@@ -220,6 +243,7 @@ private fun AppContent(
             }
             composable<DetailRoute> { entry ->
                 val id = entry.toRoute<DetailRoute>().id
+              CompositionLocalProvider(LocalNavAnimation provides this) {
                 DetailScreen(
                     viewModel = viewModel { DetailViewModel(container.repository, id) },
                     keepScreenOn = keepScreenOn,
@@ -230,6 +254,7 @@ private fun AppContent(
                     onBack = { nav.popIfActive(entry) },
                     onEdit = { if (entry.isActive()) nav.navigate(EditRoute(id)) },
                 )
+              }
             }
             composable<EditRoute> { entry ->
                 val id = entry.toRoute<EditRoute>().id
@@ -250,6 +275,8 @@ private fun AppContent(
                     },
                 )
             }
+        }
+        }
         }
     }
 }

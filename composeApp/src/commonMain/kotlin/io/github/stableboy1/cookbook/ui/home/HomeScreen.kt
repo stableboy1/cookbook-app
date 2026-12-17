@@ -1,6 +1,14 @@
 package io.github.stableboy1.cookbook.ui.home
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.material.icons.filled.CalendarMonth
+import io.github.stableboy1.cookbook.data.RecipeCollection
+import io.github.stableboy1.cookbook.resources.plan_title
+import io.github.stableboy1.cookbook.ui.components.VegetarianMark
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,7 +25,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -29,7 +36,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
@@ -40,13 +46,8 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Badge
 import io.github.stableboy1.cookbook.timer.TimerManager
@@ -72,6 +73,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import io.github.stableboy1.cookbook.ui.components.sharedRecipePhoto
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -79,7 +81,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.github.stableboy1.cookbook.data.RecipeSort
 import io.github.stableboy1.cookbook.data.RecipeSummary
 import io.github.stableboy1.cookbook.data.Tag
 import io.github.stableboy1.cookbook.data.ViewMode
@@ -87,13 +88,7 @@ import io.github.stableboy1.cookbook.resources.Res
 import io.github.stableboy1.cookbook.resources.add_recipe
 import io.github.stableboy1.cookbook.resources.app_title
 import io.github.stableboy1.cookbook.resources.clear_filter
-import io.github.stableboy1.cookbook.resources.clear_tags
-import io.github.stableboy1.cookbook.resources.menu_sort
-import io.github.stableboy1.cookbook.resources.sort_a_to_z
-import io.github.stableboy1.cookbook.resources.sort_favorites_first
-import io.github.stableboy1.cookbook.resources.sort_newest_first
 import io.github.stableboy1.cookbook.resources.favorite
-import io.github.stableboy1.cookbook.resources.filter_favorites
 import io.github.stableboy1.cookbook.resources.backup_later
 import io.github.stableboy1.cookbook.resources.backup_now
 import io.github.stableboy1.cookbook.resources.backup_reminder
@@ -120,6 +115,7 @@ fun HomeScreen(
     hasFriendRequests: Boolean,
     onFriends: () -> Unit,
     timers: TimerManager,
+    onPlan: () -> Unit,
 ) {
     val runningTimers by timers.timers.collectAsStateWithLifecycle()
     val recipes by viewModel.recipes.collectAsStateWithLifecycle()
@@ -127,14 +123,21 @@ fun HomeScreen(
     val viewMode by viewModel.viewMode.collectAsStateWithLifecycle()
     val sort by viewModel.sort.collectAsStateWithLifecycle()
     val backupReminder by viewModel.backupReminder.collectAsStateWithLifecycle()
+    val collections by viewModel.collections.collectAsStateWithLifecycle()
+    val lastOpened by viewModel.lastOpened.collectAsStateWithLifecycle()
+    val filter = viewModel.filter
+    var showFilters by remember { mutableStateOf(false) }
+    var naming by remember { mutableStateOf<RecipeCollection?>(null) }
+    var newCollection by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf<RecipeCollection?>(null) }
 
     // A new sort order or filter starts at the top of the list (not wherever the old first item went).
     // Coming back from a recipe is not a new filter: the list stays where it was.
     val listState = rememberLazyListState()
     val gridState = rememberLazyGridState()
     var scrollToTop by remember { mutableStateOf(false) }
-    val filter = Triple(sort, viewModel.selectedTags, viewModel.favoritesOnly)
-    LaunchedEffect(filter) { if (viewModel.filterChanged(filter)) scrollToTop = true }
+    val filterKey = filter.copy(query = "") to sort
+    LaunchedEffect(filterKey) { if (viewModel.filterChanged(filterKey)) scrollToTop = true }
     LaunchedEffect(recipes) {
         if (scrollToTop && recipes != null) {
             listState.scrollToItem(0)
@@ -145,6 +148,7 @@ fun HomeScreen(
 
     // Selected tags that no longer exist (last recipe removed, or deleted in Manage tags) are dropped.
     LaunchedEffect(tags) { viewModel.dropMissingTags(tags) }
+    LaunchedEffect(collections) { viewModel.dropMissingCollection(collections) }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -171,9 +175,18 @@ fun HomeScreen(
                             )
                         }
                     }
-                    SortMenu(sort = sort, onSort = viewModel::setSort)
+                    IconButton(onClick = onPlan) {
+                        Icon(Icons.Filled.CalendarMonth, contentDescription = stringResource(Res.string.plan_title))
+                    }
                     IconButton(onClick = onFriends) {
-                        BadgedBox(badge = { if (hasFriendRequests) Badge() }) {
+                        BadgedBox(badge = {
+                            // The dot pops in with a little bounce when something new arrives.
+                            AnimatedVisibility(
+                                hasFriendRequests,
+                                enter = scaleIn(spring(dampingRatio = 0.35f, stiffness = Spring.StiffnessMediumLow)),
+                                exit = scaleOut(),
+                            ) { Badge() }
+                        }) {
                             Icon(
                                 Icons.Filled.People,
                                 contentDescription = stringResource(
@@ -213,15 +226,35 @@ fun HomeScreen(
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
             SearchField(query = viewModel.query, onQueryChange = viewModel::onQueryChange)
-            FilterChips(
-                tags = tags,
-                favoritesOnly = viewModel.favoritesOnly,
-                selectedTags = viewModel.selectedTags,
+            CollectionRow(
+                filter = filter,
+                collections = collections,
+                onFilter = { showFilters = true },
                 onFavorites = viewModel::toggleFavorites,
-                onTag = viewModel::toggleTag,
+                onCollection = viewModel::selectCollection,
+                onNewCollection = { newCollection = true },
+                onRename = { naming = it },
+                onDelete = { deleting = it },
             )
-            AnimatedVisibility(viewModel.hasChipFilter) {
-                ClearTagsRow(onClear = viewModel::clearChips)
+            AnimatedVisibility(filter.sheetCount > 0) {
+                ActiveFilters(
+                    filter = filter,
+                    tags = tags,
+                    onVegetarian = viewModel::toggleVegetarian,
+                    onRating = viewModel::setMinRating,
+                    onDifficulty = viewModel::toggleDifficulty,
+                    onTag = viewModel::toggleTag,
+                    onClear = viewModel::clearChips,
+                )
+            }
+            val continueWith = lastOpened
+            AnimatedVisibility(
+                continueWith != null && filter.query.isBlank() && filter.count == 0 && filter.collectionId == null,
+            ) {
+                // Keeps the last recipe while it slides away.
+                var shown by remember { mutableStateOf<RecipeSummary?>(null) }
+                continueWith?.let { shown = it }
+                shown?.let { r -> ContinueCard(r, onOpen = { onOpenRecipe(r.id) }) }
             }
             AnimatedVisibility(backupReminder != null) {
                 // Keeps the last number while it slides away.
@@ -232,15 +265,53 @@ fun HomeScreen(
             val list = recipes
             when {
                 list == null || viewMode == null -> Unit
-                list.isEmpty() && viewModel.query.isBlank() && !viewModel.hasChipFilter -> EmptyState()
+                list.isEmpty() && filter.query.isBlank() && filter.count == 0 && filter.collectionId == null -> EmptyState()
                 list.isEmpty() -> NoResults(onClear = {
                     viewModel.onQueryChange("")
                     viewModel.clearChips()
+                    viewModel.selectCollection(null)
                 })
                 viewMode == ViewMode.GRID -> RecipeGrid(list, gridState, onOpenRecipe)
                 else -> RecipeList(list, listState, onOpenRecipe)
             }
         }
+    }
+
+    if (showFilters) {
+        FilterSheet(
+            filter = filter,
+            tags = tags,
+            sort = sort,
+            resultCount = recipes?.size,
+            onVegetarian = viewModel::toggleVegetarian,
+            onRating = viewModel::setMinRating,
+            onDifficulty = viewModel::toggleDifficulty,
+            onTag = viewModel::toggleTag,
+            onSort = viewModel::setSort,
+            onClear = viewModel::clearChips,
+            onDismiss = { showFilters = false },
+        )
+    }
+    if (newCollection) {
+        CollectionNameDialog(
+            initial = null,
+            onSave = { viewModel.createCollection(it); newCollection = false },
+            onDismiss = { newCollection = false },
+        )
+    }
+    naming?.let { c ->
+        CollectionNameDialog(
+            initial = c.name,
+            onSave = { viewModel.renameCollection(c.id, it); naming = null },
+            onDismiss = { naming = null },
+        )
+    }
+    deleting?.let { c ->
+        DeleteCollectionDialog(
+            name = c.name,
+            onDelete = { viewModel.deleteCollection(c.id); deleting = null },
+            onDismiss = { deleting = null },
+        )
     }
 }
 
@@ -262,39 +333,6 @@ private fun BackupReminder(count: Int, onBackup: () -> Unit, onLater: () -> Unit
             )
             TextButton(onClick = onLater) { Text(stringResource(Res.string.backup_later)) }
             TextButton(onClick = onBackup) { Text(stringResource(Res.string.backup_now)) }
-        }
-    }
-}
-
-/** Sort is used often, so it has its own icon instead of hiding in a menu. */
-@Composable
-private fun SortMenu(sort: RecipeSort, onSort: (RecipeSort) -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { open = true }) {
-            Icon(Icons.AutoMirrored.Filled.Sort, contentDescription = stringResource(Res.string.menu_sort))
-        }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            Text(
-                stringResource(Res.string.menu_sort),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp),
-            )
-            listOf(
-                RecipeSort.FAVORITES_FIRST to Res.string.sort_favorites_first,
-                RecipeSort.NEWEST_FIRST to Res.string.sort_newest_first,
-                RecipeSort.A_TO_Z to Res.string.sort_a_to_z,
-            ).forEach { (option, label) ->
-                DropdownMenuItem(
-                    text = { Text(stringResource(label)) },
-                    leadingIcon = { RadioButton(selected = sort == option, onClick = null) },
-                    onClick = {
-                        open = false
-                        onSort(option)
-                    },
-                )
-            }
         }
     }
 }
@@ -330,66 +368,6 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
 }
 
 @Composable
-private fun FilterChips(
-    tags: List<Tag>,
-    favoritesOnly: Boolean,
-    selectedTags: Set<Long>,
-    onFavorites: () -> Unit,
-    onTag: (Long) -> Unit,
-) {
-    LazyRow(
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        item(key = "favorites") {
-            FilterChip(
-                selected = favoritesOnly,
-                onClick = onFavorites,
-                label = { Text(stringResource(Res.string.filter_favorites)) },
-                leadingIcon = {
-                    Icon(Icons.Filled.Favorite, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize))
-                },
-                colors = chipColors(),
-                modifier = Modifier.height(40.dp),
-            )
-        }
-        items(tags, key = { it.id }) { tag ->
-            FilterChip(
-                selected = tag.id in selectedTags,
-                onClick = { onTag(tag.id) },
-                label = { Text(tag.name) },
-                colors = chipColors(),
-                modifier = Modifier.height(40.dp),
-            )
-        }
-    }
-}
-
-/** Shown while any chip is selected: one tap brings back all recipes. */
-@Composable
-private fun ClearTagsRow(onClear: () -> Unit) {
-    Row(
-        horizontalArrangement = Arrangement.End,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-    ) {
-        TextButton(onClick = onClear, modifier = Modifier.height(40.dp)) {
-            Icon(Icons.Filled.Close, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(6.dp))
-            Text(stringResource(Res.string.clear_tags))
-        }
-    }
-}
-
-@Composable
-private fun chipColors() = FilterChipDefaults.filterChipColors(
-    containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-    selectedContainerColor = MaterialTheme.colorScheme.primary,
-    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-    selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary,
-    iconColor = LocalAccent.current,
-)
-
-@Composable
 private fun RecipeGrid(recipes: List<RecipeSummary>, state: LazyGridState, onOpen: (Long) -> Unit) {
     LazyVerticalGrid(
         state = state,
@@ -411,9 +389,10 @@ private fun RecipeGrid(recipes: List<RecipeSummary>, state: LazyGridState, onOpe
                     RecipeImage(
                         photoPath = recipe.photoPath,
                         contentDescription = null,
-                        modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+                        modifier = Modifier.sharedRecipePhoto(recipe.id).fillMaxWidth().aspectRatio(1f),
                     )
                     if (recipe.isFavorite) FavoriteBadge(Modifier.align(Alignment.TopEnd).padding(8.dp))
+                    if (recipe.vegetarian) VegetarianBadge(Modifier.align(Alignment.TopStart).padding(8.dp))
                 }
                 Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
                     Text(
@@ -458,7 +437,7 @@ private fun RecipeList(recipes: List<RecipeSummary>, state: LazyListState, onOpe
                     RecipeImage(
                         photoPath = recipe.photoPath,
                         contentDescription = null,
-                        modifier = Modifier.size(84.dp),
+                        modifier = Modifier.sharedRecipePhoto(recipe.id).size(84.dp),
                     )
                     Text(
                         recipe.title,
@@ -467,6 +446,7 @@ private fun RecipeList(recipes: List<RecipeSummary>, state: LazyListState, onOpe
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f).padding(horizontal = 16.dp),
                     )
+                    if (recipe.vegetarian) VegetarianMark(Modifier.padding(end = if (recipe.isFavorite) 8.dp else 16.dp), size = 20.dp)
                     if (recipe.isFavorite) {
                         Icon(
                             Icons.Filled.Favorite,
@@ -490,6 +470,13 @@ private fun FavoriteBadge(modifier: Modifier = Modifier) {
             tint = LocalAccent.current,
             modifier = Modifier.padding(6.dp).size(16.dp),
         )
+    }
+}
+
+@Composable
+private fun VegetarianBadge(modifier: Modifier = Modifier) {
+    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerLowest, modifier = modifier) {
+        VegetarianMark(Modifier.padding(6.dp), size = 16.dp)
     }
 }
 

@@ -19,6 +19,8 @@ fun Recipe.toPostRecipe() = PostRecipe(
     tags = tags,
     servings = servings,
     minutes = totalMinutes,
+    vegetarian = vegetarian,
+    difficulty = difficulty,
 )
 
 /** Keeps the online copy of your cookbook up to date while "Friends can see my recipes" is on. */

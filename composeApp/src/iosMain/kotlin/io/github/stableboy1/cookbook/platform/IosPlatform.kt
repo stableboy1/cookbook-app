@@ -85,3 +85,9 @@ actual fun rememberHtmlFilePicker(onFiles: (List<HtmlFile>) -> Unit): HtmlFilePi
 actual suspend fun avatarJpeg(path: String): ByteArray? = null
 
 actual suspend fun shareJpeg(path: String): ByteArray? = null
+
+actual fun todayEpochDay(): Int {
+    val now = platform.Foundation.NSDate()
+    val offset = platform.Foundation.NSTimeZone.localTimeZone.secondsFromGMT
+    return ((now.timeIntervalSince1970 + offset) / 86_400).toInt()
+}

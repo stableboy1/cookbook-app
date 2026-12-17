@@ -1,6 +1,20 @@
 package io.github.stableboy1.cookbook.ui.timer
 
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.graphicsLayer
+import kotlin.math.PI
+import kotlin.math.sin
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -65,7 +79,7 @@ private fun TimerBar(timer: KitchenTimer, manager: TimerManager) {
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
         ) {
-            Icon(Icons.Filled.Timer, contentDescription = null)
+            TimerIcon(done = timer.done)
             Column(Modifier.weight(1f)) {
                 Text(StepTimes.format(timer.secondsLeft), fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
                 Text(
@@ -88,5 +102,42 @@ private fun TimerBar(timer: KitchenTimer, manager: TimerManager) {
                 Icon(Icons.Filled.Close, contentDescription = stringResource(Res.string.timer_stop))
             }
         }
+    }
+}
+
+/** Rings when done: the icon wiggles like a bell and a soft ring pulses out behind it. */
+@Composable
+private fun TimerIcon(done: Boolean) {
+    if (!done) {
+        Icon(Icons.Filled.Timer, contentDescription = null)
+        return
+    }
+    val t = rememberInfiniteTransition()
+    val wiggle by t.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Restart),
+    )
+    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(28.dp)) {
+        Box(
+            Modifier
+                .size(28.dp)
+                .graphicsLayer {
+                    val p = wiggle
+                    scaleX = 0.8f + p * 0.7f
+                    scaleY = scaleX
+                    alpha = (1f - p) * 0.5f
+                }
+                .background(Color.White, CircleShape),
+        )
+        Icon(
+            Icons.Filled.Timer,
+            contentDescription = null,
+            modifier = Modifier.graphicsLayer {
+                // A quick shake in the first third of each cycle, then still.
+                val p = wiggle
+                rotationZ = if (p < 0.33f) sin(p / 0.33f * 4f * PI.toFloat()) * 14f else 0f
+            },
+        )
     }
 }

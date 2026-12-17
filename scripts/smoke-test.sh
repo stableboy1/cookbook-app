@@ -225,10 +225,24 @@ quick_recipe() {
   wait_for_prefix "Test pancakes"
 }
 
+# Sort lives in the Filter sheet (as chips); Back closes the sheet.
 sort_by() {
-  tap "Sort recipes"
+  tap "Filter"
+  wait_for "Filter recipes"
   tap "$1"
+  sleep 1
+  adb shell input keyevent 4
   sleep 2
+}
+
+# Taps the first node whose text starts with "$1".
+tap_prefix() {
+  wait_for_prefix "$1"
+  local pos
+  pos="$(find_prefix "$1")"
+  # shellcheck disable=SC2086
+  adb shell input tap $pos
+  sleep 0.5
 }
 
 adb logcat -c
@@ -570,27 +584,63 @@ adb shell input keyevent 4
 sleep 2
 check_alive
 
-# Milestone 2: combined tag filters, sorting, manage tags, dark mode.
+# Milestone 2 + filters: tags and sort are in the Filter sheet, the chosen ones show on Home.
 tap "Back"
 launch
 wait_for "Seppe’s cookbook"
-tap "Breakfast"
-wait_for "Clear tags"
-shot filter-one-tag
-POS="$(find_node "Vegetarian")"
-if [ -n "$POS" ]; then
-  # shellcheck disable=SC2086
-  adb shell input tap $POS
-  sleep 1
-  shot filter-two-tags
+tap "Filter"
+wait_for "Filter recipes"
+if [ -n "$(find_node "Find a tag")" ]; then
+  tap "Find a tag"
+  type_text "Break"
+  hide_keyboard
 fi
-tap "Clear tags"
+tap "Breakfast"
+sleep 1
+shot filter-sheet
+tap_prefix "Show recipes"
+wait_for "Clear filters"
+shot filter-one-tag
+tap "Clear filters"
 sleep 1
 shot filters-cleared
 
 sort_by "Newest first"
 shot sort-newest-first
 sort_by "Favorites first"
+
+# Rating, a new collection and the meal plan on the recipe page.
+open_recipe "Test pancakes"
+wait_for "Edit"
+tap "4 stars"
+sleep 1
+tap "Add to collection"
+wait_for "Collections"
+tap "E.g. Fancy dinner"
+type_text "Weeknight"
+hide_keyboard
+tap "Create"
+sleep 1
+shot collection-sheet
+adb shell input keyevent 4
+sleep 1
+wait_for "Weeknight"
+shot detail-rated
+check_alive
+tap "Back"
+wait_for "Seppe’s cookbook"
+tap_prefix "Weeknight"
+sleep 1
+shot home-collection
+tap "All recipes"
+sleep 1
+shot home-continue
+tap "Meal plan"
+wait_for "Today"
+shot meal-plan
+check_alive
+tap "Back"
+wait_for "Seppe’s cookbook"
 
 open_settings_item "Manage tags"
 wait_for "Breakfast"

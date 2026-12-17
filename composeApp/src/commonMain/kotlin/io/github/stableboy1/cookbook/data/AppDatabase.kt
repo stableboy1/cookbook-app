@@ -21,12 +21,16 @@ import kotlinx.coroutines.IO
         TagEntity::class,
         RecipeTagCrossRef::class,
         SettingEntity::class,
+        CollectionEntity::class,
+        RecipeCollectionCrossRef::class,
+        PlannedMealEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2), // recipes.notes
         AutoMigration(from = 2, to = 3), // recipes.servings, recipes.totalMinutes
+        AutoMigration(from = 3, to = 4), // vegetarian, rating, difficulty, last opened; collections; calendar
     ],
 )
 @ConstructedBy(AppDatabaseConstructor::class)

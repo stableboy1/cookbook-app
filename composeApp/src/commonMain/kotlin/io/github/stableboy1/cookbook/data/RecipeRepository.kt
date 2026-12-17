@@ -20,7 +20,33 @@ data class RecipeSummary(
     val photoPath: String?,
     val isFavorite: Boolean,
     val tags: List<String>,
+    val vegetarian: Boolean = false,
+    val myRating: Int? = null,
+    val difficulty: Int? = null,
+    val totalMinutes: Int? = null,
 )
+
+data class RecipeCollection(val id: Long, val name: String, val recipeCount: Int = 0)
+
+/** Everything Home can filter on. Empty = all recipes. */
+data class RecipeFilter(
+    val query: String = "",
+    val favoritesOnly: Boolean = false,
+    val tagIds: Set<Long> = emptySet(),
+    val vegetarianOnly: Boolean = false,
+    /** 0 = any rating, else at least this many stars. */
+    val minRating: Int = 0,
+    /** Empty = any difficulty, else one of these (1 easy, 2 medium, 3 hard). */
+    val difficulties: Set<Int> = emptySet(),
+    val collectionId: Long? = null,
+) {
+    /** How many filters are on, apart from the search text and the collection. */
+    val count: Int get() = listOf(favoritesOnly, vegetarianOnly, minRating > 0).count { it } +
+        tagIds.size + difficulties.size
+}
+
+/** A recipe planned on a calendar day ([day] = days since 1970-01-01). */
+data class PlannedMeal(val id: Long, val day: Int, val recipeId: Long, val title: String, val photoPath: String?, val vegetarian: Boolean)
 
 data class Recipe(
     val id: Long,
@@ -35,6 +61,10 @@ data class Recipe(
     val servings: Int? = null,
     val totalMinutes: Int? = null,
     val updatedAt: Long = 0,
+    val vegetarian: Boolean = false,
+    val myRating: Int? = null,
+    val difficulty: Int? = null,
+    val collections: List<RecipeCollection> = emptyList(),
 )
 
 /**
@@ -54,6 +84,10 @@ data class RecipeDraft(
     val createdAt: Long? = null,
     val servings: Int? = null,
     val totalMinutes: Int? = null,
+    val vegetarian: Boolean = false,
+    val difficulty: Int? = null,
+    /** Only for new recipes (a restored backup); the recipe page sets it otherwise. */
+    val myRating: Int? = null,
 )
 
 enum class ViewMode { GRID, LIST }
@@ -65,7 +99,7 @@ enum class ThemeMode { LIGHT, DARK, SYSTEM }
 enum class AppLanguage(val code: String) { ENGLISH("en"), DUTCH("nl") }
 
 /** Home screen order. Favorites first is the default. */
-enum class RecipeSort { FAVORITES_FIRST, NEWEST_FIRST, A_TO_Z }
+enum class RecipeSort { FAVORITES_FIRST, NEWEST_FIRST, A_TO_Z, BEST_RATED }
 
 class RecipeRepository(
     private val dao: RecipeDao,
@@ -76,40 +110,107 @@ class RecipeRepository(
      * The query is looked up in the title, ingredients, steps, extra info and tags, ignoring
      * accents; titles sort the same way ("Éclair" next to "Eclair", not after Z).
      */
-    fun observeRecipes(
-        query: String,
-        favoritesOnly: Boolean,
-        tagIds: Set<Long>,
-        sort: RecipeSort,
-    ): Flow<List<RecipeSummary>> {
-        val rows = dao.observeRecipes("", favoritesOnly, tagIds.toList(), tagIds.size, sort.ordinal)
-        val filtered = if (query.isBlank()) {
+    fun observeRecipes(filter: RecipeFilter, sort: RecipeSort): Flow<List<RecipeSummary>> {
+        val tagIds = filter.tagIds
+        val rows = dao.observeRecipes("", filter.favoritesOnly, tagIds.toList(), tagIds.size, 2)
+        val searched = if (filter.query.isBlank()) {
             rows
         } else {
             combine(rows, dao.observeSearchText()) { list, texts ->
-                val found = texts.filter { TextSearch.matches(it.text, query) }.mapTo(HashSet()) { it.id }
+                val found = texts.filter { TextSearch.matches(it.text, filter.query) }.mapTo(HashSet()) { it.id }
                 list.filter { it.recipe.id in found }
             }
         }
-        return filtered.map { list ->
+        val inCollection = filter.collectionId?.let { cid ->
+            combine(searched, dao.observeCollectionRefs()) { list, refs ->
+                val ids = refs.filter { it.collectionId == cid }.mapTo(HashSet()) { it.recipeId }
+                list.filter { it.recipe.id in ids }
+            }
+        } ?: searched
+        return inCollection.map { list ->
             val byTitle = compareBy<RecipeWithTags> { TextSearch.normalize(it.recipe.title) }
-            list.sortedWith(
+            list.filter { row ->
+                val r = row.recipe
+                (!filter.vegetarianOnly || r.vegetarian) &&
+                    (filter.minRating == 0 || (r.myRating ?: 0) >= filter.minRating) &&
+                    (filter.difficulties.isEmpty() || r.difficulty in filter.difficulties)
+            }.sortedWith(
                 when (sort) {
                     RecipeSort.FAVORITES_FIRST -> compareByDescending<RecipeWithTags> { it.recipe.isFavorite }.then(byTitle)
                     RecipeSort.NEWEST_FIRST -> compareByDescending<RecipeWithTags> { it.recipe.createdAt }.then(byTitle)
                     RecipeSort.A_TO_Z -> byTitle
+                    RecipeSort.BEST_RATED -> compareByDescending<RecipeWithTags> { it.recipe.myRating ?: 0 }.then(byTitle)
                 },
-            ).map { row ->
-                RecipeSummary(
-                    id = row.recipe.id,
-                    title = row.recipe.title,
-                    photoPath = photoStorage.resolvePhoto(row.recipe.photoPath),
-                    isFavorite = row.recipe.isFavorite,
-                    tags = row.tags.map { it.name }.sortedBy { TextSearch.normalize(it) },
-                )
-            }
+            ).map { it.toSummary() }
         }
     }
+
+    private fun RecipeWithTags.toSummary() = RecipeSummary(
+        id = recipe.id,
+        title = recipe.title,
+        photoPath = photoStorage.resolvePhoto(recipe.photoPath),
+        isFavorite = recipe.isFavorite,
+        tags = tags.map { it.name }.sortedBy { TextSearch.normalize(it) },
+        vegetarian = recipe.vegetarian,
+        myRating = recipe.myRating,
+        difficulty = recipe.difficulty,
+        totalMinutes = recipe.totalMinutes,
+    )
+
+    /** The recipe opened most recently, for "Continue with" on Home. */
+    fun observeLastOpened(): Flow<RecipeSummary?> = dao.observeLastOpened().map { r ->
+        r?.let { RecipeSummary(it.id, it.title, photoStorage.resolvePhoto(it.photoPath), it.isFavorite, emptyList(), it.vegetarian) }
+    }
+
+    @OptIn(ExperimentalTime::class)
+    suspend fun markOpened(id: Long) = dao.setLastOpened(id, Clock.System.now().toEpochMilliseconds())
+
+    suspend fun setRating(id: Long, rating: Int?) = dao.setRating(id, rating?.takeIf { it in 1..5 })
+
+    // ---- Collections ----
+
+    fun observeCollections(): Flow<List<RecipeCollection>> =
+        dao.observeCollections().map { list -> list.map { RecipeCollection(it.id, it.name, it.recipeCount) } }
+
+    /** Creates the collection (or finds one with that name) and returns its id; null for a blank name. */
+    @OptIn(ExperimentalTime::class)
+    suspend fun createCollection(name: String): Long? {
+        val clean = name.trim().replace(Regex("\\s+"), " ").takeIf { it.isNotEmpty() } ?: return null
+        return dao.findCollection(clean)?.id
+            ?: dao.insertCollection(CollectionEntity(name = clean, createdAt = Clock.System.now().toEpochMilliseconds()))
+    }
+
+    /** Renames; false when another collection already has that name. */
+    suspend fun renameCollection(id: Long, name: String): Boolean {
+        val clean = name.trim().replace(Regex("\\s+"), " ").takeIf { it.isNotEmpty() } ?: return false
+        val other = dao.findCollection(clean)
+        if (other != null && other.id != id) return false
+        dao.renameCollection(id, clean)
+        return true
+    }
+
+    suspend fun deleteCollection(id: Long) = dao.deleteCollection(id)
+
+    suspend fun setInCollection(recipeId: Long, collectionId: Long, inIt: Boolean) {
+        if (inIt) dao.insertCollectionRefs(listOf(RecipeCollectionCrossRef(recipeId, collectionId)))
+        else dao.deleteCollectionRef(recipeId, collectionId)
+    }
+
+    suspend fun addToCollections(recipeId: Long, names: List<String>) {
+        for (name in names) createCollection(name)?.let { setInCollection(recipeId, it, true) }
+    }
+
+    // ---- Calendar ----
+
+    fun observePlanned(fromDay: Int, toDay: Int): Flow<List<PlannedMeal>> = dao.observePlanned(fromDay, toDay).map { rows ->
+        rows.map { PlannedMeal(it.id, it.day, it.recipeId, it.title, photoStorage.resolvePhoto(it.photoPath), it.vegetarian) }
+    }
+
+    suspend fun plan(recipeId: Long, day: Int) {
+        dao.insertPlanned(PlannedMealEntity(day = day, recipeId = recipeId))
+    }
+
+    suspend fun unplan(mealId: Long) = dao.deletePlanned(mealId)
 
     fun observeRecipe(id: Long): Flow<Recipe?> = dao.observeRecipe(id).map { it?.toRecipe() }
 
@@ -171,6 +272,9 @@ class RecipeRepository(
                 notes = draft.notes.trim(),
                 servings = draft.servings?.takeIf { it > 0 },
                 totalMinutes = draft.totalMinutes?.takeIf { it > 0 },
+                vegetarian = draft.vegetarian,
+                difficulty = draft.difficulty?.takeIf { it in 1..3 },
+                myRating = draft.myRating?.takeIf { it in 1..5 },
             ),
             ingredients = ingredients,
             steps = steps,
@@ -279,6 +383,10 @@ class RecipeRepository(
         servings = recipe.servings,
         totalMinutes = recipe.totalMinutes,
         updatedAt = recipe.updatedAt,
+        vegetarian = recipe.vegetarian,
+        myRating = recipe.myRating,
+        difficulty = recipe.difficulty,
+        collections = collections.map { RecipeCollection(it.id, it.name) }.sortedBy { TextSearch.normalize(it.name) },
     )
 
     companion object {

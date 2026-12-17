@@ -50,6 +50,11 @@ class EditViewModel(
         private set
     var minutes by mutableStateOf("")
         private set
+    var vegetarian by mutableStateOf(false)
+        private set
+    /** null = not set, 1 easy, 2 medium, 3 hard. */
+    var difficulty by mutableStateOf<Int?>(null)
+        private set
 
     /** Ingredients typed as one line each ("2 cloves of garlic, crushed") instead of amount/unit/name. */
     var freeTextIngredients by mutableStateOf(false)
@@ -93,6 +98,8 @@ class EditViewModel(
                     notes = recipe.notes
                     servings = recipe.servings?.toString().orEmpty()
                     minutes = recipe.totalMinutes?.toString().orEmpty()
+                    vegetarian = recipe.vegetarian
+                    difficulty = recipe.difficulty
                     freeTextIngredients = recipe.ingredients.isNotEmpty() &&
                         recipe.ingredients.all { it.quantity.isBlank() && it.unit.isBlank() }
                     addEmptyRows()
@@ -178,6 +185,17 @@ class EditViewModel(
         }
         // Back to amount/unit/name: the text stays in the name field.
         freeTextIngredients = enabled
+        changed()
+    }
+
+    fun updateVegetarian(value: Boolean) {
+        vegetarian = value
+        changed()
+    }
+
+    /** Tapping the chosen level again clears it. */
+    fun updateDifficulty(level: Int) {
+        difficulty = if (difficulty == level) null else level
         changed()
     }
 
@@ -335,6 +353,8 @@ class EditViewModel(
                         tags = tags.toList(),
                         servings = servings.toIntOrNull(),
                         totalMinutes = minutes.toIntOrNull(),
+                        vegetarian = vegetarian,
+                        difficulty = difficulty,
                     ),
                 )
                 saved = true
