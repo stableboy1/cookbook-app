@@ -329,6 +329,7 @@ class RecipeRepository(
     fun observeShopping(): Flow<List<ShoppingItemEntity>> = dao.observeShopping()
 
     /** Adds a recipe's ingredients (scaled by [scale]); free-text lines are split into amount and name. */
+    @OptIn(ExperimentalTime::class)
     suspend fun addToShopping(recipeId: Long, scale: Double = 1.0) {
         val recipe = getRecipe(recipeId) ?: return
         val now = Clock.System.now().toEpochMilliseconds()
@@ -346,6 +347,7 @@ class RecipeRepository(
     }
 
     /** A typed line ("2 l milk"). */
+    @OptIn(ExperimentalTime::class)
     suspend fun addShoppingText(text: String) {
         val line = text.trim().takeIf { it.isNotEmpty() } ?: return
         val i = IngredientParser.parseLine(line)
