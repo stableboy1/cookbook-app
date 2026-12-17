@@ -1,6 +1,7 @@
 package io.github.stableboy1.cookbook.timer
 
 import io.github.stableboy1.cookbook.platform.TimerAlarm
+import io.github.stableboy1.cookbook.platform.TimerTexts
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -47,16 +48,31 @@ class TimerManager(private val alarm: TimerAlarm) {
     var sound = false
     var vibrate = true
 
+    /** Notification texts in the app language (set by the UI). */
+    var texts = TimerTexts()
+
     fun start(label: String, seconds: Long) {
         if (seconds <= 0) return
         _timers.update { it + KitchenTimer(nextId++, label, seconds, now(), seconds) }
         ensureTicking()
+        schedule()
     }
 
-    fun pause(id: Long) = change(id) { it.copy(secondsAtStart = it.secondsLeft, startedAt = null) }
+    fun pause(id: Long) {
+        tick()
+        change(id) { it.copy(secondsAtStart = it.secondsLeft, startedAt = null) }
+        schedule()
+    }
 
     fun resume(id: Long) {
         change(id) { it.copy(secondsAtStart = it.secondsLeft, startedAt = now()) }
+        ensureTicking()
+        schedule()
+    }
+
+    /** Catches up after the app comes back to the screen (or a phone alarm went off). */
+    fun refresh() {
+        tick()
         ensureTicking()
     }
 
@@ -67,12 +83,16 @@ class TimerManager(private val alarm: TimerAlarm) {
         }
         ensureTicking()
         updateAlarm()
+        schedule()
     }
 
     fun stop(id: Long) {
         _timers.update { list -> list.filterNot { it.id == id } }
         updateAlarm()
+        schedule()
     }
+
+    private fun schedule() = alarm.schedule(_timers.value, sound, vibrate, texts)
 
     private fun change(id: Long, block: (KitchenTimer) -> KitchenTimer) {
         _timers.update { list -> list.map { if (it.id == id) block(it) else it } }
@@ -91,6 +111,7 @@ class TimerManager(private val alarm: TimerAlarm) {
 
     private fun tick() {
         val t = now()
+        val before = _timers.value.count { it.done }
         _timers.update { list ->
             list.map { timer ->
                 val started = timer.startedAt ?: return@map timer
@@ -98,6 +119,7 @@ class TimerManager(private val alarm: TimerAlarm) {
                 if (left <= 0) timer.copy(secondsLeft = 0, startedAt = null) else timer.copy(secondsLeft = left)
             }
         }
+        if (_timers.value.count { it.done } != before) schedule()
         updateAlarm()
     }
 

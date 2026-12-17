@@ -33,6 +33,13 @@ import io.github.stableboy1.cookbook.ui.components.Motion
 import io.github.stableboy1.cookbook.data.ThemeMode
 import io.github.stableboy1.cookbook.social.Account
 import io.github.stableboy1.cookbook.platform.ProvideAppLanguage
+import io.github.stableboy1.cookbook.platform.TimerTexts
+import io.github.stableboy1.cookbook.resources.Res
+import io.github.stableboy1.cookbook.resources.timer_notif_done
+import io.github.stableboy1.cookbook.resources.timer_notif_more
+import io.github.stableboy1.cookbook.resources.timer_notif_running
+import io.github.stableboy1.cookbook.resources.timer_notif_stop
+import org.jetbrains.compose.resources.stringResource
 import io.github.stableboy1.cookbook.ui.detail.DetailScreen
 import io.github.stableboy1.cookbook.ui.detail.DetailViewModel
 import io.github.stableboy1.cookbook.ui.edit.EditScreen
@@ -123,6 +130,14 @@ fun App(
     }
     LaunchedEffect(dark) { onDarkTheme(dark) }
     ProvideAppLanguage(lang.code) {
+        // Texts for the "timer running / done" notifications, in the app language.
+        val timerTexts = TimerTexts(
+            running = stringResource(Res.string.timer_notif_running),
+            done = stringResource(Res.string.timer_notif_done),
+            more = stringResource(Res.string.timer_notif_more),
+            stop = stringResource(Res.string.timer_notif_stop),
+        )
+        LaunchedEffect(timerTexts) { container.timers.texts = timerTexts }
         AppContent(container, dark, keepScreenOn, incomingFile, onIncomingFileHandled, incomingText, onIncomingTextHandled)
     }
 }

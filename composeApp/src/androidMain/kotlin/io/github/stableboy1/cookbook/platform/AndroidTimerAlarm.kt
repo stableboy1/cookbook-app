@@ -8,6 +8,9 @@ import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import io.github.stableboy1.cookbook.timer.AppVisibility
+import io.github.stableboy1.cookbook.timer.KitchenTimer
+import io.github.stableboy1.cookbook.timer.TimerNotifications
 
 /** The phone's alarm sound (looping) and/or a repeating vibration, as chosen in Settings. */
 class AndroidTimerAlarm(private val context: Context) : TimerAlarm {
@@ -23,7 +26,18 @@ class AndroidTimerAlarm(private val context: Context) : TimerAlarm {
         }
     }
 
+    /** Asks for the notification permission (set by MainActivity; Android 13+). */
+    var askNotificationPermission: (() -> Unit)? = null
+
+    override fun schedule(timers: List<KitchenTimer>, sound: Boolean, vibrate: Boolean, texts: TimerTexts) {
+        if (timers.any { it.running }) askNotificationPermission?.invoke()
+        runCatching { TimerNotifications.schedule(context, timers, sound, vibrate, texts) }
+    }
+
     override fun start(sound: Boolean, vibrate: Boolean) {
+        // Off screen, the timer's notification rings instead (see TimerReceiver).
+        if (!AppVisibility.visible) return
+        TimerNotifications.cancelAllDone(context)
         if (ringtone?.isPlaying == true || vibrating) return
         if (sound) runCatching {
             val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
@@ -44,6 +58,7 @@ class AndroidTimerAlarm(private val context: Context) : TimerAlarm {
     }
 
     override fun stop() {
+        TimerNotifications.cancelAllDone(context)
         runCatching { ringtone?.stop() }
         ringtone = null
         if (vibrating) runCatching { vibrator?.cancel() }

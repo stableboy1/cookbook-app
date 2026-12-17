@@ -510,4 +510,8 @@
     <string name="collection_pick">Recepten toevoegen aan %1$s</string>
     <string name="collection_pick_title">Recepten in %1$s</string>
     <string name="collection_pick_save">Opslaan (%1$d)</string>
+    <string name="timer_notif_running">Kookwekkers</string>
+    <string name="timer_notif_done">%1$s is klaar</string>
+    <string name="timer_notif_more">+%1$d meer</string>
+    <string name="timer_notif_stop">Stop</string>
 </resources>

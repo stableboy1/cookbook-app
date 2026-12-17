@@ -2,4 +2,6 @@
 <resources>
     <!-- Launcher label. In-app texts live in composeResources. -->
     <string name="app_name">Seppe’s cookbook</string>
+    <!-- Notification channel name (shown in Android settings). -->
+    <string name="timer_channel_done">Timer done</string>
 </resources>

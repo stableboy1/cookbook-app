@@ -410,9 +410,17 @@ shot timer-sheet
 tap "1 min"
 tap "Start"
 sleep 2
+# Android 13+: the first timer asks to allow notifications (for the background alarm).
+pos=$(find_node "Allow")
+if [ -n "$pos" ]; then shot notification-permission; adb shell input tap $pos; sleep 1; fi
 wait_for "Stop timer"
 wait_for_prefix "00:5"
 shot timer-running
+# The countdown notification and the phone alarm are set (log only).
+adb shell dumpsys notification --noredact 2>/dev/null | grep -q "timers_running" \
+  && echo "Timer notification: shown" || echo "Timer notification: NOT shown"
+adb shell dumpsys alarm 2>/dev/null | grep -q "TIMER_DONE" \
+  && echo "Timer alarm: scheduled" || echo "Timer alarm: NOT scheduled"
 tap "Stop timer"
 sleep 1
 check_alive

@@ -10,7 +10,7 @@ import io.github.stableboy1.cookbook.social.RecipeSharing
 import io.github.stableboy1.cookbook.social.SocialService
 
 /** Manual dependency wiring: one database and repository for the whole app. */
-class AppContainer(database: AppDatabase, val photoStorage: PhotoStorage, alarm: TimerAlarm = SilentAlarm) {
+class AppContainer(database: AppDatabase, val photoStorage: PhotoStorage, val alarm: TimerAlarm = SilentAlarm) {
     val repository = RecipeRepository(database.recipeDao(), photoStorage)
     val backup = BackupService(repository)
 

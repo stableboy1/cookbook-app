@@ -46,6 +46,7 @@
 - Shopping list tab in Meal plan (from a recipe, picked recipes, or this week; sums equal items; share) (DB v5)
 - Feed: post a photo (camera or gallery) with optional text
 - Later: scan a cookbook page (ML Kit text recognition + review)
+- Timers keep counting and ring with the app closed or the phone locked (countdown notification, “Stop” button)
 
 ## Next
 - Editor: keyboard "Next" on a step that has a filled step after it inserts a new empty step in between (same for ingredients)
@@ -63,7 +64,7 @@
 
 ## Later / ideas
 - “Check for updates” in Settings, once it’s decided how others get the app
-- Push notifications (friend requests, comments) and timers that ring with the app in the background
+- Push notifications (friend requests, comments)
 - “Download my data” for the online account; own email sender (Brevo) for password reset mails
 - Keep an unsaved draft if Android closes the app while the camera is open
 - Web import: fill servings and time from the page (recipeYield, totalTime)
