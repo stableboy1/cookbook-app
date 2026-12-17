@@ -447,7 +447,7 @@
     <string name="timer_sound">Timer alarm sound</string>
     <string name="timer_sound_hint">Plays your phone’s alarm sound when a timer is done</string>
     <string name="password_reset_title">Choose a new password</string>
-    <string name="password_reset_code_sent">We emailed a code to %1$s. Type it here with your new password.</string>
+    <string name="password_reset_code_sent">We emailed a code to %1$s. Enter that code below, then choose a NEW password.</string>
     <string name="password_reset_code">Code from the email</string>
     <string name="password_reset_save">Save password</string>
     <string name="password_reset_done">Password changed. You’re signed in.</string>
@@ -501,4 +501,8 @@
     <string name="feed_photo_text">Text (optional)</string>
     <string name="feed_photo_hint">What are you cooking?</string>
     <string name="feed_photo_post">Post on the Feed</string>
+    <string name="account_new_password">New password</string>
+    <string name="password_too_short">Too short: %1$d more character(s) needed (at least 8)</string>
+    <string name="password_forgot_hint">Type the email of your account. We’ll send you a code to choose a new password.</string>
+    <string name="password_send_code">Send code</string>
 </resources>

@@ -74,6 +74,10 @@ import io.github.stableboy1.cookbook.resources.profile_photo_hint
 import io.github.stableboy1.cookbook.ui.edit.PhotoCropDialog
 import io.github.stableboy1.cookbook.ui.theme.LocalAccent
 import org.jetbrains.compose.resources.StringResource
+import io.github.stableboy1.cookbook.resources.account_new_password
+import io.github.stableboy1.cookbook.resources.password_forgot_hint
+import io.github.stableboy1.cookbook.resources.password_send_code
+import io.github.stableboy1.cookbook.resources.password_too_short
 import org.jetbrains.compose.resources.stringResource
 
 /** Signed out: one screen with two chips, Create account (default) and Sign in. */
@@ -99,8 +103,13 @@ internal fun SignInForms(viewModel: SocialViewModel) {
     }
 
     val submit = {
-        if (creating) viewModel.signUp(email, password, username, displayName) else viewModel.signIn(email, password)
+        if (creating) {
+            if (password.length >= MIN_PASSWORD_LENGTH) viewModel.signUp(email, password, username, displayName)
+        } else {
+            viewModel.signIn(email, password)
+        }
     }
+    var askResetEmail by rememberSaveable { mutableStateOf(false) }
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).navigationBarsPadding(),
@@ -166,11 +175,24 @@ internal fun SignInForms(viewModel: SocialViewModel) {
         BusyButton(if (creating) Res.string.account_create else Res.string.account_sign_in, viewModel.busy) { submit() }
         if (!creating) {
             TextButton(
-                onClick = { viewModel.resetPassword(email) },
-                enabled = email.contains('@') && !viewModel.busy,
+                // Always available: without an email yet, ask for it first.
+                onClick = { if (email.contains('@')) viewModel.resetPassword(email) else askResetEmail = true },
+                enabled = !viewModel.busy,
                 modifier = Modifier.align(Alignment.CenterHorizontally),
             ) { Text(stringResource(Res.string.account_forgot_password)) }
         }
+    }
+    if (askResetEmail) {
+        ForgotPasswordDialog(
+            initial = email,
+            busy = viewModel.busy,
+            onSend = { address ->
+                email = address
+                askResetEmail = false
+                viewModel.resetPassword(address)
+            },
+            onDismiss = { askResetEmail = false },
+        )
     }
     viewModel.resetEmail?.let { sentTo ->
         ResetPasswordDialog(
@@ -180,6 +202,37 @@ internal fun SignInForms(viewModel: SocialViewModel) {
             onDismiss = { viewModel.resetEmail = null },
         )
     }
+}
+
+/** "Forgot password?" part one, when no email was typed yet. */
+@Composable
+private fun ForgotPasswordDialog(initial: String, busy: Boolean, onSend: (String) -> Unit, onDismiss: () -> Unit) {
+    var address by rememberSaveable { mutableStateOf(initial) }
+    val valid = address.contains('@') && address.substringAfter('@').contains('.')
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(Res.string.account_forgot_password)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(Res.string.password_forgot_hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                OutlinedTextField(
+                    value = address,
+                    onValueChange = { address = it.trim() },
+                    label = { Text(stringResource(Res.string.account_email)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { if (valid) onSend(address) }),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = { onSend(address) }, enabled = valid && !busy) {
+                Text(stringResource(Res.string.password_send_code))
+            }
+        },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) } },
+    )
 }
 
 /** "Forgot password?" part two: the 6-digit code from the mail, and a new password. */
@@ -201,15 +254,18 @@ private fun ResetPasswordDialog(email: String, busy: Boolean, onSave: (String, S
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Next),
                     modifier = Modifier.fillMaxWidth(),
                 )
-                PasswordField(newPassword, supporting = Res.string.account_password_hint, onDone = {
-                    if (code.length >= 6 && newPassword.isNotBlank()) onSave(code, newPassword)
-                }) { newPassword = it }
+                PasswordField(
+                    newPassword,
+                    supporting = Res.string.account_password_hint,
+                    label = Res.string.account_new_password,
+                    onDone = { if (code.length >= 6 && newPassword.length >= MIN_PASSWORD_LENGTH) onSave(code, newPassword) },
+                ) { newPassword = it }
             }
         },
         confirmButton = {
             androidx.compose.material3.TextButton(
                 onClick = { onSave(code, newPassword) },
-                enabled = !busy && code.length >= 6 && newPassword.isNotBlank(),
+                enabled = !busy && code.length >= 6 && newPassword.length >= MIN_PASSWORD_LENGTH,
             ) { Text(stringResource(Res.string.password_reset_save)) }
         },
         dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) } },
@@ -266,16 +322,26 @@ internal fun UsernameField(
 }
 
 @Composable
-private fun PasswordField(value: String, supporting: StringResource?, onDone: () -> Unit, onChange: (String) -> Unit) {
+private fun PasswordField(
+    value: String,
+    supporting: StringResource?,
+    onDone: () -> Unit,
+    label: StringResource = Res.string.account_password,
+    checkLength: Boolean = supporting != null,
+    onChange: (String) -> Unit,
+) {
     var visible by rememberSaveable { mutableStateOf(false) }
+    // Too short: say so right away (red), not only after tapping the button.
+    val tooShort = checkLength && value.isNotEmpty() && value.length < MIN_PASSWORD_LENGTH
     OutlinedTextField(
         value = value,
         onValueChange = onChange,
-        label = { Text(stringResource(Res.string.account_password)) },
-        supportingText = if (supporting != null) {
-            { Text(stringResource(supporting)) }
-        } else {
-            null
+        label = { Text(stringResource(label)) },
+        isError = tooShort,
+        supportingText = when {
+            tooShort -> { { Text(stringResource(Res.string.password_too_short, MIN_PASSWORD_LENGTH - value.length)) } }
+            supporting != null -> { { Text(stringResource(supporting)) } }
+            else -> null
         },
         singleLine = true,
         visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
@@ -292,6 +358,8 @@ private fun PasswordField(value: String, supporting: StringResource?, onDone: ()
         modifier = Modifier.fillMaxWidth(),
     )
 }
+
+internal const val MIN_PASSWORD_LENGTH = 8
 
 /** Big green button that shows a spinner while the server works. */
 @Composable

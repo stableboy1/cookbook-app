@@ -499,4 +499,8 @@
     <string name="feed_photo_text">Tekst (optioneel)</string>
     <string name="feed_photo_hint">Wat kook je?</string>
     <string name="feed_photo_post">Op de Feed zetten</string>
+    <string name="account_new_password">Nieuw wachtwoord</string>
+    <string name="password_too_short">Te kort: nog %1$d teken(s) nodig (minstens 8)</string>
+    <string name="password_forgot_hint">Typ het e-mailadres van je account. We sturen je een code om een nieuw wachtwoord te kiezen.</string>
+    <string name="password_send_code">Code sturen</string>
 </resources>
