@@ -1,7 +1,7 @@
 package io.github.stableboy1.cookbook
 
 import android.app.Application
-import androidx.room.Room
+import androidx.room3.Room
 import io.github.stableboy1.cookbook.data.AppDatabase
 import io.github.stableboy1.cookbook.data.DATABASE_NAME
 import io.github.stableboy1.cookbook.data.buildDatabase

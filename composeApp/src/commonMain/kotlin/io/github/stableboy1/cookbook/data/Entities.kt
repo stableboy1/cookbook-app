@@ -1,13 +1,13 @@
 package io.github.stableboy1.cookbook.data
 
-import androidx.room.ColumnInfo
-import androidx.room.Embedded
-import androidx.room.Entity
-import androidx.room.ForeignKey
-import androidx.room.Index
-import androidx.room.Junction
-import androidx.room.PrimaryKey
-import androidx.room.Relation
+import androidx.room3.ColumnInfo
+import androidx.room3.Embedded
+import androidx.room3.Entity
+import androidx.room3.ForeignKey
+import androidx.room3.Index
+import androidx.room3.Junction
+import androidx.room3.PrimaryKey
+import androidx.room3.Relation
 
 @Entity(tableName = "recipes")
 data class RecipeEntity(
@@ -148,9 +148,9 @@ data class SettingEntity(
 data class RecipeWithTags(
     @Embedded val recipe: RecipeEntity,
     @Relation(
-        parentColumn = "id",
-        entityColumn = "id",
-        associateBy = Junction(RecipeTagCrossRef::class, parentColumn = "recipeId", entityColumn = "tagId"),
+        parentColumns = ["id"],
+        entityColumns = ["id"],
+        associateBy = Junction(RecipeTagCrossRef::class, parentColumns = ["recipeId"], entityColumns = ["tagId"]),
     )
     val tags: List<TagEntity>,
 )
@@ -158,19 +158,19 @@ data class RecipeWithTags(
 data class RecipeFull(
     @Embedded val recipe: RecipeEntity,
     @Relation(
-        parentColumn = "id",
-        entityColumn = "id",
-        associateBy = Junction(RecipeCollectionCrossRef::class, parentColumn = "recipeId", entityColumn = "collectionId"),
+        parentColumns = ["id"],
+        entityColumns = ["id"],
+        associateBy = Junction(RecipeCollectionCrossRef::class, parentColumns = ["recipeId"], entityColumns = ["collectionId"]),
     )
     val collections: List<CollectionEntity>,
-    @Relation(parentColumn = "id", entityColumn = "recipeId")
+    @Relation(parentColumns = ["id"], entityColumns = ["recipeId"])
     val ingredients: List<IngredientEntity>,
-    @Relation(parentColumn = "id", entityColumn = "recipeId")
+    @Relation(parentColumns = ["id"], entityColumns = ["recipeId"])
     val steps: List<StepEntity>,
     @Relation(
-        parentColumn = "id",
-        entityColumn = "id",
-        associateBy = Junction(RecipeTagCrossRef::class, parentColumn = "recipeId", entityColumn = "tagId"),
+        parentColumns = ["id"],
+        entityColumns = ["id"],
+        associateBy = Junction(RecipeTagCrossRef::class, parentColumns = ["recipeId"], entityColumns = ["tagId"]),
     )
     val tags: List<TagEntity>,
 )
