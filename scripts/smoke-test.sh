@@ -182,13 +182,14 @@ launch() {
 # Settings is taller than the screen: scroll down if the item isn't visible yet.
 tap_in_settings() {
   sleep 0.5
-  if [ -z "$(find_node "$1")" ]; then
+  # Settings is longer than the screen: scroll down step by step, then back up.
+  for _ in 1 2 3 4; do
+    [ -n "$(find_node "$1")" ] && break
     adb shell input swipe 540 1800 540 700 300   # scroll down
     sleep 1
-  fi
+  done
   if [ -z "$(find_node "$1")" ]; then
-    adb shell input swipe 540 700 540 1800 300   # scroll up
-    adb shell input swipe 540 700 540 1800 300
+    for _ in 1 2 3 4; do adb shell input swipe 540 700 540 1800 300; done   # scroll up
     sleep 1
   fi
   tap "$1"
