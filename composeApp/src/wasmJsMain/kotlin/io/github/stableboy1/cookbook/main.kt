@@ -38,4 +38,8 @@ fun main() {
         App(container)
     }
     document.getElementById("loading")?.remove()
+    markStarted()
 }
+
+/** For the browser test in CI: the app got as far as drawing. */
+private fun markStarted(): Unit = js("globalThis.cookbookStarted = true")

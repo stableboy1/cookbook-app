@@ -6,7 +6,8 @@ const fs = require('fs');
 const path = require('path');
 const { chromium, webkit, devices } = require('playwright');
 
-const [dist, out] = process.argv.slice(2);
+const [distArg, out] = process.argv.slice(2);
+const dist = path.resolve(distArg);
 fs.mkdirSync(out, { recursive: true });
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.wasm': 'application/wasm',
   '.png': 'image/png', '.json': 'application/json', '.css': 'text/css', '.xml': 'text/xml', '.ttf': 'font/ttf', '.webmanifest': 'application/manifest+json' };
@@ -35,7 +36,8 @@ async function run(name, browserType, contextOptions) {
     await page.goto(`http://localhost:${server.address().port}/app/`);
     let started = true;
     try {
-      await page.waitForFunction(() => !document.getElementById('loading'), null, { timeout: 60000 });
+      // main() sets this once the app is on screen (a missing page would also have no #loading).
+      await page.waitForFunction(() => globalThis.cookbookStarted === true, null, { timeout: 60000 });
     } catch (e) {
       started = false;
       log.push('[smoke] the app did not start within 60 s');
