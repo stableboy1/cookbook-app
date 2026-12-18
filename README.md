@@ -26,3 +26,7 @@ Settings (⚙) → **Export recipes** saves a `.zip` with all recipes and photos
 - `demo/demo-recipes.json` — demo recipes for Import (checked by a unit test)
 
 See [BACKLOG.md](BACKLOG.md) for what's next.
+
+## License
+
+© Seppe. All rights reserved; not licensed for reuse. Fonts: see `licenses/` (SIL Open Font License).
