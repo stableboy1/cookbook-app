@@ -442,6 +442,11 @@ if [ -n "$(find_node "2×")" ]; then
   adb shell input swipe 540 700 540 1800 300; wait_for "8 servings"
   adb shell input swipe 540 1800 540 700 300; sleep 1; tap "1×"
 fi
+# "Start cooking" sits near the top of the page: scroll back up until it shows.
+for _ in 1 2 3 4; do
+  [ -n "$(find_node "Start cooking")" ] && break
+  adb shell input swipe 540 700 540 1600 300; sleep 1
+done
 tap "Start cooking"
 wait_for "Ingredients"
 shot cooking-ingredients
