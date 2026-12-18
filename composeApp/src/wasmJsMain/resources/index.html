@@ -170,6 +170,9 @@
             document.documentElement.appendChild(box);
         }
         window.addEventListener('error', function (e) {
+            // "Script error." without details comes from a script of another site (a Safari extension or
+            // content blocker, an injected script): not the cookbook's, so it must not cover the app.
+            if (!e.error && /^Script error\.?$/.test(String(e.message || ''))) { console.warn('ignored outside error', e.message); return; }
             if (early()) report((e.error && (e.error.stack || e.error.message)) || e.message || 'error');
         });
         window.addEventListener('unhandledrejection', function (e) {
