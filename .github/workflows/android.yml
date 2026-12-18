@@ -86,6 +86,69 @@ jobs:
           name: room-schemas
           path: composeApp/schemas/
 
+  # The iPhone/iPad web app (Kotlin/Wasm), opened in Chromium and WebKit for screenshots.
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build the web app
+        run: |
+          set -o pipefail
+          ./gradlew :composeApp:wasmJsBrowserDistribution --stacktrace 2>&1 | tee web.log || {
+            grep -E '^e: |^ERROR|What went wrong|FAILED|Could not resolve|Caused by|Module not found|error' web.log \
+              | grep -v '^\s*at ' | head -30 | while IFS= read -r line; do echo "::error::${line:0:900}"; done
+            exit 1
+          }
+
+      - name: Add SQLite (WebAssembly) and the version
+        run: |
+          DIST=composeApp/build/dist/wasmJs/productionExecutable
+          mkdir -p /tmp/sqlite && (cd /tmp/sqlite && npm pack @sqlite.org/sqlite-wasm@3.55.0-build1 --silent && tar xzf *.tgz)
+          mkdir -p $DIST/sqlite
+          cp /tmp/sqlite/package/dist/{index.mjs,sqlite3-bundler-friendly-*.mjs,sqlite3-worker1-promiser.mjs,sqlite3.wasm,sqlite3-opfs-async-proxy.js,LICENSE.md} $DIST/sqlite/
+          printf 'globalThis.cookbookVersion = "0.1.%s";\n' "$GITHUB_RUN_NUMBER" > $DIST/version.js
+          mkdir -p out && cp -r $DIST out/app
+          du -sh out/app; ls -la out/app
+
+      - name: Open it in Chromium and WebKit (iPhone, iPad)
+        id: smoke
+        continue-on-error: true
+        run: |
+          npm install --no-save --silent playwright@1
+          npx playwright install --with-deps chromium webkit > /dev/null
+          node scripts/web-smoke.js out/app out/web-shots
+
+      # Only a web app that starts in every browser goes online.
+      - uses: actions/upload-artifact@v4
+        if: steps.smoke.outcome == 'success'
+        with:
+          name: web-app
+          path: out/app
+
+      - name: Publish web screenshots
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          [ -d out/web-shots ] || exit 0
+          for f in out/web-shots/*-console.txt; do echo "== $f"; tail -40 "$f"; done
+          grep -h -E '\[(error|pageerror)\]|did not start' out/web-shots/*-console.txt | head -15 | while IFS= read -r line; do echo "::warning::${line:0:900}"; done
+          (cd out && zip -qr web-shots.zip web-shots)
+          gh release delete ci-web --yes --cleanup-tag || true
+          gh release create ci-web out/web-shots.zip --target "$GITHUB_SHA" --prerelease \
+            --title "CI web screenshots (development only)" --notes "Web app screenshots from build ${GITHUB_RUN_NUMBER}."
+          if [ "${{ steps.smoke.outcome }}" != "success" ]; then echo "::error::The web app did not start in every browser (see ci-web)."; exit 1; fi
+
   # Picks which smoke-test parts to run from the changed files (core always runs).
   plan:
     runs-on: ubuntu-latest
@@ -242,7 +305,7 @@ jobs:
             --notes "Emulator screenshots from build ${GITHUB_RUN_NUMBER}. Not something to install."
 
   publish:
-    needs: [build, smoke-test]
+    needs: [build, smoke-test, web]
     if: >-
       ${{ always() && needs.build.result == 'success' &&
       (needs.smoke-test.result == 'success' || needs.smoke-test.result == 'skipped') &&
@@ -255,6 +318,13 @@ jobs:
         with:
           name: Cookbook-apk
           path: out
+
+      # The web app is optional here: an Android build still publishes if the web build failed.
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: web-app
+          path: site/app
 
       - name: Never publish a database downgrade
         env:

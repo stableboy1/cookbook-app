@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+    <meta name="theme-color" content="#F6F1E7">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Cookbook">
+    <title>Seppe’s cookbook</title>
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="icon-192.png">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <style>
+        html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #F6F1E7; overscroll-behavior: none; }
+        #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; flex-direction: column;
+                   font-family: -apple-system, system-ui, sans-serif; color: #1f2a1f; gap: 12px; }
+        #loading img { width: 88px; height: 88px; border-radius: 20px; }
+        #old { display: none; max-width: 22em; text-align: center; padding: 0 24px; }
+    </style>
+    <script src="version.js"></script>
+    <script src="cookbook-web.js"></script>
+</head>
+<body>
+<div id="loading">
+    <img src="icon-192.png" alt="">
+    <div id="old">This browser is too old for the cookbook. Please update your iPhone or iPad (iOS 18.2 or newer).</div>
+</div>
+<script>
+    // WebAssembly with garbage collection: Safari 18.2+, Chrome 119+, Firefox 120+.
+    (function () {
+        var gcOk = false;
+        try {
+            gcOk = typeof WebAssembly === 'object' && WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 95, 1, 120, 0]));
+        } catch (e) {}
+        if (!gcOk) {
+            document.getElementById('old').style.display = 'block';
+            return;
+        }
+        var s = document.createElement('script');
+        s.src = 'cookbook.js';
+        s.type = 'application/javascript';
+        document.body.appendChild(s); // removes #loading once the app is drawn
+        if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+    })();
+</script>
+</body>
+</html>

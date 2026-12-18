@@ -5,9 +5,6 @@ import androidx.room3.ConstructedBy
 import androidx.room3.Database
 import androidx.room3.RoomDatabase
 import androidx.room3.RoomDatabaseConstructor
-import androidx.sqlite.driver.bundled.BundledSQLiteDriver
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
 
 /**
  * Schema changes need a version bump plus a migration, so recipes survive app updates.
@@ -48,8 +45,5 @@ expect object AppDatabaseConstructor : RoomDatabaseConstructor<AppDatabase> {
 
 const val DATABASE_NAME = "cookbook.db"
 
-fun buildDatabase(builder: RoomDatabase.Builder<AppDatabase>): AppDatabase =
-    builder
-        .setDriver(BundledSQLiteDriver())
-        .setQueryCoroutineContext(Dispatchers.IO)
-        .build()
+/** The builder already has its platform's SQLite driver (bundled on phones, a Web Worker on the web). */
+fun buildDatabase(builder: RoomDatabase.Builder<AppDatabase>): AppDatabase = builder.build()

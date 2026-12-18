@@ -2,6 +2,9 @@ package io.github.stableboy1.cookbook
 
 import androidx.compose.ui.window.ComposeUIViewController
 import androidx.room3.Room
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import io.github.stableboy1.cookbook.data.AppDatabase
 import io.github.stableboy1.cookbook.data.DATABASE_NAME
 import io.github.stableboy1.cookbook.data.buildDatabase
@@ -15,7 +18,9 @@ import platform.Foundation.NSUserDomainMask
 
 private val container: AppContainer by lazy {
     AppContainer(
-        database = buildDatabase(Room.databaseBuilder<AppDatabase>(name = documentsPath() + "/" + DATABASE_NAME)),
+        database = buildDatabase(Room.databaseBuilder<AppDatabase>(name = documentsPath() + "/" + DATABASE_NAME)
+                .setDriver(BundledSQLiteDriver())
+                .setQueryCoroutineContext(Dispatchers.IO)),
         photoStorage = IosPhotoStorage(documentsPath() + "/photos"),
     )
 }

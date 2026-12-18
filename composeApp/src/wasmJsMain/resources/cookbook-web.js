@@ -1,0 +1,508 @@
+// Browser helpers for the cookbook web app (iPhone/iPad). The Kotlin code calls these through
+// globalThis.cookbookWeb. Bytes cross the boundary as base64 strings; everything slow returns a Promise.
+(function () {
+  'use strict';
+
+  const MAX_SIDE = 1600;
+  const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
+  const MAX_TEXT_BYTES = 3 * 1024 * 1024;
+  const MAX_ZIP_BYTES = 300 * 1024 * 1024;
+
+  // ---------- base64 ----------
+  function toB64(bytes) {
+    let s = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(s);
+  }
+  function fromB64(b64) {
+    const s = atob(b64);
+    const out = new Uint8Array(s.length);
+    for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
+    return out;
+  }
+  const newName = () => (crypto.randomUUID ? crypto.randomUUID() : (Date.now() + '-' + Math.random().toString(36).slice(2))) + '.jpg';
+
+  // ---------- photos in IndexedDB ----------
+  let dbPromise = null;
+  function db() {
+    if (!dbPromise) {
+      dbPromise = new Promise((resolve, reject) => {
+        const req = indexedDB.open('cookbook-photos', 1);
+        req.onupgradeneeded = () => req.result.createObjectStore('photos');
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+    return dbPromise;
+  }
+  async function tx(mode, fn) {
+    const d = await db();
+    return new Promise((resolve, reject) => {
+      const t = d.transaction('photos', mode);
+      const result = fn(t.objectStore('photos'));
+      t.oncomplete = () => resolve(result && 'result' in result ? result.result : undefined);
+      t.onerror = () => reject(t.error);
+      t.onabort = () => reject(t.error);
+    });
+  }
+  // Stored as { bytes: ArrayBuffer, time: epoch ms } (ArrayBuffer, not Blob: older iOS had Blob-in-IDB bugs).
+  const putBytes = (name, bytes) => tx('readwrite', (s) => s.put({ bytes: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), time: Date.now() }, name));
+  async function getBytes(name) {
+    const v = await tx('readonly', (s) => s.get(name));
+    return v && v.bytes ? new Uint8Array(v.bytes) : null;
+  }
+
+  // ---------- images ----------
+  async function decode(bytes) {
+    const blob = new Blob([bytes]);
+    if (self.createImageBitmap) {
+      try { return await createImageBitmap(blob, { imageOrientation: 'from-image' }); } catch (e) { /* fall back */ }
+    }
+    const url = URL.createObjectURL(blob);
+    try {
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      return img;
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+  const sizeOf = (img) => ({ w: img.naturalWidth || img.width, h: img.naturalHeight || img.height });
+
+  function canvasJpeg(canvas, quality) {
+    return new Promise((resolve, reject) =>
+      canvas.toBlob((b) => (b ? b.arrayBuffer().then((a) => resolve(new Uint8Array(a)), reject) : reject(new Error('encode'))), 'image/jpeg', quality));
+  }
+
+  /** Draws [sx, sy, sw, sh] of the image scaled so its longest side is at most maxSide; returns JPEG bytes. */
+  async function render(img, sx, sy, sw, sh, maxSide, quality) {
+    const scale = Math.min(1, maxSide / Math.max(sw, sh));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(sw * scale));
+    canvas.height = Math.max(1, Math.round(sh * scale));
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+    const out = await canvasJpeg(canvas, quality);
+    canvas.width = canvas.height = 0; // frees memory on iOS
+    return out;
+  }
+
+  /** Any picture (jpeg/png/webp/heic as far as the browser reads it) -> stored JPEG of at most 1600 px. */
+  async function storePicture(bytes) {
+    if (!bytes || bytes.length === 0 || bytes.length > 40 * 1024 * 1024) throw new Error('size');
+    const img = await decode(bytes);
+    const { w, h } = sizeOf(img);
+    const jpeg = await render(img, 0, 0, w, h, MAX_SIDE, 0.85);
+    if (img.close) img.close();
+    const name = newName();
+    await putBytes(name, jpeg);
+    return name;
+  }
+
+  // ---------- file pickers ----------
+  // Must be called straight from a tap (browsers only open pickers for a user action).
+  function pick(accept, multiple, capture) {
+    return new Promise((resolve) => {
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = accept;
+      input.multiple = !!multiple;
+      if (capture) input.setAttribute('capture', 'environment');
+      input.style.display = 'none';
+      let done = false;
+      const finish = (files) => {
+        if (done) return;
+        done = true;
+        input.remove();
+        resolve(files);
+      };
+      input.addEventListener('change', () => finish(Array.from(input.files || [])));
+      input.addEventListener('cancel', () => finish([]));
+      document.body.appendChild(input);
+      input.click();
+    });
+  }
+
+  // ---------- zip (stored entries out; stored + deflate in) ----------
+  const CRC_TABLE = (() => {
+    const t = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+      let c = n;
+      for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+      t[n] = c >>> 0;
+    }
+    return t;
+  })();
+  function crc32(bytes) {
+    let c = 0xffffffff;
+    for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+  }
+
+  function zip(entries) {
+    const enc = new TextEncoder();
+    const parts = [];
+    const central = [];
+    let offset = 0;
+    for (const { name, bytes } of entries) {
+      const nameBytes = enc.encode(name);
+      const crc = crc32(bytes);
+      const local = new DataView(new ArrayBuffer(30));
+      local.setUint32(0, 0x04034b50, true);
+      local.setUint16(4, 20, true);
+      local.setUint16(6, 0x0800, true); // UTF-8 names
+      local.setUint32(14, crc, true);
+      local.setUint32(18, bytes.length, true);
+      local.setUint32(22, bytes.length, true);
+      local.setUint16(26, nameBytes.length, true);
+      parts.push(new Uint8Array(local.buffer), nameBytes, bytes);
+      const c = new DataView(new ArrayBuffer(46));
+      c.setUint32(0, 0x02014b50, true);
+      c.setUint16(4, 20, true);
+      c.setUint16(6, 20, true);
+      c.setUint16(8, 0x0800, true);
+      c.setUint32(16, crc, true);
+      c.setUint32(20, bytes.length, true);
+      c.setUint32(24, bytes.length, true);
+      c.setUint16(28, nameBytes.length, true);
+      c.setUint32(42, offset, true);
+      central.push(new Uint8Array(c.buffer), nameBytes);
+      offset += 30 + nameBytes.length + bytes.length;
+    }
+    const centralSize = central.reduce((n, p) => n + p.length, 0);
+    const end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0, 0x06054b50, true);
+    end.setUint16(8, entries.length, true);
+    end.setUint16(10, entries.length, true);
+    end.setUint32(12, centralSize, true);
+    end.setUint32(16, offset, true);
+    return new Blob([...parts, ...central, new Uint8Array(end.buffer)], { type: 'application/zip' });
+  }
+
+  async function inflateRaw(bytes, limit) {
+    if (!self.DecompressionStream) throw new Error('unzip');
+    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    const reader = stream.getReader();
+    const chunks = [];
+    let total = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.length;
+      if (total > limit) { reader.cancel(); throw new Error('too large'); }
+      chunks.push(value);
+    }
+    const out = new Uint8Array(total);
+    let at = 0;
+    for (const c of chunks) { out.set(c, at); at += c.length; }
+    return out;
+  }
+
+  /** Reads a zip through its central directory (works for zips written with data descriptors). */
+  async function unzip(bytes, wanted) {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    let eocd = -1;
+    for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 22 - 65535); i--) {
+      if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    }
+    if (eocd < 0) throw new Error('not a zip');
+    const count = view.getUint16(eocd + 10, true);
+    let p = view.getUint32(eocd + 16, true);
+    const dec = new TextDecoder();
+    const out = [];
+    for (let i = 0; i < count; i++) {
+      if (view.getUint32(p, true) !== 0x02014b50) throw new Error('bad zip');
+      const method = view.getUint16(p + 10, true);
+      const compSize = view.getUint32(p + 20, true);
+      const size = view.getUint32(p + 24, true);
+      const nameLen = view.getUint16(p + 28, true);
+      const extraLen = view.getUint16(p + 30, true);
+      const commentLen = view.getUint16(p + 32, true);
+      const localOffset = view.getUint32(p + 42, true);
+      const name = dec.decode(bytes.subarray(p + 46, p + 46 + nameLen));
+      p += 46 + nameLen + extraLen + commentLen;
+      if (name.endsWith('/') || !wanted(name)) continue;
+      const limit = name.endsWith('.json') ? MAX_TEXT_BYTES * 10 : MAX_PHOTO_BYTES;
+      if (size > limit) continue;
+      const lNameLen = view.getUint16(localOffset + 26, true);
+      const lExtraLen = view.getUint16(localOffset + 28, true);
+      const start = localOffset + 30 + lNameLen + lExtraLen;
+      const data = bytes.subarray(start, start + compSize);
+      if (method === 0) out.push({ name, bytes: data });
+      else if (method === 8) out.push({ name, bytes: await inflateRaw(data, limit) });
+    }
+    return out;
+  }
+
+  // ---------- saving and sharing files ----------
+  function download(blob, fileName) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+
+  async function shareFiles(files, title, text) {
+    if (navigator.canShare && navigator.share && navigator.canShare({ files })) {
+      try {
+        await navigator.share({ files, title, text });
+        return 'shared';
+      } catch (e) {
+        return e && e.name === 'AbortError' ? 'cancelled' : 'failed';
+      }
+    }
+    return 'unsupported';
+  }
+
+  async function exportZip(recipesJson, photosJson) {
+    const enc = new TextEncoder();
+    const entries = [{ name: 'recipes.json', bytes: enc.encode(recipesJson) }];
+    const photos = JSON.parse(photosJson); // zip entry -> stored photo name
+    for (const entry of Object.keys(photos)) {
+      const bytes = await getBytes(photos[entry]);
+      if (bytes) entries.push({ name: entry, bytes });
+    }
+    return zip(entries);
+  }
+
+  // ---------- timer sound (Web Audio; unlocked by the first tap) ----------
+  let audio = null;
+  let ringing = null;
+  function unlockAudio() {
+    try {
+      if (!audio) audio = new (self.AudioContext || self.webkitAudioContext)();
+      if (audio.state === 'suspended') audio.resume();
+    } catch (e) { /* no sound then */ }
+  }
+  document.addEventListener('pointerdown', unlockAudio, { capture: true, passive: true });
+  function beep() {
+    if (!audio) return;
+    const t = audio.currentTime;
+    for (let i = 0; i < 3; i++) {
+      const o = audio.createOscillator();
+      const g = audio.createGain();
+      o.frequency.value = 880;
+      g.gain.setValueAtTime(0.0001, t + i * 0.25);
+      g.gain.exponentialRampToValueAtTime(0.4, t + i * 0.25 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.25 + 0.18);
+      o.connect(g).connect(audio.destination);
+      o.start(t + i * 0.25);
+      o.stop(t + i * 0.25 + 0.2);
+    }
+  }
+
+  let wakeLock = null;
+  let wantWake = false;
+  async function requestWake() {
+    try {
+      if (wantWake && navigator.wakeLock && document.visibilityState === 'visible') wakeLock = await navigator.wakeLock.request('screen');
+    } catch (e) { /* not allowed now */ }
+  }
+  document.addEventListener('visibilitychange', () => { if (wantWake && !wakeLock) requestWake(); });
+
+  function fail(e) {
+    console.warn('cookbookWeb', e);
+    return null;
+  }
+
+  globalThis.cookbookWeb = {
+    // Photos
+    photoGet: (name) => getBytes(name).then((b) => (b ? toB64(b) : null), fail),
+    photoDelete: (name) => tx('readwrite', (s) => s.delete(name)).then(() => true, fail),
+    /** Deletes photos not named in keepJson (a JSON array) that are older than olderThanMs. */
+    photoCleanUp: async (keepJson, olderThanMs) => {
+      try {
+        const keep = new Set(JSON.parse(keepJson));
+        const cutoff = Date.now() - olderThanMs;
+        await tx('readwrite', (s) => {
+          const req = s.openCursor();
+          req.onsuccess = () => {
+            const c = req.result;
+            if (!c) return;
+            if (!keep.has(c.key) && !(c.value && c.value.time > cutoff)) c.delete();
+            c.continue();
+          };
+        });
+        return true;
+      } catch (e) { return fail(e); }
+    },
+    /** Opens the camera or the photo library; resolves the stored photo's name, '' when cancelled, null on failure. */
+    pickPhoto: async (camera) => {
+      const files = await pick('image/*', false, camera);
+      if (!files.length) return '';
+      try { return await storePicture(new Uint8Array(await files[0].arrayBuffer())); } catch (e) { return fail(e); }
+    },
+    /** A picture as base64 (e.g. downloaded from a recipe page) -> stored photo name, or null. */
+    photoStore: (b64) => storePicture(fromB64(b64)).catch(fail),
+    photoCrop: async (name, left, top, width, height) => {
+      try {
+        const bytes = await getBytes(name);
+        if (!bytes) return null;
+        const img = await decode(bytes);
+        const { w, h } = sizeOf(img);
+        const sx = Math.round(left * w), sy = Math.round(top * h);
+        const jpeg = await render(img, sx, sy, Math.max(1, Math.round(width * w)), Math.max(1, Math.round(height * h)), MAX_SIDE, 0.85);
+        const out = newName();
+        await putBytes(out, jpeg);
+        return out;
+      } catch (e) { return fail(e); }
+    },
+    /** The photo as a JPEG (base64) of at most maxSide px and maxBytes, or null. */
+    photoJpeg: async (name, maxSide, maxBytes) => {
+      try {
+        const bytes = await getBytes(name);
+        if (!bytes) return null;
+        const img = await decode(bytes);
+        const { w, h } = sizeOf(img);
+        if (bytes.length <= maxBytes && Math.max(w, h) <= maxSide) return toB64(bytes);
+        for (const q of [0.85, 0.7, 0.55]) {
+          const jpeg = await render(img, 0, 0, w, h, maxSide, q);
+          if (jpeg.length <= maxBytes) return toB64(jpeg);
+        }
+        return null;
+      } catch (e) { return fail(e); }
+    },
+
+    // Files
+    /** Picks text files (HTML exports, saved pages); resolves a JSON array of {name, text}. */
+    pickTextFiles: async (accept) => {
+      const files = await pick(accept, true, false);
+      const out = [];
+      for (const f of files) {
+        if (f.size > MAX_TEXT_BYTES) continue;
+        try { out.push({ name: f.name, text: await f.text() }); } catch (e) { /* skip */ }
+      }
+      return JSON.stringify(out);
+    },
+    /**
+     * Picks a backup (.zip with recipes.json + photos/, or a .json). Photos are stored right away.
+     * Resolves JSON {json, photos: {entry: storedName}}, '' when cancelled, null when unreadable.
+     */
+    pickBackup: async () => {
+      const files = await pick('.zip,.json,application/zip,application/json', false, false);
+      if (!files.length) return '';
+      const f = files[0];
+      try {
+        if (f.size > MAX_ZIP_BYTES) return null;
+        const bytes = new Uint8Array(await f.arrayBuffer());
+        const isZip = bytes.length > 4 && bytes[0] === 0x50 && bytes[1] === 0x4b;
+        if (!isZip) return JSON.stringify({ json: new TextDecoder().decode(bytes), photos: {} });
+        const entries = await unzip(bytes, (n) => n === 'recipes.json' || n.startsWith('photos/'));
+        const json = entries.find((e) => e.name === 'recipes.json');
+        if (!json) return null;
+        const photos = {};
+        for (const e of entries) {
+          if (!e.name.startsWith('photos/')) continue;
+          try { photos[e.name] = await storePicture(e.bytes); } catch (err) { /* skip that photo */ }
+        }
+        return JSON.stringify({ json: new TextDecoder().decode(json.bytes), photos });
+      } catch (e) { return fail(e); }
+    },
+    /** Saves a backup zip: the share sheet on phones ("Save to Files"), else a download. 'shared'|'downloaded'|'cancelled'|null. */
+    saveBackup: async (fileName, recipesJson, photosJson, preferShare) => {
+      try {
+        const blob = await exportZip(recipesJson, photosJson);
+        if (preferShare) {
+          const r = await shareFiles([new File([blob], fileName, { type: 'application/zip' })], fileName, '');
+          if (r === 'shared' || r === 'cancelled') return r;
+        }
+        download(blob, fileName);
+        return 'downloaded';
+      } catch (e) { return fail(e); }
+    },
+    /** Opens the share sheet with text and maybe a photo and a recipe file. 'shared'|'cancelled'|'copied'|null. */
+    shareRecipe: async (title, text, photoName, zipName, recipesJson, photosJson) => {
+      try {
+        const files = [];
+        if (photoName) {
+          const bytes = await getBytes(photoName);
+          if (bytes) files.push(new File([bytes], 'recipe.jpg', { type: 'image/jpeg' }));
+        }
+        if (zipName) files.push(new File([await exportZip(recipesJson, photosJson)], zipName, { type: 'application/zip' }));
+        if (files.length) {
+          const r = await shareFiles(files, title, text);
+          if (r === 'shared' || r === 'cancelled') return r;
+        }
+        if (navigator.share) {
+          try {
+            await navigator.share({ title, text });
+            return 'shared';
+          } catch (e) {
+            if (e && e.name === 'AbortError') return 'cancelled';
+          }
+        }
+        await navigator.clipboard.writeText(text);
+        return 'copied';
+      } catch (e) { return fail(e); }
+    },
+
+    // Link import, through the site's own /api/fetch (same safety rules as the Android app).
+    fetchPage: async (url) => {
+      try {
+        const r = await fetch('/api/fetch?url=' + encodeURIComponent(url), { credentials: 'omit' });
+        const problem = r.headers.get('X-Problem');
+        if (!r.ok) return 'ERR:' + (problem || 'FAILED');
+        return 'OK:' + (await r.text());
+      } catch (e) { return 'ERR:NO_CONNECTION'; }
+    },
+    fetchPhoto: async (url) => {
+      try {
+        const r = await fetch('/api/fetch?photo=1&url=' + encodeURIComponent(url), { credentials: 'omit' });
+        if (!r.ok) return null;
+        return await storePicture(new Uint8Array(await r.arrayBuffer()));
+      } catch (e) { return fail(e); }
+    },
+
+    // Phone things
+    keepScreenOn: (on) => {
+      wantWake = on;
+      if (on) requestWake();
+      else if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
+    },
+    alarmStart: (sound, vibrate) => {
+      if (ringing) return;
+      const ring = () => {
+        if (sound) beep();
+        if (vibrate && navigator.vibrate) navigator.vibrate([300, 200, 300]);
+      };
+      ring();
+      ringing = setInterval(ring, 1500);
+    },
+    alarmStop: () => {
+      if (ringing) clearInterval(ringing);
+      ringing = null;
+    },
+    todayEpochDay: () => {
+      const d = new Date();
+      return Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 86400000);
+    },
+    /** Asks the browser not to clear the app's storage (recipes live only here). */
+    persistStorage: async () => {
+      try {
+        if (navigator.storage && navigator.storage.persist) return (await navigator.storage.persisted()) || (await navigator.storage.persist());
+      } catch (e) { /* ignore */ }
+      return false;
+    },
+    /** Makes Compose resources use the app's own language (en/nl) instead of the browser's. */
+    setLanguage: (code) => {
+      try {
+        Object.defineProperty(navigator, 'languages', { configurable: true, get: () => [code] });
+        Object.defineProperty(navigator, 'language', { configurable: true, get: () => code });
+      } catch (e) { /* keep the browser's */ }
+    },
+    version: () => String(globalThis.cookbookVersion || ''),
+    isPhone: () => /iPhone|iPad|iPod|Android/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.userAgent)),
+    // For tests
+    _zip: zip,
+    _unzip: unzip,
+    _toB64: toB64,
+    _fromB64: fromB64,
+  };
+})();

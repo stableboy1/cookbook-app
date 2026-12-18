@@ -29,7 +29,7 @@ object Days {
     }
 
     /** 0 = Monday … 6 = Sunday (1970-01-01 was a Thursday). */
-    fun weekday(epochDay: Int): Int = Math.floorMod(epochDay + 3, 7)
+    fun weekday(epochDay: Int): Int = ((epochDay + 3) % 7 + 7) % 7
 
     /** The Monday of the week [epochDay] is in. */
     fun weekStart(epochDay: Int): Int = epochDay - weekday(epochDay)

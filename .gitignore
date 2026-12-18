@@ -8,3 +8,4 @@ local.properties
 captures/
 xcuserdata/
 keystore/release.jks
+kotlin-js-store/

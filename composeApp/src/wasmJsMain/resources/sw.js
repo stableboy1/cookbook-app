@@ -1,0 +1,29 @@
+// Offline support: every file of the app is kept in a cache. Online, the newest version is
+// fetched first (so updates arrive right away); offline, the cached copy is used.
+const CACHE = 'cookbook-app-v1';
+
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
+
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  const url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
+  if (!url.pathname.startsWith(new URL('./', self.registration.scope).pathname)) return;
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    try {
+      const res = await fetch(req);
+      if (res.ok) cache.put(req, res.clone());
+      return res;
+    } catch (e) {
+      const hit = await cache.match(req, { ignoreSearch: true });
+      if (hit) return hit;
+      if (req.mode === 'navigate') {
+        const index = await cache.match('./index.html') || await cache.match('./');
+        if (index) return index;
+      }
+      throw e;
+    }
+  })());
+});

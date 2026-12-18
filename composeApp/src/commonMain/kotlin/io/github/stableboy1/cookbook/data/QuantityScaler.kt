@@ -27,7 +27,7 @@ object QuantityScaler {
         val out = StringBuilder(quantity)
         for (m in matches.reversed()) {
             val value = valueOf(m) ?: return quantity
-            out.replace(m.range.first, m.range.last + 1, format(value * factor, comma))
+            out.setRange(m.range.first, m.range.last + 1, format(value * factor, comma))
         }
         return out.toString()
     }

@@ -1,3 +1,4 @@
+import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -25,8 +26,25 @@ kotlin {
         }
     }
 
+    // The iPhone/iPad web app (PWA), served at seppes-cookbook.pages.dev/app.
+    @OptIn(ExperimentalWasmDsl::class)
+    wasmJs {
+        outputModuleName.set("cookbook")
+        browser {
+            commonWebpackConfig {
+                outputFileName = "cookbook.js"
+            }
+        }
+        binaries.executable()
+    }
+
     sourceSets {
+        named("wasmJsMain") {
+            languageSettings.optIn("kotlin.js.ExperimentalWasmJsInterop")
+            languageSettings.optIn("kotlin.io.encoding.ExperimentalEncodingApi")
+        }
         androidMain.dependencies {
+            implementation(libs.sqlite.bundled)
             implementation(libs.androidx.activity.compose)
             implementation(libs.kotlinx.coroutines.android)
             implementation(libs.ktor.client.okhttp)
@@ -37,7 +55,7 @@ kotlin {
         commonMain.dependencies {
             implementation(compose.runtime)
             implementation(compose.foundation)
-            implementation(compose.material3)
+            implementation(libs.material3)
             implementation(compose.ui)
             implementation(compose.components.resources)
             implementation(libs.material.icons.extended)
@@ -45,7 +63,6 @@ kotlin {
             implementation(libs.lifecycle.runtime.compose)
             implementation(libs.navigation.compose)
             implementation(libs.room.runtime)
-            implementation(libs.sqlite.bundled)
             implementation(libs.kotlinx.coroutines.core)
             implementation(libs.kotlinx.serialization.core)
             implementation(libs.kotlinx.serialization.json)
@@ -58,7 +75,13 @@ kotlin {
             implementation(libs.supabase.compose.auth)
         }
         iosMain.dependencies {
+            implementation(libs.sqlite.bundled)
             implementation(libs.ktor.client.darwin)
+        }
+        wasmJsMain.dependencies {
+            implementation(libs.sqlite.web)
+            implementation(libs.ktor.client.js)
+            implementation(libs.kotlinx.browser)
         }
     }
 }
@@ -77,6 +100,7 @@ dependencies {
     add("kspAndroid", libs.room.compiler)
     add("kspIosArm64", libs.room.compiler)
     add("kspIosSimulatorArm64", libs.room.compiler)
+    add("kspWasmJs", libs.room.compiler)
 }
 
 android {
