@@ -49,7 +49,7 @@ fun main() {
                 .build()
         }
         val fonts = LocalFontFamilyResolver.current
-        LaunchedEffect(fonts) { WebFonts.loadFallbacks(fonts) }
+        LaunchedEffect(fonts) { if (!skipFontsJs()) WebFonts.loadFallbacks(fonts) }
         App(container)
     }
     fadeOutLoading()
@@ -74,3 +74,6 @@ private fun fadeOutLoading(): Unit = js("""{
     const l = document.getElementById('loading');
     if (l) requestAnimationFrame(() => requestAnimationFrame(() => { l.classList.add('done'); setTimeout(() => l.remove(), 400); }));
 }""")
+
+/** ?nofonts: start without the emoji/symbol fonts (to rule them out when something goes wrong). */
+private fun skipFontsJs(): Boolean = js("/[?&]nofonts/.test(location.search)")

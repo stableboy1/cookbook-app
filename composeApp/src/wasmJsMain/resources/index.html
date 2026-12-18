@@ -121,6 +121,31 @@
     <div id="old">This browser is too old for the cookbook. Please update your iPhone or iPad (iOS 18.2 or newer).</div>
 </div>
 <script>
+    // ?debug: show the browser's messages on screen (for finding problems on a real iPhone/iPad).
+    if (/[?&]debug/.test(location.search)) (function () {
+        var log = document.createElement('pre');
+        log.style.cssText = 'position:fixed;left:0;right:0;top:0;max-height:45vh;overflow:auto;z-index:40;margin:0;padding:6px 8px;' +
+            'background:rgba(0,0,0,.78);color:#cfe3d2;font:11px ui-monospace,Menlo,monospace;white-space:pre-wrap;user-select:text;-webkit-user-select:text';
+        var add = function (kind, args) {
+            var line = kind + ' ' + Array.prototype.map.call(args, function (a) {
+                try { return a && a.stack ? a.stack : typeof a === 'object' ? JSON.stringify(a) : String(a); } catch (e) { return String(a); }
+            }).join(' ');
+            log.textContent += line.slice(0, 600) + '\n';
+            if (!log.parentNode) document.documentElement.appendChild(log);
+        };
+        ['log', 'warn', 'error'].forEach(function (k) {
+            var orig = console[k];
+            console[k] = function () { add(k, arguments); return orig.apply(console, arguments); };
+        });
+        window.addEventListener('error', function (e) { add('ERROR', [e.error || e.message]); });
+        window.addEventListener('unhandledrejection', function (e) { add('REJECT', [e.reason]); });
+        add('info', [navigator.userAgent, 'dpr=' + devicePixelRatio, innerWidth + 'x' + innerHeight]);
+        setInterval(function () {
+            var c = document.body && document.body.shadowRoot && document.body.shadowRoot.querySelector('canvas');
+            add('tick', ['started=' + !!globalThis.cookbookStarted, c ? ('canvas ' + c.width + 'x' + c.height) : 'no canvas']);
+        }, 3000);
+    })();
+
     // If something breaks while starting, show what happened instead of a blank page.
     (function () {
         var shown = false, born = Date.now();
