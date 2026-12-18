@@ -121,6 +121,38 @@
     <div id="old">This browser is too old for the cookbook. Please update your iPhone or iPad (iOS 18.2 or newer).</div>
 </div>
 <script>
+    // If something breaks while starting, show what happened instead of a blank page.
+    (function () {
+        var shown = false, born = Date.now();
+        var early = function () { return !globalThis.cookbookStarted || Date.now() - born < 20000; }; // the first frames too
+        function report(what) {
+            if (shown) return;
+            shown = true;
+            var nl = /^nl/i.test(navigator.language);
+            var box = document.createElement('div');
+            box.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:30;padding:14px 16px;border-radius:16px;background:#FFFDF3;' +
+                'color:#1f2a1f;border:1px solid #E8DFC0;box-shadow:0 6px 20px rgba(0,0,0,.18);font:15px -apple-system,system-ui,sans-serif';
+            var t = document.createElement('div');
+            t.textContent = nl ? 'Er ging iets mis bij het starten. Stuur deze tekst naar Seppe:' : 'Something went wrong while starting. Please send this text to Seppe:';
+            var code = document.createElement('div');
+            code.textContent = String(what).slice(0, 400) + ' (' + ((globalThis.cookbookWeb && globalThis.cookbookWeb.version && globalThis.cookbookWeb.version()) || '?') + ', ' + navigator.userAgent.replace(/^.*\) /, '').slice(0, 80) + ')';
+            code.style.cssText = 'margin:8px 0;font:12px ui-monospace,Menlo,monospace;user-select:text;-webkit-user-select:text;word-break:break-word';
+            var b = document.createElement('button');
+            b.textContent = nl ? 'Opnieuw laden' : 'Reload';
+            b.style.cssText = 'min-height:44px;padding:0 20px;border:0;border-radius:22px;background:#6B8A66;color:#fff;font-weight:600;font-size:16px';
+            b.onclick = function () { location.reload(); };
+            box.append(t, code, b);
+            document.documentElement.appendChild(box);
+        }
+        window.addEventListener('error', function (e) {
+            if (early()) report((e.error && (e.error.stack || e.error.message)) || e.message || 'error');
+        });
+        window.addEventListener('unhandledrejection', function (e) {
+            if (early()) report((e.reason && (e.reason.stack || e.reason.message)) || e.reason || 'rejection');
+        });
+        globalThis.cookbookReport = report;
+    })();
+
     // WebAssembly with garbage collection: Safari 18.2+, Chrome 119+, Firefox 120+.
     (function () {
         var gcOk = false;
