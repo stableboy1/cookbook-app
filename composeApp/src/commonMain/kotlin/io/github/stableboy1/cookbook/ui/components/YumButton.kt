@@ -1,6 +1,7 @@
 package io.github.stableboy1.cookbook.ui.components
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -82,6 +83,9 @@ fun YumIcon(liked: Boolean, contentDescription: String?, size: Dp = 24.dp, liked
         }
     }
     val idle = MaterialTheme.colorScheme.onSurfaceVariant
+    // Without steam the bowl sits in the middle of its box (level with the comment bubble);
+    // when liked it settles a little lower to make room for the steam.
+    val drop by animateFloatAsState(if (liked) 0f else -2.5f, tween(Motion.SHORT))
     val tint by animateColorAsState(if (liked) likedColor else idle, tween(Motion.SHORT))
     val bowl = remember {
         // Centred like the comment bubble beside it, with room for the steam above.
@@ -116,10 +120,12 @@ fun YumIcon(liked: Boolean, contentDescription: String?, size: Dp = 24.dp, liked
                     }
                 }
             }
-            scale(pop.value, pop.value, pivot = Offset(12f, 14f)) {
-                if (liked) drawPath(bowl, tint, style = Fill)
-                drawPath(bowl, tint, style = stroke)
-                drawLine(tint, Offset(9f, 20f), Offset(15f, 20f), strokeWidth = 2f, cap = StrokeCap.Round)
+            translate(top = drop) {
+                scale(pop.value, pop.value, pivot = Offset(12f, 14f)) {
+                    if (liked) drawPath(bowl, tint, style = Fill)
+                    drawPath(bowl, tint, style = stroke)
+                    drawLine(tint, Offset(9f, 20f), Offset(15f, 20f), strokeWidth = 2f, cap = StrokeCap.Round)
+                }
             }
         }
     }
