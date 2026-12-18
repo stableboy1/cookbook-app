@@ -324,7 +324,13 @@
     const go = document.createElement('button'); go.textContent = t.go;
     go.style.cssText = 'display:block;width:100%;min-height:48px;border:0;border-radius:24px;background:#6B8A66;color:#fff;font-weight:600;font-size:16px;font-family:inherit';
     go.onclick = onGo;
-    card.append(h, p, go);
+    card.append(h, p);
+    if (t.detail) {
+      const d = document.createElement('p'); d.textContent = t.detail;
+      d.style.cssText = 'margin:-10px 0 16px;font-size:12px;color:#5b6b58;word-break:break-word';
+      card.append(d);
+    }
+    card.append(go);
     if (t.other) {
       const o = document.createElement('button'); o.textContent = t.other;
       o.style.cssText = 'display:block;width:100%;min-height:44px;margin-top:8px;border:0;background:none;color:#4E6E4B;font-size:15px;font-family:inherit;text-decoration:underline';
@@ -335,7 +341,12 @@
     document.documentElement.appendChild(box);
   }
 
-    new BroadcastChannel('cookbook-storage').onmessage = (e) => {
+    const storageChannel = new BroadcastChannel('cookbook-storage');
+    addEventListener('pagehide', () => {
+      if (globalThis.cookbookInstance) storageChannel.postMessage({ closeOwn: true, instance: globalThis.cookbookInstance });
+    });
+    addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
+    storageChannel.onmessage = (e) => {
       const m = e.data || {};
       if (m.instance && m.instance !== globalThis.cookbookInstance) return; // about another copy of the app
       const nl = /^nl/.test(navigator.language);
@@ -352,10 +363,16 @@
         document.documentElement.appendChild(div); // body holds Compose's shadow root, so its children don't show
       }
       if (m.locked) {
-        // The recipes are still held by another copy (an old tab or window). Never start empty: ask.
-        notice(nl
-          ? { title: 'Je recepten zijn nog open in een ander venster', body: 'Sluit andere tabbladen met het kookboek (of veeg de oude app weg in de appkiezer) en tik op Opnieuw proberen.', go: 'Opnieuw proberen', other: 'Verder zonder opslaan' }
-          : { title: 'Your recipes are still open in another window', body: 'Close other tabs with the cookbook (or swipe the old app away in the app switcher), then tap Try again.', go: 'Try again', other: 'Continue without saving' },
+        // Never start empty: explain and ask. "stuck" = no other copy runs, but Safari still holds the files.
+        if (m.reason) console.warn('cookbook storage: ' + m.reason + (m.stuck ? ' (stuck)' : ''));
+        const detail = m.reason ? (nl ? 'Details: ' : 'Details: ') + m.reason : '';
+        notice(m.stuck
+          ? (nl
+            ? { title: 'Safari houdt je recepten nog vast', body: 'Een eerder geopende versie heeft de receptbestanden niet vrijgegeven. Sluit Safari helemaal (veeg het weg in de appkiezer), open het kookboek opnieuw en tik op Opnieuw proberen. Je recepten zijn niet weg.', go: 'Opnieuw proberen', other: 'Verder zonder opslaan', detail }
+            : { title: 'Safari is still holding your recipes', body: 'An earlier copy didn’t let go of the recipe files. Close Safari completely (swipe it away in the app switcher), open the cookbook again and tap Try again. Your recipes are not lost.', go: 'Try again', other: 'Continue without saving', detail })
+          : (nl
+            ? { title: 'Je recepten zijn nog open in een ander venster', body: 'Sluit andere tabbladen met het kookboek (of veeg de oude app weg in de appkiezer) en tik op Opnieuw proberen.', go: 'Opnieuw proberen', other: 'Verder zonder opslaan', detail }
+            : { title: 'Your recipes are still open in another window', body: 'Close other tabs with the cookbook (or swipe the old app away in the app switcher), then tap Try again.', go: 'Try again', other: 'Continue without saving', detail }),
           () => location.reload(),
           () => { try { sessionStorage.setItem('cookbook-memory', '1'); } catch (x) {} location.reload(); });
       }

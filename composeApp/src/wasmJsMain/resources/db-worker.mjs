@@ -7,6 +7,7 @@ import sqlite3InitModule from './sqlite/index.mjs';
 let sqlite3 = null;
 let pool = null;
 let startError = null;
+let stuck = false; // files locked although no other copy is running
 const databases = new Map();
 const statements = new Map();
 let nextDatabaseId = 1;
@@ -91,8 +92,14 @@ function handle(e) {
 const queue = [];
 onmessage = (e) => (sqlite3 ? handle(e) : queue.push(e));
 
+// preserveOnInitFailure: by default a failed start DELETES the pool folder (all recipes!), e.g. when an
+// older copy still holds one file. forceReinitIfPreviouslyFailed: otherwise a retry just repeats the
+// first failure instead of trying again.
 const installPool = (instance) =>
-    instance.installOpfsSAHPoolVfs({ name: 'cookbook', directory: '/cookbook-db', initialCapacity: 8 });
+    instance.installOpfsSAHPoolVfs({
+        name: 'cookbook', directory: '/cookbook-db', initialCapacity: 8,
+        preserveOnInitFailure: true, forceReinitIfPreviouslyFailed: true,
+    });
 
 // Which page this worker belongs to (set by main.kt), and whether that page chose to go on without saving.
 const params = new URL(self.location.href).searchParams;
@@ -105,7 +112,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // Only one copy of the app can hold the recipe files at a time. When a newer copy starts (after an
 // update, or a second tab), it asks the older one to let go: that one closes its files cleanly and
 // tells its page, which offers to continue there instead.
-function letGo() {
+let releaseLock = null; // ends our hold on the 'cookbook-db' Web Lock
+function letGo(quiet) {
     if (!pool) return;
     for (const stmt of statements.values()) { try { stmt.finalize(); } catch (e) { /* closing anyway */ } }
     statements.clear();
@@ -114,10 +122,27 @@ function letGo() {
     try { pool.pauseVfs && pool.pauseVfs(); } catch (e) { /* closing anyway */ }
     pool = null;
     startError = 'moved to another window';
-    tell({ movedAway: true });
+    if (releaseLock) releaseLock();
+    if (!quiet) tell({ movedAway: true });
     self.close(); // ends this worker, which frees the files for the new copy
 }
-if (status) status.onmessage = (e) => { if (e.data && e.data.release && e.data.instance !== instance) letGo(); };
+if (status) status.onmessage = (e) => {
+    const m = e.data || {};
+    if (m.release && m.instance !== instance) letGo(false);
+    // Our own page is going away (reload, navigation): close the files now instead of leaving that to the browser.
+    if (m.closeOwn && m.instance === instance) letGo(true);
+};
+
+// A Web Lock tells a living copy from files left locked by a copy that is gone: the browser frees a
+// lock when its holder ends, even when it forgets to free the files.
+const locks = self.navigator && navigator.locks;
+const takeLock = () => new Promise((resolve) => {
+    locks.request('cookbook-db', { ifAvailable: true }, (lock) => {
+        if (!lock) { resolve(false); return; }
+        resolve(true);
+        return new Promise((r) => { releaseLock = r; }); // held until letGo or the worker ends
+    }).catch(() => resolve(true));
+});
 
 const noOpfs = (error) => /OPFS|getDirectory|SecurityError/i.test(String(error && (error.name + ' ' + error.message) || error));
 
@@ -129,26 +154,35 @@ sqlite3InitModule()
             let delay = 250;
             const until = Date.now() + 20000;
             let lastError = null;
+            let haveLock = !locks;
+            let lockedSince = 0;
             while (!pool && Date.now() < until) {
-                try {
-                    pool = await installPool(sqlite);
-                } catch (error) {
-                    lastError = error;
-                    if (noOpfs(error)) break;
-                    await sleep(delay);
-                    delay = Math.min(delay * 2, 2000);
-                    tell({ release: true });
+                if (!haveLock) haveLock = await takeLock();
+                if (haveLock) {
+                    if (!lockedSince) lockedSince = Date.now();
+                    try {
+                        pool = await installPool(sqlite);
+                        break;
+                    } catch (error) {
+                        lastError = error;
+                        if (noOpfs(error)) break;
+                        // No other copy is alive, yet the files stay locked: the browser kept them from a closed copy.
+                        if (locks && Date.now() - lockedSince > 8000) { stuck = true; break; }
+                    }
+                } else {
+                    lastError = 'another copy is open';
                 }
+                await sleep(delay);
+                delay = Math.min(delay * 2, 2000);
+                tell({ release: true });
             }
             if (!pool && lastError && !noOpfs(lastError)) {
                 // Never quietly start empty: the page asks to close the other copy and try again.
-                console.warn('cookbook storage busy', lastError);
-                startError = 'storage busy';
-                tell({ locked: true, reason: String(lastError && lastError.message || lastError) });
+                                startError = 'storage busy';
+                tell({ locked: true, stuck, reason: String(lastError && (lastError.name ? lastError.name + ': ' : '') + (lastError.message || lastError)) });
             } else if (!pool) {
                 // No private file storage at all (e.g. Private Browsing): keep the app usable in memory, with a warning.
-                console.warn('cookbook storage unavailable', lastError);
-                tell({ memoryOnly: true, reason: String(lastError && lastError.message || lastError) });
+                                tell({ memoryOnly: true, reason: String(lastError && lastError.message || lastError) });
             }
         } else {
             tell({ memoryOnly: true, reason: 'chosen' });
