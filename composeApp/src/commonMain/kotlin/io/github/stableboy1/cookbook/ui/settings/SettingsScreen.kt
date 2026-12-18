@@ -1,5 +1,6 @@
 package io.github.stableboy1.cookbook.ui.settings
 
+import io.github.stableboy1.cookbook.platform.isWebApp
 import androidx.compose.foundation.clickable
 import io.github.stableboy1.cookbook.ui.components.readableWidth
 import androidx.compose.foundation.layout.Arrangement
@@ -314,7 +315,7 @@ fun SettingsScreen(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
             )
-            UpdateButton(appVersion, snackbar)
+            if (!isWebApp) UpdateButton(appVersion, snackbar)
             Spacer(Modifier.height(24.dp))
         }
     }
