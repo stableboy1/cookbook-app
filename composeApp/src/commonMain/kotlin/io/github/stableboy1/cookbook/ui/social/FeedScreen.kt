@@ -1,48 +1,15 @@
 package io.github.stableboy1.cookbook.ui.social
 
-import io.github.stableboy1.cookbook.ui.components.Burst
-import io.github.stableboy1.cookbook.ui.components.readableWidth
-import org.jetbrains.compose.resources.pluralStringResource
-import io.github.stableboy1.cookbook.ui.components.SaveToCookbookButton
-import io.github.stableboy1.cookbook.ui.components.VegetarianMark
-import io.github.stableboy1.cookbook.ui.components.difficultyLabel
-import io.github.stableboy1.cookbook.resources.vegetarian
-import io.github.stableboy1.cookbook.resources.servings_count
-import io.github.stableboy1.cookbook.resources.time_minutes
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.layout.Arrangement
-import io.github.stableboy1.cookbook.ui.components.Motion
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.automirrored.filled.Send
-import io.github.stableboy1.cookbook.ui.components.AnimatedCount
-import io.github.stableboy1.cookbook.ui.components.HeartButton
-import androidx.compose.material.icons.filled.Restaurant
-import androidx.compose.material.icons.outlined.ChatBubbleOutline
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.ui.text.input.KeyboardCapitalization
-import io.github.stableboy1.cookbook.social.ChatMessage
-import io.github.stableboy1.cookbook.social.PostRecipe
-import io.github.stableboy1.cookbook.resources.chat_delete_title
-import io.github.stableboy1.cookbook.resources.chat_empty
-import io.github.stableboy1.cookbook.resources.chat_placeholder
-import io.github.stableboy1.cookbook.resources.chat_send
-import io.github.stableboy1.cookbook.resources.chats_start
-import io.github.stableboy1.cookbook.resources.post_comments
-import io.github.stableboy1.cookbook.resources.post_like
-import io.github.stableboy1.cookbook.resources.post_made_it
-import io.github.stableboy1.cookbook.resources.post_made_it_count
-import io.github.stableboy1.cookbook.resources.post_unlike
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -51,40 +18,47 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.Restaurant
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PrimaryTabRow
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material.icons.filled.Notifications
-import io.github.stableboy1.cookbook.resources.notifications_title
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -98,52 +72,78 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import coil3.compose.AsyncImage
+import io.github.stableboy1.cookbook.platform.PlatformBackHandler
+import io.github.stableboy1.cookbook.platform.rememberPhotoPicker
 import io.github.stableboy1.cookbook.resources.Res
 import io.github.stableboy1.cookbook.resources.back
 import io.github.stableboy1.cookbook.resources.cancel
+import io.github.stableboy1.cookbook.resources.chat_delete_title
+import io.github.stableboy1.cookbook.resources.chat_empty
+import io.github.stableboy1.cookbook.resources.chat_placeholder
+import io.github.stableboy1.cookbook.resources.chat_send
+import io.github.stableboy1.cookbook.resources.chats_empty
+import io.github.stableboy1.cookbook.resources.chats_start
+import io.github.stableboy1.cookbook.resources.chats_tab
+import io.github.stableboy1.cookbook.resources.chats_you
 import io.github.stableboy1.cookbook.resources.delete
 import io.github.stableboy1.cookbook.resources.feed_delete_body
 import io.github.stableboy1.cookbook.resources.feed_delete_title
 import io.github.stableboy1.cookbook.resources.feed_empty
-import io.github.stableboy1.cookbook.resources.offline_banner
-import io.github.stableboy1.cookbook.resources.chats_empty
-import io.github.stableboy1.cookbook.resources.chats_tab
-import io.github.stableboy1.cookbook.resources.chats_you
-import io.github.stableboy1.cookbook.resources.feed_tab
 import io.github.stableboy1.cookbook.resources.feed_hide_recipe
 import io.github.stableboy1.cookbook.resources.feed_save
 import io.github.stableboy1.cookbook.resources.feed_sent_to
 import io.github.stableboy1.cookbook.resources.feed_sent_to_you
 import io.github.stableboy1.cookbook.resources.feed_show_recipe
-import io.github.stableboy1.cookbook.resources.feed_signed_out
 import io.github.stableboy1.cookbook.resources.feed_sign_in
+import io.github.stableboy1.cookbook.resources.feed_signed_out
+import io.github.stableboy1.cookbook.resources.feed_tab
 import io.github.stableboy1.cookbook.resources.feed_time_days
 import io.github.stableboy1.cookbook.resources.feed_time_hours
 import io.github.stableboy1.cookbook.resources.feed_time_minutes
 import io.github.stableboy1.cookbook.resources.feed_time_now
-import io.github.stableboy1.cookbook.resources.social_title
 import io.github.stableboy1.cookbook.resources.feed_to_feed
 import io.github.stableboy1.cookbook.resources.friends_requests_badge
 import io.github.stableboy1.cookbook.resources.friends_title
+import io.github.stableboy1.cookbook.resources.notifications_title
+import io.github.stableboy1.cookbook.resources.offline_banner
+import io.github.stableboy1.cookbook.resources.post_comments
+import io.github.stableboy1.cookbook.resources.post_like
+import io.github.stableboy1.cookbook.resources.post_made_it
+import io.github.stableboy1.cookbook.resources.post_made_it_count
+import io.github.stableboy1.cookbook.resources.post_unlike
 import io.github.stableboy1.cookbook.resources.section_extra_info
 import io.github.stableboy1.cookbook.resources.section_ingredients
 import io.github.stableboy1.cookbook.resources.section_steps
+import io.github.stableboy1.cookbook.resources.servings_count
+import io.github.stableboy1.cookbook.resources.social_title
+import io.github.stableboy1.cookbook.resources.time_minutes
+import io.github.stableboy1.cookbook.resources.vegetarian
 import io.github.stableboy1.cookbook.social.Account
+import io.github.stableboy1.cookbook.social.ChatMessage
 import io.github.stableboy1.cookbook.social.FeedPost
-import io.github.stableboy1.cookbook.platform.PlatformBackHandler
+import io.github.stableboy1.cookbook.social.PostRecipe
 import io.github.stableboy1.cookbook.social.Profile
+import io.github.stableboy1.cookbook.ui.components.AnimatedCount
 import io.github.stableboy1.cookbook.ui.components.Avatar
+import io.github.stableboy1.cookbook.ui.components.Burst
+import io.github.stableboy1.cookbook.ui.components.Motion
+import io.github.stableboy1.cookbook.ui.components.SaveToCookbookButton
+import io.github.stableboy1.cookbook.ui.components.ShimmerImage
+import io.github.stableboy1.cookbook.ui.components.VegetarianMark
+import io.github.stableboy1.cookbook.ui.components.YumButton
+import io.github.stableboy1.cookbook.ui.components.difficultyLabel
+import io.github.stableboy1.cookbook.ui.components.readableWidth
 import io.github.stableboy1.cookbook.ui.components.unitLabel
 import io.github.stableboy1.cookbook.ui.theme.LocalAccent
-import org.jetbrains.compose.resources.getString
-import io.github.stableboy1.cookbook.platform.rememberPhotoPicker
-import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
+import org.jetbrains.compose.resources.getString
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 /** Something in a chat: a recipe sent straight to one person, or a message. */
 private sealed interface ChatItem {
@@ -591,10 +591,9 @@ internal fun PostCard(
                 }
             }
             if (post.photoUrl != null) {
-                AsyncImage(
+                ShimmerImage(
                     model = post.photoUrl,
                     contentDescription = post.title,
-                    contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxWidth().aspectRatio(4f / 3f),
                 )
             }
@@ -626,7 +625,7 @@ internal fun PostCard(
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(horizontal = 12.dp))
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 4.dp)) {
-                HeartButton(
+                YumButton(
                     liked = post.likedByMe,
                     count = post.likes,
                     onClick = onLike,

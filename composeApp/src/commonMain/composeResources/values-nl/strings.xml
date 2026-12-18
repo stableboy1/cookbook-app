@@ -23,7 +23,9 @@
     <string name="filter_favorites">Favorieten</string>
     <string name="favorite">Favoriet</string>
     <string name="home_empty_title">Je kookboek is nog leeg</string>
-    <string name="home_empty_body">Tik op “Recept toevoegen” om je eerste recept te bewaren.</string>
+    <string name="home_empty_body">Voeg je eerste recept toe, importeer er een van een website, of kijk rond met een paar voorbeeldrecepten.</string>
+    <string name="home_empty_demo">Probeer 10 voorbeeldrecepten</string>
+    <string name="home_empty_web">Importeren van een website</string>
     <string name="home_no_results">Geen recepten gevonden.</string>
     <string name="clear_filter">Zoekopdracht en filter wissen</string>
     <string name="menu_manage_tags">Tags beheren</string>
@@ -350,8 +352,8 @@
     <string name="share_recipes_hint">Je vrienden kunnen je kookboek bekijken en recepten bewaren. Uit: ze zien alleen wat je deelt.</string>
     <string name="friend_recipes_empty">%1$s heeft nog geen recepten.</string>
     <string name="friend_recipes_not_shared">%1$s deelt zijn of haar kookboek niet. Je ziet wel wat er op de Feed komt.</string>
-    <string name="comment_heart">Hartje geven</string>
-    <string name="comment_unheart">Hartje weghalen</string>
+    <string name="comment_heart">Reactie leuk vinden</string>
+    <string name="comment_unheart">Niet meer leuk vinden</string>
     <string name="comment_reply">Antwoorden</string>
     <string name="comment_replying_to">Antwoord aan %1$s</string>
     <string name="comment_reply_cancel">Antwoord annuleren</string>

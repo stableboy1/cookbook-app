@@ -1,16 +1,8 @@
 package io.github.stableboy1.cookbook.ui.social
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.material3.InputChip
-import androidx.compose.material3.TextButton
-import io.github.stableboy1.cookbook.resources.comment_heart
-import io.github.stableboy1.cookbook.resources.comment_reply
-import io.github.stableboy1.cookbook.resources.comment_reply_cancel
-import io.github.stableboy1.cookbook.resources.comment_reply_placeholder
-import io.github.stableboy1.cookbook.resources.comment_replying_to
-import io.github.stableboy1.cookbook.resources.comment_unheart
-import io.github.stableboy1.cookbook.ui.components.HeartButton
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -21,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
@@ -33,34 +26,38 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import io.github.stableboy1.cookbook.social.Profile
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.runtime.remember
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.stableboy1.cookbook.platform.rememberPhotoPicker
 import io.github.stableboy1.cookbook.resources.Res
 import io.github.stableboy1.cookbook.resources.comment_delete
+import io.github.stableboy1.cookbook.resources.comment_heart
 import io.github.stableboy1.cookbook.resources.comment_placeholder
+import io.github.stableboy1.cookbook.resources.comment_reply
+import io.github.stableboy1.cookbook.resources.comment_reply_cancel
+import io.github.stableboy1.cookbook.resources.comment_reply_placeholder
+import io.github.stableboy1.cookbook.resources.comment_replying_to
 import io.github.stableboy1.cookbook.resources.comment_send
+import io.github.stableboy1.cookbook.resources.comment_unheart
 import io.github.stableboy1.cookbook.resources.comments_empty
 import io.github.stableboy1.cookbook.resources.comments_title
 import io.github.stableboy1.cookbook.resources.made_it_badge
@@ -71,7 +68,10 @@ import io.github.stableboy1.cookbook.resources.photo_take
 import io.github.stableboy1.cookbook.resources.post_made_it
 import io.github.stableboy1.cookbook.social.Comment
 import io.github.stableboy1.cookbook.social.FeedPost
+import io.github.stableboy1.cookbook.social.Profile
 import io.github.stableboy1.cookbook.ui.components.Avatar
+import io.github.stableboy1.cookbook.ui.components.ShimmerImage
+import io.github.stableboy1.cookbook.ui.components.YumButton
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -230,16 +230,15 @@ private fun CommentRow(
                 Text("  · " + timeAgo(comment.createdAt), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (comment.photoUrl != null) {
-                AsyncImage(
+                ShimmerImage(
                     model = comment.photoUrl,
                     contentDescription = null,
-                    contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxWidth().aspectRatio(4f / 3f).clip(MaterialTheme.shapes.medium),
                 )
             }
             if (comment.body.isNotBlank()) Text(comment.body, style = MaterialTheme.typography.bodyLarge)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                HeartButton(
+                YumButton(
                     liked = comment.heartedByMe,
                     count = comment.hearts,
                     onClick = onHeart,

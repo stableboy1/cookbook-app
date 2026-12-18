@@ -2,6 +2,7 @@ package io.github.stableboy1.cookbook.platform
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
@@ -42,9 +43,30 @@ actual fun KeepScreenOn() {
     }
 }
 
+private class WebBackEntry(var enabled: Boolean, var onBack: () -> Unit)
+
+/** Back handlers of the screens that are open, newest last (the edge swipe asks them first). */
+private val webBackEntries = mutableListOf<WebBackEntry>()
+
 @Composable
 actual fun PlatformBackHandler(enabled: Boolean, onBack: () -> Unit) {
-    // The web app uses the on-screen back buttons.
+    val entry = remember { WebBackEntry(enabled, onBack) }
+    SideEffect {
+        entry.enabled = enabled
+        entry.onBack = onBack
+    }
+    DisposableEffect(entry) {
+        webBackEntries.add(entry)
+        onDispose { webBackEntries.remove(entry) }
+    }
+}
+
+actual fun hasPlatformBackHandler(): Boolean = webBackEntries.any { it.enabled }
+
+actual fun dispatchPlatformBack(): Boolean {
+    val entry = webBackEntries.lastOrNull { it.enabled } ?: return false
+    entry.onBack()
+    return true
 }
 
 actual fun todayEpochDay(): Int = todayEpochDayJs()

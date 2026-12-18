@@ -34,6 +34,7 @@ fun main() {
     val container = AppContainer(database, WebPhotoStorage(), WebTimerAlarm)
     // Recipes only live in this browser: ask it not to clear them when space runs low.
     MainScope().launch { WebBridge.persistStorage() }
+    keepLoadingOnTop()
     ComposeViewport(document.body!!) {
         setSingletonImageLoaderFactory { context ->
             ImageLoader.Builder(context)
@@ -44,7 +45,7 @@ fun main() {
         LaunchedEffect(fonts) { WebFonts.loadFallbacks(fonts) }
         App(container)
     }
-    document.getElementById("loading")?.remove()
+    fadeOutLoading()
     markStarted()
 }
 
@@ -56,4 +57,13 @@ private fun setThemeColorJs(color: String): Unit = js("""{
     document.documentElement.style.background = color;
     document.body.style.background = color;
     document.querySelector('meta[name=theme-color]')?.setAttribute('content', color);
+}""")
+
+/** The app draws into a shadow root on <body>, which hides body's other children: keep the loading screen visible above it. */
+private fun keepLoadingOnTop(): Unit = js("""{ const l = document.getElementById('loading'); if (l) document.documentElement.appendChild(l); }""")
+
+/** Lets the first frame draw, then fades the loading screen out. */
+private fun fadeOutLoading(): Unit = js("""{
+    const l = document.getElementById('loading');
+    if (l) requestAnimationFrame(() => requestAnimationFrame(() => { l.classList.add('done'); setTimeout(() => l.remove(), 400); }));
 }""")

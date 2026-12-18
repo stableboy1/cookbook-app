@@ -16,7 +16,38 @@
         html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #F6F1E7; overscroll-behavior: none; }
         #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; flex-direction: column;
                    font-family: -apple-system, system-ui, sans-serif; color: #1f2a1f; gap: 12px; }
-        #loading img { width: 88px; height: 88px; border-radius: 20px; }
+        #loading { transition: opacity .35s ease; z-index: 4; background: #F6F1E7; }
+        #loading.done { opacity: 0; pointer-events: none; }
+        #loading .logo { width: 108px; height: 108px; border-radius: 26px; background: #2f5e3f; box-shadow: 0 6px 18px rgba(47,94,63,.25); }
+        #loading .name { font-family: Georgia, 'Times New Roman', serif; font-weight: 600; font-size: 26px; }
+        #loading .dots { display: flex; gap: 8px; }
+        #loading .dots span { width: 8px; height: 8px; border-radius: 4px; background: #2f5e3f; animation: dot 1.2s infinite; }
+        #loading .dots span:nth-child(2) { animation-delay: .2s; } #loading .dots span:nth-child(3) { animation-delay: .4s; }
+        #loading .hint { font-size: 15px; color: #5c5a52; }
+        .steam { animation: rise 2.2s ease-out infinite; } .steam.s2 { animation-delay: .7s; } .steam.s3 { animation-delay: 1.4s; }
+        @keyframes rise { 0% { transform: translateY(8px); opacity: 0 } 30% { opacity: .9 } 100% { transform: translateY(-30px); opacity: 0 } }
+        @keyframes dot { 0%, 100% { opacity: .25 } 50% { opacity: 1 } }
+        /* Install guide: a small looping demo of Share, then Add to Home Screen */
+        #install .demo { position: relative; height: 200px; border-radius: 18px; overflow: hidden; background: #e9e4d8; border: 1px solid #e4dccb; margin-top: 18px; }
+        #install .demo .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 48px; background: #f2f2f4; border-top: 1px solid #d9d9de; display: flex; align-items: center; justify-content: space-around; }
+        #install .demo .url { width: 55%; height: 26px; border-radius: 13px; background: #fff; }
+        #install .demo .sh { position: relative; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; }
+        #install .demo .tap { position: absolute; inset: -7px; border-radius: 50%; border: 3px solid #2f5e3f; opacity: 0; }
+        #install .demo .t1 { animation: tap1 8s infinite; }
+        #install .demo .sheet { position: absolute; left: 0; right: 0; bottom: 0; height: 150px; background: #f2f2f4; border-radius: 14px 14px 0 0; box-shadow: 0 -6px 20px rgba(0,0,0,.18); padding: 10px 12px; box-sizing: border-box; transform: translateY(100%); animation: sheet 8s cubic-bezier(.2,.8,.2,1) infinite; }
+        #install .demo .row { background: #fff; border-radius: 10px; padding: 10px 12px; font-size: 14px; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; position: relative; }
+        #install .demo .row.hl { font-weight: 700; animation: row 8s infinite; }
+        #install .demo .t2 { left: 30%; right: auto; width: 30px; height: 30px; inset: auto; top: 3px; animation: tap2 8s infinite; }
+        #install .demo .home { position: absolute; inset: 0; background: #3b4b5c; display: flex; align-items: center; justify-content: center; gap: 16px; opacity: 0; animation: home 8s infinite; }
+        #install .demo .home i { width: 48px; height: 48px; border-radius: 12px; background: #8e9aaf; display: block; }
+        #install .demo .home img { width: 48px; height: 48px; border-radius: 12px; box-shadow: 0 0 0 3px #fff; animation: pop 8s infinite; }
+        @keyframes tap1 { 0%, 8% { opacity: 0; transform: scale(.4) } 12% { opacity: 1; transform: scale(1) } 20%, 100% { opacity: 0; transform: scale(1.5) } }
+        @keyframes sheet { 0%, 18% { transform: translateY(100%) } 26%, 62% { transform: none } 70%, 100% { transform: translateY(100%) } }
+        @keyframes row { 0%, 40% { background: #fff } 46%, 62% { background: #dcebdf } 100% { background: #fff } }
+        @keyframes tap2 { 0%, 42% { opacity: 0; transform: scale(.4) } 46% { opacity: 1; transform: scale(1) } 54%, 100% { opacity: 0; transform: scale(1.5) } }
+        @keyframes home { 0%, 66% { opacity: 0 } 72%, 96% { opacity: 1 } 100% { opacity: 0 } }
+        @keyframes pop { 0%, 72% { transform: scale(0) } 78% { transform: scale(1.15) } 82%, 100% { transform: scale(1) } }
+        @media (prefers-reduced-motion: reduce) { .steam, #loading .dots span, #install .demo *, #install .arrow { animation: none !important; } #install .demo .sheet { transform: none; } }
         #old { display: none; max-width: 22em; text-align: center; padding: 0 24px; }
         #install { position: fixed; inset: 0; overflow-y: auto; background: #F6F1E7; color: #1f2a1f; z-index: 5;
                    font-family: -apple-system, system-ui, sans-serif; display: none; }
@@ -46,6 +77,17 @@
     <div class="head"><img src="icon-192.png" alt=""><h1 id="install-title" data-en="Put the cookbook on your Home Screen" data-nl="Zet het kookboek op je beginscherm"></h1></div>
     <p data-en="It then opens like a normal app: full screen, works offline, and your recipes are kept safely."
        data-nl="Dan opent het als een gewone app: schermvullend, werkt offline en je recepten blijven veilig bewaard."></p>
+    <div class="demo" aria-hidden="true">
+      <div class="bar"><span class="url"></span>
+        <span class="sh"><svg viewBox="0 0 24 24" fill="none" stroke="#0a84ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:22px;height:22px"><path d="M12 15V3M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg><span class="tap t1"></span></span>
+      </div>
+      <div class="sheet">
+        <div class="row" data-en="Copy" data-nl="Kopieer"></div>
+        <div class="row hl"><span data-en="Add to Home Screen" data-nl="Zet op beginscherm"></span><span class="tap t2"></span></div>
+        <div class="row" data-en="Find on Page" data-nl="Zoek op pagina"></div>
+      </div>
+      <div class="home"><i></i><i style="background:#a3b18a"></i><img src="icon-192.png" alt=""><i style="background:#d4a373"></i></div>
+    </div>
     <ol>
       <li><span data-en="Tap the Share button {share} in Safari’s toolbar. (iOS 26: tap ⋯ first, then Share.)"
                 data-nl="Tik op de deelknop {share} in de balk van Safari. (iOS 26: tik eerst op ⋯, dan op Deel.)"></span></li>
@@ -61,7 +103,19 @@
   <div class="arrow" aria-hidden="true">⬇</div>
 </div>
 <div id="loading">
-    <img src="icon-192.png" alt="">
+    <svg class="logo" viewBox="0 0 120 120" aria-hidden="true">
+        <g fill="none" stroke="#cfe3d2" stroke-width="3.5" stroke-linecap="round">
+            <path class="steam" d="M46 44c-5-6 5-10 0-17"/><path class="steam s2" d="M60 42c-5-6 5-10 0-17"/><path class="steam s3" d="M74 44c-5-6 5-10 0-17"/>
+        </g>
+        <path d="M72 30l22-14M78 34l20-11" stroke="#e9d3a8" stroke-width="4" stroke-linecap="round"/>
+        <path d="M28 58h64c0 18-14 30-32 30S28 76 28 58z" fill="#fbf6ea"/>
+        <path d="M34 64h52" stroke="#9cc3a4" stroke-width="3"/>
+        <rect x="50" y="88" width="20" height="6" rx="3" fill="#e4dccb"/>
+        <circle cx="44" cy="55" r="7" fill="#fff" stroke="#f0c36b" stroke-width="3"/>
+    </svg>
+    <div class="name">Seppe’s cookbook</div>
+    <div class="dots" aria-hidden="true"><span></span><span></span><span></span></div>
+    <div class="hint" id="loading-hint">Warming up the kitchen…</div>
     <div id="old">This browser is too old for the cookbook. Please update your iPhone or iPad (iOS 18.2 or newer).</div>
 </div>
 <script>
@@ -71,8 +125,11 @@
         try {
             gcOk = typeof WebAssembly === 'object' && WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 95, 1, 120, 0]));
         } catch (e) {}
+        if (/^nl/i.test(navigator.language)) document.getElementById('loading-hint').textContent = 'Het fornuis warmt op…';
         if (!gcOk) {
             document.getElementById('old').style.display = 'block';
+            document.querySelector('#loading .dots').style.display = 'none';
+            document.getElementById('loading-hint').style.display = 'none';
             return;
         }
         if ('serviceWorker' in navigator) {

@@ -937,8 +937,8 @@ if [ -n "$SIGNED_IN" ]; then
   hide_keyboard
   tap "Send comment"
   wait_for_prefix "Looks"
-  tap "Heart comment"
-  wait_for "Remove heart"
+  tap "Like comment"
+  wait_for "Remove like"
   tap "Reply"
   wait_for_prefix "Replying to"
   tap "Write a reply"

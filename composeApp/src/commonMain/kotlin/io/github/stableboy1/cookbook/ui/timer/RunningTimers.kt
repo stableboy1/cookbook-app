@@ -8,19 +8,16 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.graphics.graphicsLayer
-import kotlin.math.PI
-import kotlin.math.sin
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Pause
@@ -33,9 +30,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -48,6 +53,8 @@ import io.github.stableboy1.cookbook.resources.timer_stop
 import io.github.stableboy1.cookbook.timer.KitchenTimer
 import io.github.stableboy1.cookbook.timer.StepTimes
 import io.github.stableboy1.cookbook.timer.TimerManager
+import kotlin.math.PI
+import kotlin.math.sin
 import org.jetbrains.compose.resources.stringResource
 
 private val doneColor = Color(0xFFB5452F)
@@ -67,6 +74,22 @@ fun RunningTimers(timers: List<KitchenTimer>, manager: TimerManager, modifier: M
 @Composable
 private fun TimerBar(timer: KitchenTimer, manager: TimerManager) {
     val container = if (timer.done) doneColor else MaterialTheme.colorScheme.primary
+    Box {
+    if (timer.done) {
+        // A soft ring pulses out around the whole bar until it's stopped.
+        val t = rememberInfiniteTransition()
+        val p by t.animateFloat(0f, 1f, infiniteRepeatable(tween(1400, easing = LinearEasing), RepeatMode.Restart))
+        Box(
+            Modifier
+                .matchParentSize()
+                .graphicsLayer {
+                    scaleX = 1f + p * 0.06f
+                    scaleY = 1f + p * 0.35f
+                    alpha = (1f - p) * 0.55f
+                }
+                .background(doneColor, MaterialTheme.shapes.extraLarge),
+        )
+    }
     Surface(
         color = container,
         contentColor = Color.White,
@@ -103,6 +126,31 @@ private fun TimerBar(timer: KitchenTimer, manager: TimerManager) {
             }
         }
     }
+    }
+}
+
+/**
+ * While a timer is done, the edges of the screen glow softly in time with the bar, so you
+ * notice it from across the kitchen (the web app on iPhone can't vibrate). Touches pass through.
+ */
+@Composable
+fun TimerDoneGlow(manager: TimerManager) {
+    val timers by manager.timers.collectAsState()
+    if (timers.none { it.done }) return
+    val t = rememberInfiniteTransition()
+    val strength by t.animateFloat(0.15f, 0.75f, infiniteRepeatable(tween(700), RepeatMode.Reverse))
+    Box(
+        Modifier.fillMaxSize().drawBehind {
+            val band = 36.dp.toPx()
+            val c = doneColor.copy(alpha = strength * 0.6f)
+            val clear = doneColor.copy(alpha = 0f)
+            drawRect(Brush.verticalGradient(listOf(c, clear), 0f, band), size = Size(size.width, band))
+            drawRect(Brush.verticalGradient(listOf(clear, c), size.height - band, size.height), Offset(0f, size.height - band), Size(size.width, band))
+            drawRect(Brush.horizontalGradient(listOf(c, clear), 0f, band), size = Size(band, size.height))
+            drawRect(Brush.horizontalGradient(listOf(clear, c), size.width - band, size.width), Offset(size.width - band, 0f), Size(band, size.height))
+            drawRect(doneColor.copy(alpha = strength), style = Stroke(4.dp.toPx()))
+        },
+    )
 }
 
 /** Rings when done: the icon wiggles like a bell and a soft ring pulses out behind it. */

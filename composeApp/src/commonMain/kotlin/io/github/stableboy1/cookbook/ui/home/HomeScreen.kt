@@ -1,18 +1,11 @@
 package io.github.stableboy1.cookbook.ui.home
 
 import androidx.compose.animation.AnimatedVisibility
-import io.github.stableboy1.cookbook.ui.components.readableWidth
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.material.icons.filled.CalendarMonth
-import io.github.stableboy1.cookbook.data.RecipeCollection
-import io.github.stableboy1.cookbook.resources.plan_title
-import io.github.stableboy1.cookbook.ui.components.VegetarianMark
-import io.github.stableboy1.cookbook.ui.components.TimePill
-import io.github.stableboy1.cookbook.ui.components.formatMinutes
-import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,38 +22,41 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.grid.LazyGridState
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Backup
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Badge
-import io.github.stableboy1.cookbook.timer.TimerManager
-import io.github.stableboy1.cookbook.ui.timer.RunningTimers
-import androidx.compose.material3.BadgedBox
-import androidx.compose.material.icons.filled.People
-import io.github.stableboy1.cookbook.resources.feed_news_badge
-import io.github.stableboy1.cookbook.resources.feed_title
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
@@ -77,43 +73,49 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import io.github.stableboy1.cookbook.ui.components.sharedRecipePhoto
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.stableboy1.cookbook.data.RecipeCollection
 import io.github.stableboy1.cookbook.data.RecipeSummary
 import io.github.stableboy1.cookbook.data.Tag
 import io.github.stableboy1.cookbook.data.ViewMode
 import io.github.stableboy1.cookbook.resources.Res
 import io.github.stableboy1.cookbook.resources.add_recipe
 import io.github.stableboy1.cookbook.resources.app_title
-import io.github.stableboy1.cookbook.resources.clear_filter
-import io.github.stableboy1.cookbook.resources.favorite
 import io.github.stableboy1.cookbook.resources.backup_later
 import io.github.stableboy1.cookbook.resources.backup_now
 import io.github.stableboy1.cookbook.resources.backup_reminder
-import androidx.compose.material.icons.filled.Backup
+import io.github.stableboy1.cookbook.resources.clear_filter
+import io.github.stableboy1.cookbook.resources.collection_pick
+import io.github.stableboy1.cookbook.resources.favorite
+import io.github.stableboy1.cookbook.resources.feed_news_badge
+import io.github.stableboy1.cookbook.resources.feed_title
 import io.github.stableboy1.cookbook.resources.home_empty_body
 import io.github.stableboy1.cookbook.resources.home_empty_title
 import io.github.stableboy1.cookbook.resources.home_no_results
+import io.github.stableboy1.cookbook.resources.plan_title
 import io.github.stableboy1.cookbook.resources.search_clear
-import io.github.stableboy1.cookbook.resources.settings_title
 import io.github.stableboy1.cookbook.resources.search_placeholder
+import io.github.stableboy1.cookbook.resources.settings_title
+import io.github.stableboy1.cookbook.resources.shopping_title
 import io.github.stableboy1.cookbook.resources.show_as_grid
 import io.github.stableboy1.cookbook.resources.show_as_list
+import io.github.stableboy1.cookbook.timer.TimerManager
 import io.github.stableboy1.cookbook.ui.components.RecipeImage
+import io.github.stableboy1.cookbook.ui.components.TimePill
+import io.github.stableboy1.cookbook.ui.components.VegetarianMark
+import io.github.stableboy1.cookbook.ui.components.formatMinutes
+import io.github.stableboy1.cookbook.ui.components.pressFeedback
+import io.github.stableboy1.cookbook.ui.components.readableWidth
+import io.github.stableboy1.cookbook.ui.components.sharedRecipePhoto
 import io.github.stableboy1.cookbook.ui.theme.LocalAccent
-import androidx.compose.material.icons.filled.ShoppingCart
-import androidx.compose.material3.OutlinedButton
-import io.github.stableboy1.cookbook.resources.shopping_title
-import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
-import io.github.stableboy1.cookbook.resources.collection_pick
+import io.github.stableboy1.cookbook.ui.timer.RunningTimers
 import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -129,6 +131,8 @@ fun HomeScreen(
     onPlan: () -> Unit,
     onOpenDraft: (recipeId: Long) -> Unit,
     onShopping: () -> Unit,
+    onTryDemo: () -> Unit = {},
+    onImportLink: () -> Unit = {},
 ) {
     val shoppingOpen by viewModel.shoppingOpen.collectAsStateWithLifecycle()
     var pickingFor by remember { mutableStateOf<RecipeCollection?>(null) }
@@ -242,11 +246,13 @@ fun HomeScreen(
                             Icon(Icons.Filled.ShoppingCart, contentDescription = stringResource(Res.string.shopping_title))
                         }
                     }
+                    val addPress = remember { MutableInteractionSource() }
                     Button(
                         onClick = onAddRecipe,
                         shape = MaterialTheme.shapes.large,
                         contentPadding = PaddingValues(horizontal = 24.dp),
-                        modifier = Modifier.weight(1f).height(60.dp),
+                        interactionSource = addPress,
+                        modifier = Modifier.weight(1f).height(60.dp).pressFeedback(addPress, lift = false),
                     ) {
                         Icon(Icons.Filled.Add, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
@@ -320,7 +326,7 @@ fun HomeScreen(
             val list = recipes
             when {
                 list == null || viewMode == null -> Unit
-                list.isEmpty() && filter.query.isBlank() && filter.count == 0 && filter.collectionId == null -> EmptyState()
+                list.isEmpty() && filter.query.isBlank() && filter.count == 0 && filter.collectionId == null -> EmptyCookbook(onTryDemo = onTryDemo, onImportLink = onImportLink)
                 list.isEmpty() -> NoResults(onClear = {
                     viewModel.onQueryChange("")
                     viewModel.clearChips()
@@ -434,12 +440,14 @@ private fun RecipeGrid(recipes: List<RecipeSummary>, state: LazyGridState, onOpe
         modifier = Modifier.fillMaxSize(),
     ) {
         items(recipes, key = { it.id }) { recipe ->
+            val press = remember { MutableInteractionSource() }
             Card(
                 onClick = { onOpen(recipe.id) },
-                modifier = Modifier.animateItem(),
+                modifier = Modifier.animateItem().pressFeedback(press),
+                interactionSource = press,
                 shape = MaterialTheme.shapes.medium,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
-                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp, hoveredElevation = 6.dp),
             ) {
                 Box {
                     RecipeImage(
@@ -483,12 +491,14 @@ private fun RecipeList(recipes: List<RecipeSummary>, state: LazyListState, onOpe
         modifier = Modifier.fillMaxSize().readableWidth(840.dp),
     ) {
         items(recipes, key = { it.id }) { recipe ->
+            val press = remember { MutableInteractionSource() }
             Card(
                 onClick = { onOpen(recipe.id) },
-                modifier = Modifier.animateItem(),
+                modifier = Modifier.animateItem().pressFeedback(press),
+                interactionSource = press,
                 shape = MaterialTheme.shapes.medium,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
-                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp, hoveredElevation = 6.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     RecipeImage(
@@ -546,28 +556,6 @@ private fun FavoriteBadge(modifier: Modifier = Modifier) {
 private fun VegetarianBadge(modifier: Modifier = Modifier) {
     Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerLowest, modifier = modifier) {
         VegetarianMark(Modifier.padding(6.dp), size = 16.dp)
-    }
-}
-
-@Composable
-private fun EmptyState() {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-        modifier = Modifier.fillMaxSize().padding(32.dp),
-    ) {
-        Text(
-            stringResource(Res.string.home_empty_title),
-            style = MaterialTheme.typography.headlineSmall,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(8.dp))
-        Text(
-            stringResource(Res.string.home_empty_body),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
     }
 }
 

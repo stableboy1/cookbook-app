@@ -21,7 +21,9 @@
     <string name="filter_favorites">Favorites</string>
     <string name="favorite">Favorite</string>
     <string name="home_empty_title">Your cookbook is empty</string>
-    <string name="home_empty_body">Tap “Add recipe” to save your first one.</string>
+    <string name="home_empty_body">Add your first recipe, import one from a website, or look around with a few demo recipes.</string>
+    <string name="home_empty_demo">Try 10 demo recipes</string>
+    <string name="home_empty_web">Import from a website</string>
     <string name="home_no_results">No recipes match.</string>
     <string name="clear_filter">Clear search and filter</string>
     <string name="menu_manage_tags">Manage tags</string>
@@ -352,8 +354,8 @@
     <string name="share_recipes_hint">Your friends can browse your cookbook and save recipes. Off: they only see what you share.</string>
     <string name="friend_recipes_empty">%1$s has no recipes yet.</string>
     <string name="friend_recipes_not_shared">%1$s doesn’t share their cookbook. You still see what they post on the Feed.</string>
-    <string name="comment_heart">Heart comment</string>
-    <string name="comment_unheart">Remove heart</string>
+    <string name="comment_heart">Like comment</string>
+    <string name="comment_unheart">Remove like</string>
     <string name="comment_reply">Reply</string>
     <string name="comment_replying_to">Replying to %1$s</string>
     <string name="comment_reply_cancel">Cancel reply</string>

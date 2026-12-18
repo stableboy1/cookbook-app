@@ -1,68 +1,79 @@
 package io.github.stableboy1.cookbook
 
-import io.github.stableboy1.cookbook.ui.shopping.ShoppingViewModel
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.animation.SharedTransitionLayout
-import io.github.stableboy1.cookbook.ui.components.LocalNavAnimation
-import io.github.stableboy1.cookbook.ui.components.LocalSharedTransition
-import io.github.stableboy1.cookbook.ui.plan.PlanScreen
-import io.github.stableboy1.cookbook.ui.plan.PlanViewModel
-import io.github.stableboy1.cookbook.ui.wheel.WheelScreen
-import io.github.stableboy1.cookbook.ui.wheel.WheelViewModel
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import io.github.stableboy1.cookbook.ui.components.Motion
 import io.github.stableboy1.cookbook.data.ThemeMode
-import io.github.stableboy1.cookbook.social.Account
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Density
 import io.github.stableboy1.cookbook.platform.ProvideAppLanguage
 import io.github.stableboy1.cookbook.platform.TimerTexts
+import io.github.stableboy1.cookbook.platform.dispatchPlatformBack
+import io.github.stableboy1.cookbook.platform.findRecipeLink
+import io.github.stableboy1.cookbook.platform.hasPlatformBackHandler
+import io.github.stableboy1.cookbook.platform.isWebApp
 import io.github.stableboy1.cookbook.resources.Res
 import io.github.stableboy1.cookbook.resources.timer_notif_done
 import io.github.stableboy1.cookbook.resources.timer_notif_more
 import io.github.stableboy1.cookbook.resources.timer_notif_running
 import io.github.stableboy1.cookbook.resources.timer_notif_stop
-import org.jetbrains.compose.resources.stringResource
+import io.github.stableboy1.cookbook.social.Account
+import io.github.stableboy1.cookbook.ui.components.EdgeSwipeBack
+import io.github.stableboy1.cookbook.ui.components.LocalNavAnimation
+import io.github.stableboy1.cookbook.ui.components.LocalSharedTransition
+import io.github.stableboy1.cookbook.ui.components.Motion
 import io.github.stableboy1.cookbook.ui.detail.DetailScreen
 import io.github.stableboy1.cookbook.ui.detail.DetailViewModel
 import io.github.stableboy1.cookbook.ui.edit.EditScreen
 import io.github.stableboy1.cookbook.ui.edit.EditViewModel
 import io.github.stableboy1.cookbook.ui.home.HomeScreen
 import io.github.stableboy1.cookbook.ui.home.HomeViewModel
+import io.github.stableboy1.cookbook.ui.importer.rememberWebImport
+import io.github.stableboy1.cookbook.ui.plan.PlanScreen
+import io.github.stableboy1.cookbook.ui.plan.PlanViewModel
 import io.github.stableboy1.cookbook.ui.settings.SettingsScreen
+import io.github.stableboy1.cookbook.ui.settings.SettingsViewModel
+import io.github.stableboy1.cookbook.ui.share.IncomingFileDialog
+import io.github.stableboy1.cookbook.ui.shopping.ShoppingViewModel
 import io.github.stableboy1.cookbook.ui.social.FeedScreen
 import io.github.stableboy1.cookbook.ui.social.FeedViewModel
 import io.github.stableboy1.cookbook.ui.social.FriendRecipesScreen
 import io.github.stableboy1.cookbook.ui.social.FriendsScreen
 import io.github.stableboy1.cookbook.ui.social.ProfileScreen
 import io.github.stableboy1.cookbook.ui.social.SocialViewModel
-import io.github.stableboy1.cookbook.ui.share.IncomingFileDialog
-import io.github.stableboy1.cookbook.ui.importer.rememberWebImport
-import io.github.stableboy1.cookbook.platform.findRecipeLink
-import io.github.stableboy1.cookbook.ui.settings.SettingsViewModel
 import io.github.stableboy1.cookbook.ui.tags.TagsScreen
 import io.github.stableboy1.cookbook.ui.tags.TagsViewModel
 import io.github.stableboy1.cookbook.ui.theme.CookbookTheme
+import io.github.stableboy1.cookbook.ui.timer.TimerDoneGlow
+import io.github.stableboy1.cookbook.ui.wheel.WheelScreen
+import io.github.stableboy1.cookbook.ui.wheel.WheelViewModel
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
+import org.jetbrains.compose.resources.stringResource
 
 @Serializable
 object HomeRoute
@@ -177,6 +188,7 @@ private fun AppContent(
             }
         }
         val nav = rememberNavController()
+        val appScope = rememberCoroutineScope()
         val friends by container.social.friends.collectAsState()
         val feed by container.social.feed.collectAsState()
         val feedSeenFlow = remember { container.repository.observeFeedSeen() }
@@ -185,16 +197,37 @@ private fun AppContent(
         val notifications by container.social.notifications.collectAsState()
         val newPosts = feed.orEmpty().any { !it.mine && it.createdAt > feedSeen } ||
             chatMessages.orEmpty().any { !it.mine && it.createdAt > feedSeen }
+        var swipePop by remember { mutableStateOf(false) }
+        val settled by nav.currentBackStackEntryAsState()
+        LaunchedEffect(settled) { kotlinx.coroutines.delay(Motion.MEDIUM.toLong() + 50); swipePop = false }
         // Screens glide in from the side a little and fade, instead of jumping.
         SharedTransitionLayout {
         CompositionLocalProvider(LocalSharedTransition provides this) {
+        // Web app: slide from the left edge to go back, like an iPhone app.
+        val backStack by nav.currentBackStackEntryAsState()
+        EdgeSwipeBack(
+            enabled = isWebApp && (backStack != null && nav.previousBackStackEntry != null || hasPlatformBackHandler()),
+            handledInPlace = ::hasPlatformBackHandler,
+            onHandleInPlace = { dispatchPlatformBack() },
+            onBack = {
+                swipePop = true
+                nav.popBackStack()
+            },
+        ) {
         NavHost(
             navController = nav,
             startDestination = HomeRoute,
             enterTransition = { fadeIn(tween(Motion.MEDIUM)) + slideInHorizontally(tween(Motion.MEDIUM)) { it / 10 } },
             exitTransition = { fadeOut(tween(Motion.SHORT)) + slideOutHorizontally(tween(Motion.MEDIUM)) { -it / 20 } },
-            popEnterTransition = { fadeIn(tween(Motion.MEDIUM)) + slideInHorizontally(tween(Motion.MEDIUM)) { -it / 20 } },
-            popExitTransition = { fadeOut(tween(Motion.SHORT)) + slideOutHorizontally(tween(Motion.MEDIUM)) { it / 10 } },
+            popEnterTransition = {
+                // After an edge swipe the old page has already slid away: the previous one eases in from the left.
+                if (swipePop) slideInHorizontally(tween(Motion.MEDIUM)) { -it / 6 } + fadeIn(tween(Motion.SHORT))
+                else fadeIn(tween(Motion.MEDIUM)) + slideInHorizontally(tween(Motion.MEDIUM)) { -it / 20 }
+            },
+            popExitTransition = {
+                if (swipePop) ExitTransition.None
+                else fadeOut(tween(Motion.SHORT)) + slideOutHorizontally(tween(Motion.MEDIUM)) { it / 10 }
+            },
         ) {
             composable<HomeRoute> { entry ->
               CompositionLocalProvider(LocalNavAnimation provides this) {
@@ -217,6 +250,14 @@ private fun AppContent(
                     onPlan = { if (entry.isActive()) nav.navigate(PlanRoute()) },
                     onOpenDraft = { id -> if (entry.isActive()) nav.navigate(EditRoute(id)) },
                     onShopping = { if (entry.isActive()) nav.navigate(PlanRoute(tab = 1)) },
+                    onTryDemo = {
+                        appScope.launch {
+                            runCatching {
+                                container.backup.import(Res.readBytes("files/demo-recipes.json").decodeToString()) { null }
+                            }
+                        }
+                    },
+                    onImportLink = { webImport.askLink() },
                 )
               }
             }
@@ -335,6 +376,8 @@ private fun AppContent(
         }
         }
         }
+        }
+        TimerDoneGlow(container.timers)
     }
 }
 

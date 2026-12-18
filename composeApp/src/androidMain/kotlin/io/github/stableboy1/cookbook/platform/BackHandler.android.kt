@@ -7,3 +7,7 @@ import androidx.compose.runtime.Composable
 actual fun PlatformBackHandler(enabled: Boolean, onBack: () -> Unit) {
     BackHandler(enabled = enabled, onBack = onBack)
 }
+
+actual fun hasPlatformBackHandler(): Boolean = false
+
+actual fun dispatchPlatformBack(): Boolean = false

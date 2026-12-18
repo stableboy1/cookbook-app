@@ -1,12 +1,10 @@
 package io.github.stableboy1.cookbook.ui.social
 
-import io.github.stableboy1.cookbook.ui.components.SaveToCookbookButton
-import io.github.stableboy1.cookbook.ui.components.VegetarianMark
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -46,7 +44,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import coil3.compose.AsyncImage
 import io.github.stableboy1.cookbook.resources.Res
 import io.github.stableboy1.cookbook.resources.back
 import io.github.stableboy1.cookbook.resources.feed_hide_recipe
@@ -54,12 +51,15 @@ import io.github.stableboy1.cookbook.resources.feed_save
 import io.github.stableboy1.cookbook.resources.feed_show_recipe
 import io.github.stableboy1.cookbook.resources.friend_recipes_empty
 import io.github.stableboy1.cookbook.resources.friend_recipes_not_shared
+import io.github.stableboy1.cookbook.resources.try_again
 import io.github.stableboy1.cookbook.social.FriendRecipe
 import io.github.stableboy1.cookbook.social.SocialException
+import io.github.stableboy1.cookbook.social.SocialProblem
+import io.github.stableboy1.cookbook.ui.components.SaveToCookbookButton
+import io.github.stableboy1.cookbook.ui.components.ShimmerImage
+import io.github.stableboy1.cookbook.ui.components.VegetarianMark
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
-import io.github.stableboy1.cookbook.social.SocialProblem
-import io.github.stableboy1.cookbook.resources.try_again
 
 /** A friend's cookbook, when they share it ("Friends can see my recipes"). */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -141,10 +141,9 @@ private fun FriendRecipeCard(recipe: FriendRecipe, saving: Boolean, saved: Boole
     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLowest, modifier = Modifier.fillMaxWidth()) {
         Column {
             if (recipe.photoUrl != null) {
-                AsyncImage(
+                ShimmerImage(
                     model = recipe.photoUrl,
                     contentDescription = recipe.title,
-                    contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxWidth().aspectRatio(4f / 3f),
                 )
             }

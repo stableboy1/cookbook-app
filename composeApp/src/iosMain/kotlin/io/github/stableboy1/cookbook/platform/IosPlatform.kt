@@ -91,3 +91,7 @@ actual fun todayEpochDay(): Int {
     val offset = platform.Foundation.NSTimeZone.localTimeZone.secondsFromGMT
     return ((now.timeIntervalSince1970 + offset) / 86_400).toInt()
 }
+
+actual fun hasPlatformBackHandler(): Boolean = false
+
+actual fun dispatchPlatformBack(): Boolean = false
