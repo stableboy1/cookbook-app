@@ -307,6 +307,24 @@
   }
   document.addEventListener('visibilitychange', () => { if (wantWake && !wakeLock) requestWake(); });
 
+  // The database worker says when it could only keep recipes in memory.
+  try {
+    new BroadcastChannel('cookbook-storage').onmessage = (e) => {
+      if (!e.data || !e.data.memoryOnly || document.getElementById('storage-warning')) return;
+      const nl = /^nl/.test(navigator.language);
+      const div = document.createElement('div');
+      div.id = 'storage-warning';
+      div.setAttribute('role', 'alert');
+      div.textContent = nl
+        ? 'Deze browser kan je recepten niet bewaren (Privénavigatie of een tweede tabblad?). Wat je nu toevoegt, verdwijnt.'
+        : 'This browser can’t keep your recipes (Private Browsing, or open in another tab?). Anything you add now will be lost.';
+      div.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:10;padding:12px 14px;border-radius:14px;' +
+        'background:#7a2e1f;color:#fff;font:15px -apple-system,system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.25)';
+      div.onclick = () => div.remove();
+      document.documentElement.appendChild(div); // body holds Compose's shadow root, so its children don't show
+    };
+  } catch (e) { /* old browser */ }
+
   function fail(e) {
     console.warn('cookbookWeb', e);
     return null;

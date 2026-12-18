@@ -26,9 +26,10 @@ async function run(name, browserType, contextOptions) {
   const log = [];
   let browser;
   try {
-    browser = await browserType.launch();
-    const context = await browser.newContext(contextOptions);
-    const page = await context.newPage();
+    // A persistent profile, like a real browser: private (incognito-style) contexts may have no file storage.
+    const profile = fs.mkdtempSync(path.join(require('os').tmpdir(), `${name}-`));
+    browser = await browserType.launchPersistentContext(profile, contextOptions);
+    const page = browser.pages()[0] || await browser.newPage();
     page.on('console', (m) => log.push(`[${m.type()}] ${m.text()}`));
     page.on('pageerror', (e) => log.push(`[pageerror] ${e.message}`));
     page.on('requestfailed', (r) => log.push(`[requestfailed] ${r.url()} ${r.failure() && r.failure().errorText}`));

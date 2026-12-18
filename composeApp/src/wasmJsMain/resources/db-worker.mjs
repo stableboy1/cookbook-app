@@ -15,8 +15,12 @@ let nextStatementId = 1;
 const reply = (id, data) => postMessage({ id, data });
 const fail = (id, error) => postMessage({ id, error: String(error && error.message || error) });
 
+let memoryDb = null; // shared by every connection when there is no file storage
+
 function open(id, req) {
-    const db = pool ? new pool.OpfsSAHPoolDb('/' + req.fileName) : new sqlite3.oo1.DB(':memory:');
+    const db = pool
+        ? new pool.OpfsSAHPoolDb('/' + req.fileName)
+        : (memoryDb = memoryDb || new sqlite3.oo1.DB(':memory:'));
     const databaseId = nextDatabaseId++;
     databases.set(databaseId, db);
     reply(id, { databaseId });
@@ -62,8 +66,9 @@ function close(id, req) {
         statements.delete(req.statementId);
     }
     if (req.databaseId != null && databases.has(req.databaseId)) {
-        databases.get(req.databaseId).close();
+        const db = databases.get(req.databaseId);
         databases.delete(req.databaseId);
+        if (db !== memoryDb) db.close();
     }
 }
 
@@ -86,13 +91,24 @@ function handle(e) {
 const queue = [];
 onmessage = (e) => (sqlite3 ? handle(e) : queue.push(e));
 
+const installPool = (instance) =>
+    instance.installOpfsSAHPoolVfs({ name: 'cookbook', directory: '/cookbook-db', initialCapacity: 8 });
+
 sqlite3InitModule()
     .then(async (instance) => {
+        // One pool per browser profile; a second open tab can't use it at the same time, so retry once.
         try {
-            // One pool per browser profile; a second open tab can't use it at the same time.
-            pool = await instance.installOpfsSAHPoolVfs({ name: 'cookbook', directory: '/cookbook-db', initialCapacity: 8 });
-        } catch (error) {
-            startError = 'storage: ' + (error && error.message || error);
+            pool = await installPool(instance);
+        } catch (first) {
+            await new Promise((r) => setTimeout(r, 1500));
+            try {
+                pool = await installPool(instance);
+            } catch (error) {
+                // No private file storage (Private Browsing, or another tab has it): keep the app usable in
+                // memory and let the page warn that recipes won't be kept.
+                console.warn('cookbook storage unavailable', error);
+                try { new BroadcastChannel('cookbook-storage').postMessage({ memoryOnly: true, reason: String(error && error.message || error) }); } catch (e) { /* old browser */ }
+            }
         }
         sqlite3 = instance;
     })
