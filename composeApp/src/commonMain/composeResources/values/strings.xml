@@ -518,6 +518,7 @@
     <string name="timer_notif_done">%1$s is done</string>
     <string name="timer_notif_more">+%1$d more</string>
     <string name="timer_notif_stop">Stop</string>
+    <string name="web_updates_hint">Updates arrive by themselves the next time you open the app. Removing Cookbook from your Home Screen deletes its recipes, so make a backup first.</string>
     <string name="update_check">Check for updates</string>
     <string name="update_checking">Checking…</string>
     <string name="update_latest">You have the latest version</string>

@@ -309,19 +309,62 @@
 
   // The database worker says when it could only keep recipes in memory.
   try {
+  // A full-screen message with one or two buttons (above the app, which can't be used meanwhile).
+  function notice(t, onGo, onOther) {
+    document.getElementById('cookbook-notice')?.remove();
+    const box = document.createElement('div');
+    box.id = 'cookbook-notice';
+    box.setAttribute('role', 'alertdialog');
+    box.style.cssText = 'position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:24px;' +
+      'background:rgba(20,24,20,.55);font:16px -apple-system,system-ui,sans-serif';
+    const card = document.createElement('div');
+    card.style.cssText = 'max-width:22em;background:#FEF8E2;color:#1f2a1f;border-radius:20px;padding:22px;box-shadow:0 10px 30px rgba(0,0,0,.25)';
+    const h = document.createElement('h2'); h.textContent = t.title; h.style.cssText = 'margin:0 0 8px;font-size:20px';
+    const p = document.createElement('p'); p.textContent = t.body; p.style.cssText = 'margin:0 0 18px;line-height:1.45';
+    const go = document.createElement('button'); go.textContent = t.go;
+    go.style.cssText = 'display:block;width:100%;min-height:48px;border:0;border-radius:24px;background:#6B8A66;color:#fff;font-weight:600;font-size:16px;font-family:inherit';
+    go.onclick = onGo;
+    card.append(h, p, go);
+    if (t.other) {
+      const o = document.createElement('button'); o.textContent = t.other;
+      o.style.cssText = 'display:block;width:100%;min-height:44px;margin-top:8px;border:0;background:none;color:#4E6E4B;font-size:15px;font-family:inherit;text-decoration:underline';
+      o.onclick = onOther;
+      card.append(o);
+    }
+    box.append(card);
+    document.documentElement.appendChild(box);
+  }
+
     new BroadcastChannel('cookbook-storage').onmessage = (e) => {
-      if (!e.data || !e.data.memoryOnly || document.getElementById('storage-warning')) return;
+      const m = e.data || {};
+      if (m.instance && m.instance !== globalThis.cookbookInstance) return; // about another copy of the app
       const nl = /^nl/.test(navigator.language);
-      const div = document.createElement('div');
-      div.id = 'storage-warning';
-      div.setAttribute('role', 'alert');
-      div.textContent = nl
-        ? 'Deze browser kan je recepten niet bewaren (Privénavigatie of een tweede tabblad?). Wat je nu toevoegt, verdwijnt.'
-        : 'This browser can’t keep your recipes (Private Browsing, or open in another tab?). Anything you add now will be lost.';
-      div.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:10;padding:12px 14px;border-radius:14px;' +
-        'background:#7a2e1f;color:#fff;font:15px -apple-system,system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.25)';
-      div.onclick = () => div.remove();
-      document.documentElement.appendChild(div); // body holds Compose's shadow root, so its children don't show
+      if (m.memoryOnly && !document.getElementById('storage-warning')) {
+        const div = document.createElement('div');
+        div.id = 'storage-warning';
+        div.setAttribute('role', 'alert');
+        div.textContent = nl
+          ? 'Deze browser kan je recepten niet bewaren (bv. Privénavigatie). Wat je nu toevoegt, verdwijnt.'
+          : 'This browser can’t keep your recipes (Private Browsing?). Anything you add now will be lost.';
+        div.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:10;padding:12px 14px;border-radius:14px;' +
+          'background:#7a2e1f;color:#fff;font:15px -apple-system,system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.25)';
+        div.onclick = () => div.remove();
+        document.documentElement.appendChild(div); // body holds Compose's shadow root, so its children don't show
+      }
+      if (m.locked) {
+        // The recipes are still held by another copy (an old tab or window). Never start empty: ask.
+        notice(nl
+          ? { title: 'Je recepten zijn nog open in een ander venster', body: 'Sluit andere tabbladen met het kookboek (of veeg de oude app weg in de appkiezer) en tik op Opnieuw proberen.', go: 'Opnieuw proberen', other: 'Verder zonder opslaan' }
+          : { title: 'Your recipes are still open in another window', body: 'Close other tabs with the cookbook (or swipe the old app away in the app switcher), then tap Try again.', go: 'Try again', other: 'Continue without saving' },
+          () => location.reload(),
+          () => { try { sessionStorage.setItem('cookbook-memory', '1'); } catch (x) {} location.reload(); });
+      }
+      if (m.movedAway) {
+        notice(nl
+          ? { title: 'Het kookboek is in een ander venster geopend', body: 'Je recepten zijn daar nu. Tik hieronder om hier verder te gaan.', go: 'Hier verdergaan' }
+          : { title: 'The cookbook was opened in another window', body: 'Your recipes are there now. Tap below to continue here instead.', go: 'Continue here' },
+          () => location.reload());
+      }
     };
   } catch (e) { /* old browser */ }
 

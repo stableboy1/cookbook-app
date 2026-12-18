@@ -23,7 +23,14 @@ import kotlinx.coroutines.launch
 import org.w3c.dom.Worker
 
 /** SQLite runs in this worker (db-worker.mjs, next to index.html), stored in the browser's private files. */
-private fun createWorker(): Worker = js("""new Worker(new URL("db-worker.mjs", document.baseURI), { type: "module" })""")
+private fun createWorker(): Worker = js("""(() => {
+    // Each copy of the page gets its own id, so a newer copy can ask an older one to hand over the files.
+    globalThis.cookbookInstance = globalThis.cookbookInstance || Math.random().toString(36).slice(2);
+    let memory = false;
+    try { memory = sessionStorage.getItem('cookbook-memory') === '1'; } catch (e) {}
+    const url = new URL("db-worker.mjs?i=" + globalThis.cookbookInstance + (memory ? "&m=1" : ""), document.baseURI);
+    return new Worker(url, { type: "module" });
+})()""")
 
 @OptIn(ExperimentalComposeUiApi::class)
 fun main() {

@@ -516,6 +516,7 @@
     <string name="timer_notif_done">%1$s is klaar</string>
     <string name="timer_notif_more">+%1$d meer</string>
     <string name="timer_notif_stop">Stop</string>
+    <string name="web_updates_hint">Updates komen vanzelf de volgende keer dat je de app opent. Cookbook van je beginscherm verwijderen wist de recepten, dus maak eerst een back-up.</string>
     <string name="update_check">Zoeken naar updates</string>
     <string name="update_checking">Even zoeken…</string>
     <string name="update_latest">Je hebt de nieuwste versie</string>

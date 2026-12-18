@@ -1,13 +1,12 @@
 package io.github.stableboy1.cookbook.ui.settings
 
-import io.github.stableboy1.cookbook.platform.isWebApp
 import androidx.compose.foundation.clickable
-import io.github.stableboy1.cookbook.ui.components.readableWidth
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,17 +19,22 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Alarm
+import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Lightbulb
+import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.MailOutline
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Sell
 import androidx.compose.material.icons.filled.Smartphone
+import androidx.compose.material.icons.filled.Straighten
 import androidx.compose.material.icons.filled.Upload
+import androidx.compose.material.icons.filled.Vibration
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -43,28 +47,20 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.material.icons.filled.Calculate
-import io.github.stableboy1.cookbook.ui.components.ConverterSheet
-import io.github.stableboy1.cookbook.resources.converter_title
-import io.github.stableboy1.cookbook.resources.converter_hint
-import androidx.compose.material.icons.filled.Vibration
-import androidx.compose.material.icons.filled.Alarm
-import io.github.stableboy1.cookbook.resources.timer_vibrate
-import io.github.stableboy1.cookbook.resources.timer_vibrate_hint
-import io.github.stableboy1.cookbook.resources.timer_sound
-import io.github.stableboy1.cookbook.resources.timer_sound_hint
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -72,6 +68,7 @@ import io.github.stableboy1.cookbook.data.AppLanguage
 import io.github.stableboy1.cookbook.data.BackupService
 import io.github.stableboy1.cookbook.data.ThemeMode
 import io.github.stableboy1.cookbook.platform.BackupResult
+import io.github.stableboy1.cookbook.platform.isWebApp
 import io.github.stableboy1.cookbook.platform.rememberAppVersion
 import io.github.stableboy1.cookbook.platform.rememberBackupLauncher
 import io.github.stableboy1.cookbook.resources.Res
@@ -79,12 +76,13 @@ import io.github.stableboy1.cookbook.resources.app_version
 import io.github.stableboy1.cookbook.resources.back
 import io.github.stableboy1.cookbook.resources.backup_share_body
 import io.github.stableboy1.cookbook.resources.backup_share_subject
+import io.github.stableboy1.cookbook.resources.converter_hint
+import io.github.stableboy1.cookbook.resources.converter_title
 import io.github.stableboy1.cookbook.resources.export_done
 import io.github.stableboy1.cookbook.resources.export_failed
 import io.github.stableboy1.cookbook.resources.export_hint
-import io.github.stableboy1.cookbook.resources.friends_row_hint
 import io.github.stableboy1.cookbook.resources.friends_row
-import io.github.stableboy1.cookbook.resources.settings_friends
+import io.github.stableboy1.cookbook.resources.friends_row_hint
 import io.github.stableboy1.cookbook.resources.import_done
 import io.github.stableboy1.cookbook.resources.import_done_skipped
 import io.github.stableboy1.cookbook.resources.import_failed
@@ -100,46 +98,49 @@ import io.github.stableboy1.cookbook.resources.menu_manage_tags
 import io.github.stableboy1.cookbook.resources.settings_appearance
 import io.github.stableboy1.cookbook.resources.settings_appearance_hint
 import io.github.stableboy1.cookbook.resources.settings_cooking
+import io.github.stableboy1.cookbook.resources.settings_friends
 import io.github.stableboy1.cookbook.resources.settings_language
 import io.github.stableboy1.cookbook.resources.settings_recipes
 import io.github.stableboy1.cookbook.resources.settings_title
 import io.github.stableboy1.cookbook.resources.share_backup
 import io.github.stableboy1.cookbook.resources.share_backup_hint
 import io.github.stableboy1.cookbook.resources.share_chooser_backup
+import io.github.stableboy1.cookbook.resources.shopping_metric
+import io.github.stableboy1.cookbook.resources.shopping_metric_hint
+import io.github.stableboy1.cookbook.resources.text_size_hint
+import io.github.stableboy1.cookbook.resources.text_size_large
+import io.github.stableboy1.cookbook.resources.text_size_normal
+import io.github.stableboy1.cookbook.resources.text_size_small
 import io.github.stableboy1.cookbook.resources.theme_dark
 import io.github.stableboy1.cookbook.resources.theme_light
 import io.github.stableboy1.cookbook.resources.theme_system
+import io.github.stableboy1.cookbook.resources.timer_sound
+import io.github.stableboy1.cookbook.resources.timer_sound_hint
+import io.github.stableboy1.cookbook.resources.timer_vibrate
+import io.github.stableboy1.cookbook.resources.timer_vibrate_hint
+import io.github.stableboy1.cookbook.resources.update_available
+import io.github.stableboy1.cookbook.resources.update_available_body
+import io.github.stableboy1.cookbook.resources.update_check
+import io.github.stableboy1.cookbook.resources.update_checking
+import io.github.stableboy1.cookbook.resources.update_download
+import io.github.stableboy1.cookbook.resources.update_failed
+import io.github.stableboy1.cookbook.resources.update_later
+import io.github.stableboy1.cookbook.resources.update_latest
 import io.github.stableboy1.cookbook.resources.web_import_files
 import io.github.stableboy1.cookbook.resources.web_import_files_hint
 import io.github.stableboy1.cookbook.resources.web_import_link_row_hint
 import io.github.stableboy1.cookbook.resources.web_import_link_title
+import io.github.stableboy1.cookbook.resources.web_updates_hint
+import io.github.stableboy1.cookbook.social.UpdateCheck
+import io.github.stableboy1.cookbook.ui.components.ConverterSheet
 import io.github.stableboy1.cookbook.ui.components.SwitchRow
+import io.github.stableboy1.cookbook.ui.components.readableWidth
 import io.github.stableboy1.cookbook.ui.importer.rememberWebImport
 import io.github.stableboy1.cookbook.ui.theme.LocalAccent
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.TextButton
-import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.foundation.layout.Spacer
-import io.github.stableboy1.cookbook.social.UpdateCheck
-import io.github.stableboy1.cookbook.resources.update_check
-import io.github.stableboy1.cookbook.resources.update_checking
-import io.github.stableboy1.cookbook.resources.update_latest
-import io.github.stableboy1.cookbook.resources.update_failed
-import io.github.stableboy1.cookbook.resources.update_available
-import io.github.stableboy1.cookbook.resources.update_available_body
-import io.github.stableboy1.cookbook.resources.update_download
-import io.github.stableboy1.cookbook.resources.update_later
-import io.github.stableboy1.cookbook.resources.text_size_hint
-import io.github.stableboy1.cookbook.resources.text_size_small
-import io.github.stableboy1.cookbook.resources.text_size_normal
-import io.github.stableboy1.cookbook.resources.text_size_large
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
-import io.github.stableboy1.cookbook.resources.shopping_metric
-import io.github.stableboy1.cookbook.resources.shopping_metric_hint
-import androidx.compose.material.icons.filled.Straighten
 import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -316,6 +317,13 @@ fun SettingsScreen(
                 modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
             )
             if (!isWebApp) UpdateButton(appVersion, snackbar)
+            else Text(
+                stringResource(Res.string.web_updates_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
+            )
             Spacer(Modifier.height(24.dp))
         }
     }

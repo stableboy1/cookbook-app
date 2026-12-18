@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
-    <meta name="theme-color" content="#F6F1E7">
+    <meta name="theme-color" content="#FEF8E2">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -13,26 +13,26 @@
     <link rel="icon" href="icon-192.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <style>
-        html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #F6F1E7; overscroll-behavior: none; }
+        html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #FEF8E2; overscroll-behavior: none; }
         #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; flex-direction: column;
                    font-family: -apple-system, system-ui, sans-serif; color: #1f2a1f; gap: 12px; }
-        #loading { transition: opacity .35s ease; z-index: 4; background: #F6F1E7; }
+        #loading { transition: opacity .35s ease; z-index: 4; background: #FEF8E2; }
         #loading.done { opacity: 0; pointer-events: none; }
         #loading .logo { width: 108px; height: 108px; border-radius: 26px; background: #2f5e3f; box-shadow: 0 6px 18px rgba(47,94,63,.25); }
         #loading .name { font-family: Georgia, 'Times New Roman', serif; font-weight: 600; font-size: 26px; }
         #loading .dots { display: flex; gap: 8px; }
-        #loading .dots span { width: 8px; height: 8px; border-radius: 4px; background: #2f5e3f; animation: dot 1.2s infinite; }
+        #loading .dots span { width: 8px; height: 8px; border-radius: 4px; background: #6B8A66; animation: dot 1.2s infinite; }
         #loading .dots span:nth-child(2) { animation-delay: .2s; } #loading .dots span:nth-child(3) { animation-delay: .4s; }
         #loading .hint { font-size: 15px; color: #5c5a52; }
         .steam { animation: rise 2.2s ease-out infinite; } .steam.s2 { animation-delay: .7s; } .steam.s3 { animation-delay: 1.4s; }
         @keyframes rise { 0% { transform: translateY(8px); opacity: 0 } 30% { opacity: .9 } 100% { transform: translateY(-30px); opacity: 0 } }
         @keyframes dot { 0%, 100% { opacity: .25 } 50% { opacity: 1 } }
         /* Install guide: a small looping demo of Share, then Add to Home Screen */
-        #install .demo { position: relative; height: 200px; border-radius: 18px; overflow: hidden; background: #e9e4d8; border: 1px solid #e4dccb; margin-top: 18px; }
+        #install .demo { position: relative; height: 200px; border-radius: 18px; overflow: hidden; background: #e9e4d8; border: 1px solid #E8DFC0; margin-top: 18px; }
         #install .demo .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 48px; background: #f2f2f4; border-top: 1px solid #d9d9de; display: flex; align-items: center; justify-content: space-around; }
         #install .demo .url { width: 55%; height: 26px; border-radius: 13px; background: #fff; }
         #install .demo .sh { position: relative; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; }
-        #install .demo .tap { position: absolute; inset: -7px; border-radius: 50%; border: 3px solid #2f5e3f; opacity: 0; }
+        #install .demo .tap { position: absolute; inset: -7px; border-radius: 50%; border: 3px solid #4E6E4B; opacity: 0; }
         #install .demo .t1 { animation: tap1 8s infinite; }
         #install .demo .sheet { position: absolute; left: 0; right: 0; bottom: 0; height: 150px; background: #f2f2f4; border-radius: 14px 14px 0 0; box-shadow: 0 -6px 20px rgba(0,0,0,.18); padding: 10px 12px; box-sizing: border-box; transform: translateY(100%); animation: sheet 8s cubic-bezier(.2,.8,.2,1) infinite; }
         #install .demo .row { background: #fff; border-radius: 10px; padding: 10px 12px; font-size: 14px; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; position: relative; }
@@ -49,7 +49,7 @@
         @keyframes pop { 0%, 72% { transform: scale(0) } 78% { transform: scale(1.15) } 82%, 100% { transform: scale(1) } }
         @media (prefers-reduced-motion: reduce) { .steam, #loading .dots span, #install .demo *, #install .arrow { animation: none !important; } #install .demo .sheet { transform: none; } }
         #old { display: none; max-width: 22em; text-align: center; padding: 0 24px; }
-        #install { position: fixed; inset: 0; overflow-y: auto; background: #F6F1E7; color: #1f2a1f; z-index: 5;
+        #install { position: fixed; inset: 0; overflow-y: auto; background: #FEF8E2; color: #1f2a1f; z-index: 5;
                    font-family: -apple-system, system-ui, sans-serif; display: none; }
         #install .wrap { max-width: 30em; margin: 0 auto; padding: max(28px, env(safe-area-inset-top)) 22px 40px; }
         #install .head { display: flex; align-items: center; gap: 14px; }
@@ -57,14 +57,14 @@
         #install h1 { font-size: 24px; margin: 0; }
         #install p { font-size: 16px; line-height: 1.45; }
         #install ol { list-style: none; padding: 0; margin: 22px 0; counter-reset: s; }
-        #install li { counter-increment: s; display: flex; gap: 14px; align-items: center; background: #fffdf8;
-                      border: 1px solid #e4dccb; border-radius: 16px; padding: 14px 16px; margin-bottom: 12px; font-size: 16px; line-height: 1.4; }
-        #install li::before { content: counter(s); flex: none; width: 30px; height: 30px; border-radius: 50%; background: #2f5e3f;
+        #install li { counter-increment: s; display: flex; gap: 14px; align-items: center; background: #FFFDF3;
+                      border: 1px solid #E8DFC0; border-radius: 16px; padding: 14px 16px; margin-bottom: 12px; font-size: 16px; line-height: 1.4; }
+        #install li::before { content: counter(s); flex: none; width: 30px; height: 30px; border-radius: 50%; background: #6B8A66;
                               color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; }
         #install svg { width: 22px; height: 22px; vertical-align: -4px; color: #0a84ff; }
         #install .why { font-size: 14px; color: #5c5a52; }
-        #install button { margin-top: 8px; background: none; border: none; color: #2f5e3f; font-size: 15px; text-decoration: underline; padding: 8px 0; }
-        #install .arrow { position: fixed; bottom: 6px; left: 50%; transform: translateX(-50%); font-size: 30px; color: #2f5e3f;
+        #install button { margin-top: 8px; background: none; border: none; color: #4E6E4B; font-size: 15px; text-decoration: underline; padding: 8px 0; }
+        #install .arrow { position: fixed; bottom: 6px; left: 50%; transform: translateX(-50%); font-size: 30px; color: #4E6E4B;
                           animation: bob 1.2s ease-in-out infinite; }
         @keyframes bob { 50% { transform: translate(-50%, 6px); } }
     </style>
@@ -98,6 +98,8 @@
     </ol>
     <p class="why" data-en="Using it in a Safari tab works too, but Safari may clear its storage after a few weeks without use, and your recipes are only on this device."
        data-nl="In een Safari-tabblad werkt het ook, maar Safari kan de opslag wissen als je het een paar weken niet gebruikt, en je recepten staan alleen op dit toestel."></p>
+    <p class="why" data-en="Already on your Home Screen? Open Cookbook from there. Updates arrive by themselves; adding it again makes a new, empty copy."
+       data-nl="Staat het al op je beginscherm? Open Cookbook daar. Updates komen vanzelf; opnieuw toevoegen maakt een nieuwe, lege kopie."></p>
     <button id="install-skip" type="button" data-en="Continue in Safari for now" data-nl="Voorlopig verder in Safari"></button>
   </div>
   <div class="arrow" aria-hidden="true">⬇</div>
@@ -110,7 +112,7 @@
         <path d="M72 30l22-14M78 34l20-11" stroke="#e9d3a8" stroke-width="4" stroke-linecap="round"/>
         <path d="M28 58h64c0 18-14 30-32 30S28 76 28 58z" fill="#fbf6ea"/>
         <path d="M34 64h52" stroke="#9cc3a4" stroke-width="3"/>
-        <rect x="50" y="88" width="20" height="6" rx="3" fill="#e4dccb"/>
+        <rect x="50" y="88" width="20" height="6" rx="3" fill="#E8DFC0"/>
         <circle cx="44" cy="55" r="7" fill="#fff" stroke="#f0c36b" stroke-width="3"/>
     </svg>
     <div class="name">Seppe’s cookbook</div>
@@ -153,6 +155,24 @@
             s.src = 'cookbook.js';
             s.type = 'application/javascript';
             document.body.appendChild(s); // removes #loading once the app is drawn
+            // If it doesn't start (a half-finished update, a bad connection), offer a clean reload.
+            setTimeout(function () {
+                if (globalThis.cookbookStarted || document.getElementById('cookbook-notice')) return;
+                var nl = /^nl/i.test(navigator.language);
+                var hint = document.getElementById('loading-hint');
+                hint.textContent = nl ? 'Dit duurt langer dan normaal.' : 'This is taking longer than usual.';
+                var b = document.createElement('button');
+                b.textContent = nl ? 'Opnieuw laden' : 'Reload';
+                b.style.cssText = 'margin-top:6px;min-height:44px;padding:0 22px;border:0;border-radius:22px;background: #6B8A66;color:#fff;font:600 16px -apple-system,system-ui,sans-serif';
+                b.onclick = function () {
+                    // Throw away the saved app files (never the recipes) and fetch everything fresh.
+                    var jobs = [];
+                    if (window.caches) jobs.push(caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }));
+                    if (navigator.serviceWorker) jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }));
+                    Promise.all(jobs).catch(function () {}).then(function () { location.reload(); });
+                };
+                hint.parentNode.appendChild(b);
+            }, 30000);
         }
 
         // iPhone/iPad in a browser tab (not yet on the Home Screen): show how to add it first.

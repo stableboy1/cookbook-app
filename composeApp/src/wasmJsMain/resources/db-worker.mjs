@@ -94,23 +94,66 @@ onmessage = (e) => (sqlite3 ? handle(e) : queue.push(e));
 const installPool = (instance) =>
     instance.installOpfsSAHPoolVfs({ name: 'cookbook', directory: '/cookbook-db', initialCapacity: 8 });
 
+// Which page this worker belongs to (set by main.kt), and whether that page chose to go on without saving.
+const params = new URL(self.location.href).searchParams;
+const instance = params.get('i') || '';
+const memoryChosen = params.get('m') === '1';
+const status = (() => { try { return new BroadcastChannel('cookbook-storage'); } catch (e) { return null; } })();
+const tell = (msg) => { try { status && status.postMessage(Object.assign({ instance }, msg)); } catch (e) { /* old browser */ } };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Only one copy of the app can hold the recipe files at a time. When a newer copy starts (after an
+// update, or a second tab), it asks the older one to let go: that one closes its files cleanly and
+// tells its page, which offers to continue there instead.
+function letGo() {
+    if (!pool) return;
+    for (const stmt of statements.values()) { try { stmt.finalize(); } catch (e) { /* closing anyway */ } }
+    statements.clear();
+    for (const db of databases.values()) { try { db.close(); } catch (e) { /* closing anyway */ } }
+    databases.clear();
+    try { pool.pauseVfs && pool.pauseVfs(); } catch (e) { /* closing anyway */ }
+    pool = null;
+    startError = 'moved to another window';
+    tell({ movedAway: true });
+    self.close(); // ends this worker, which frees the files for the new copy
+}
+if (status) status.onmessage = (e) => { if (e.data && e.data.release && e.data.instance !== instance) letGo(); };
+
+const noOpfs = (error) => /OPFS|getDirectory|SecurityError/i.test(String(error && (error.name + ' ' + error.message) || error));
+
 sqlite3InitModule()
-    .then(async (instance) => {
-        // One pool per browser profile; a second open tab can't use it at the same time, so retry once.
-        try {
-            pool = await installPool(instance);
-        } catch (first) {
-            await new Promise((r) => setTimeout(r, 1500));
-            try {
-                pool = await installPool(instance);
-            } catch (error) {
-                // No private file storage (Private Browsing, or another tab has it): keep the app usable in
-                // memory and let the page warn that recipes won't be kept.
-                console.warn('cookbook storage unavailable', error);
-                try { new BroadcastChannel('cookbook-storage').postMessage({ memoryOnly: true, reason: String(error && error.message || error) }); } catch (e) { /* old browser */ }
+    .then(async (sqlite) => {
+        if (!memoryChosen) {
+            tell({ release: true });
+            // The older copy (or iOS still finishing with it) can need a moment: keep trying for a while.
+            let delay = 250;
+            const until = Date.now() + 20000;
+            let lastError = null;
+            while (!pool && Date.now() < until) {
+                try {
+                    pool = await installPool(sqlite);
+                } catch (error) {
+                    lastError = error;
+                    if (noOpfs(error)) break;
+                    await sleep(delay);
+                    delay = Math.min(delay * 2, 2000);
+                    tell({ release: true });
+                }
             }
+            if (!pool && lastError && !noOpfs(lastError)) {
+                // Never quietly start empty: the page asks to close the other copy and try again.
+                console.warn('cookbook storage busy', lastError);
+                startError = 'storage busy';
+                tell({ locked: true, reason: String(lastError && lastError.message || lastError) });
+            } else if (!pool) {
+                // No private file storage at all (e.g. Private Browsing): keep the app usable in memory, with a warning.
+                console.warn('cookbook storage unavailable', lastError);
+                tell({ memoryOnly: true, reason: String(lastError && lastError.message || lastError) });
+            }
+        } else {
+            tell({ memoryOnly: true, reason: 'chosen' });
         }
-        sqlite3 = instance;
+        sqlite3 = sqlite;
     })
     .catch((error) => {
         startError = 'sqlite: ' + (error && error.message || error);
