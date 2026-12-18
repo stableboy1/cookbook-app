@@ -19,19 +19,22 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.stableboy1.cookbook.platform.themeBackgroundHook
 import io.github.stableboy1.cookbook.resources.Res
-import io.github.stableboy1.cookbook.resources.fraunces_600
-import io.github.stableboy1.cookbook.resources.fraunces_700
 import io.github.stableboy1.cookbook.resources.nunito_400
 import io.github.stableboy1.cookbook.resources.nunito_600
 import io.github.stableboy1.cookbook.resources.nunito_700
+import io.github.stableboy1.cookbook.resources.nunito_800
 import org.jetbrains.compose.resources.Font
 
 object CookbookColors {
-    val Green = Color(0xFF2E5E3E)
-    val GreenDark = Color(0xFF1F4229)
-    val GreenLight = Color(0xFFD6E6D2)
-    val Cream = Color(0xFFF6F0E4)
-    val Paper = Color(0xFFFCF8F1)
+    /** Sage: buttons, selected chips, timer bars. */
+    val Green = Color(0xFF6B8A66)
+    /** Darker sage for green text and icons, so they stay readable on butter yellow. */
+    val GreenText = Color(0xFF4E6E4B)
+    val GreenDark = Color(0xFF3E5A3B)
+    val GreenLight = Color(0xFFDDE8D6)
+    /** Light butter yellow background. */
+    val Cream = Color(0xFFFEF8E2)
+    val Paper = Color(0xFFFFFDF3)
     val Ink = Color(0xFF1E1C19)
     val InkSoft = Color(0xFF5C564C)
 
@@ -45,10 +48,10 @@ private val LightColors = lightColorScheme(
     primary = CookbookColors.Green,
     onPrimary = Color.White,
     primaryContainer = CookbookColors.GreenLight,
-    onPrimaryContainer = Color(0xFF0F2A17),
+    onPrimaryContainer = Color(0xFF22351F),
     secondary = Color(0xFF6B5E4B),
     onSecondary = Color.White,
-    secondaryContainer = Color(0xFFE9DFCC),
+    secondaryContainer = Color(0xFFF0E5BE),
     onSecondaryContainer = Color(0xFF2A2318),
     tertiary = Color(0xFF8A5A2B),
     onTertiary = Color.White,
@@ -56,30 +59,30 @@ private val LightColors = lightColorScheme(
     onBackground = CookbookColors.Ink,
     surface = CookbookColors.Cream,
     onSurface = CookbookColors.Ink,
-    surfaceVariant = Color(0xFFEDE4D3),
+    surfaceVariant = Color(0xFFF3E9C4),
     onSurfaceVariant = CookbookColors.InkSoft,
     surfaceTint = CookbookColors.Green,
     surfaceBright = CookbookColors.Paper,
-    surfaceDim = Color(0xFFE3D9C7),
-    surfaceContainerLowest = Color(0xFFFFFDF9),
+    surfaceDim = Color(0xFFEBDFB2),
+    surfaceContainerLowest = Color(0xFFFFFEF8),
     surfaceContainerLow = CookbookColors.Paper,
-    surfaceContainer = Color(0xFFF2EADC),
-    surfaceContainerHigh = Color(0xFFEDE4D3),
-    surfaceContainerHighest = Color(0xFFE7DDCA),
-    outline = Color(0xFFADA290),
-    outlineVariant = Color(0xFFDCD2C0),
+    surfaceContainer = Color(0xFFF8EFCF),
+    surfaceContainerHigh = Color(0xFFF3E9C4),
+    surfaceContainerHighest = Color(0xFFEDE2B8),
+    outline = Color(0xFFB0A57E),
+    outlineVariant = Color(0xFFE6DAB0),
     inverseSurface = Color(0xFF2F2C27),
     inverseOnSurface = CookbookColors.Cream,
-    inversePrimary = Color(0xFFA8D5B0),
+    inversePrimary = Color(0xFFB9D3B2),
 )
 
 /** Dark mode: warm charcoal instead of black, cream text, the same green a little brighter. */
 private val DarkColors = darkColorScheme(
     // Bright enough for green text buttons on charcoal, dark enough for cream text on filled buttons.
-    primary = Color(0xFF4F8A60),
+    primary = Color(0xFF64835F),
     onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFF2C3F31),
-    onPrimaryContainer = Color(0xFFBFE0C5),
+    primaryContainer = Color(0xFF33402F),
+    onPrimaryContainer = Color(0xFFCFE0C8),
     secondary = Color(0xFFCFC2AC),
     onSecondary = Color(0xFF2A2318),
     secondaryContainer = Color(0xFF3A342A),
@@ -92,7 +95,7 @@ private val DarkColors = darkColorScheme(
     onSurface = Color(0xFFEEE7DA),
     surfaceVariant = Color(0xFF34312B),
     onSurfaceVariant = Color(0xFFADA494),
-    surfaceTint = Color(0xFF4F8A60),
+    surfaceTint = Color(0xFF64835F),
     surfaceBright = Color(0xFF3A3731),
     surfaceDim = Color(0xFF1B1A17),
     surfaceContainerLowest = Color(0xFF262420),
@@ -109,32 +112,30 @@ private val DarkColors = darkColorScheme(
     inversePrimary = CookbookColors.Green,
 )
 
-/** Green for headings and icons: dark green on cream, soft green on charcoal. */
-val LocalAccent = staticCompositionLocalOf { CookbookColors.Green }
+/** Green for headings and icons: darker sage on butter yellow, soft sage on charcoal. */
+val LocalAccent = staticCompositionLocalOf { CookbookColors.GreenText }
 
 @Composable
 private fun cookbookTypography(): Typography {
-    val serif = FontFamily(
-        Font(Res.font.fraunces_600, FontWeight.SemiBold),
-        Font(Res.font.fraunces_700, FontWeight.Bold),
-    )
     val sans = FontFamily(
         Font(Res.font.nunito_400, FontWeight.Normal),
         Font(Res.font.nunito_600, FontWeight.SemiBold),
         Font(Res.font.nunito_700, FontWeight.Bold),
+        Font(Res.font.nunito_800, FontWeight.ExtraBold),
     )
     val base = Typography()
-    fun TextStyle.serif() = copy(fontFamily = serif, fontWeight = FontWeight.SemiBold)
+    // Titles and headings: Nunito Sans ExtraBold (same family as the tags).
+    fun TextStyle.heading() = copy(fontFamily = sans, fontWeight = FontWeight.ExtraBold)
     fun TextStyle.sans() = copy(fontFamily = sans)
     return Typography(
-        displayLarge = base.displayLarge.serif(),
-        displayMedium = base.displayMedium.serif(),
-        displaySmall = base.displaySmall.serif(),
-        headlineLarge = base.headlineLarge.serif(),
-        headlineMedium = base.headlineMedium.serif(),
-        headlineSmall = base.headlineSmall.serif(),
-        titleLarge = base.titleLarge.serif(),
-        titleMedium = base.titleMedium.copy(fontFamily = serif, fontWeight = FontWeight.SemiBold, fontSize = 17.sp),
+        displayLarge = base.displayLarge.heading(),
+        displayMedium = base.displayMedium.heading(),
+        displaySmall = base.displaySmall.heading(),
+        headlineLarge = base.headlineLarge.heading(),
+        headlineMedium = base.headlineMedium.heading(),
+        headlineSmall = base.headlineSmall.heading(),
+        titleLarge = base.titleLarge.heading(),
+        titleMedium = base.titleMedium.heading().copy(fontSize = 17.sp),
         titleSmall = base.titleSmall.sans().copy(fontWeight = FontWeight.Bold),
         bodyLarge = base.bodyLarge.sans().copy(fontSize = 17.sp, lineHeight = 26.sp),
         bodyMedium = base.bodyMedium.sans().copy(fontSize = 15.sp, lineHeight = 22.sp),
@@ -156,7 +157,7 @@ private val CookbookShapes = Shapes(
 /** Warm theme; light unless dark mode is switched on in the menu. */
 @Composable
 fun CookbookTheme(darkTheme: Boolean = false, content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalAccent provides if (darkTheme) Color(0xFF9CCBA6) else CookbookColors.Green) {
+    CompositionLocalProvider(LocalAccent provides if (darkTheme) Color(0xFFADC7A6) else CookbookColors.GreenText) {
         val scheme = if (darkTheme) DarkColors else LightColors
         themeBackgroundHook?.let { hook ->
             val argb = scheme.background.toArgb()

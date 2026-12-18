@@ -129,7 +129,7 @@ import kotlin.random.Random
 
 /** Slice colours: the app's greens and warm beiges, alternating light and dark. */
 private val sliceColors = listOf(
-    Color(0xFF2F5D3A) to Color.White,
+    Color(0xFF4E6E4B) to Color.White,
     Color(0xFFE8DCC4) to Color(0xFF1E1E1A),
     Color(0xFF7A9E7E) to Color.White,
     Color(0xFFF3ECDD) to Color(0xFF1E1E1A),
