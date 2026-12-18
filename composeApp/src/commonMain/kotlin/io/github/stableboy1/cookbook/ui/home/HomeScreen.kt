@@ -79,7 +79,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import io.github.stableboy1.cookbook.ui.components.sharedRecipePhoto
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -178,6 +180,10 @@ fun HomeScreen(
                             lineHeight = MaterialTheme.typography.headlineSmall.lineHeight,
                             fontWeight = FontWeight.Bold,
                         ),
+                        // Narrow phones (e.g. iPhone, 393 pt): shrink a little instead of wrapping.
+                        maxLines = 1,
+                        softWrap = false,
+                        autoSize = TextAutoSize.StepBased(minFontSize = 17.sp, maxFontSize = MaterialTheme.typography.headlineSmall.fontSize),
                     )
                 },
                 actions = {
