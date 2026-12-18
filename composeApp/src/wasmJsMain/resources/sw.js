@@ -5,6 +5,19 @@ const CACHE = 'cookbook-app-v1';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
 
+// From index.html after the first start: files the page loaded before this worker was running.
+self.addEventListener('message', (event) => {
+  const urls = event.data && event.data.keep;
+  if (!Array.isArray(urls)) return;
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    for (const u of urls) {
+      if (new URL(u).origin !== self.location.origin || await cache.match(u)) continue;
+      try { const res = await fetch(u); if (res.ok) await cache.put(u, res); } catch (e) { /* next time */ }
+    }
+  })());
+});
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   const url = new URL(req.url);

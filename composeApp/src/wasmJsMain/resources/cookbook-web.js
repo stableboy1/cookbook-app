@@ -470,6 +470,13 @@
         return 'OK:' + (await r.text());
       } catch (e) { return 'ERR:NO_CONNECTION'; }
     },
+    /** A file that ships with the app (e.g. a font) as base64, or null. */
+    appFile: async (path) => {
+      try {
+        const r = await fetch(new URL(path, document.baseURI));
+        return r.ok ? toB64(new Uint8Array(await r.arrayBuffer())) : null;
+      } catch (e) { return null; }
+    },
     fetchPhoto: async (url) => {
       try {
         const r = await fetch('/api/fetch?photo=1&url=' + encodeURIComponent(url), { credentials: 'omit' });
@@ -486,8 +493,10 @@
     },
     alarmStart: (sound, vibrate) => {
       if (ringing) return;
+      // iPhones can't vibrate from a web page, so "vibrate" falls back to the beep there.
+      const canVibrate = typeof navigator.vibrate === 'function';
       const ring = () => {
-        if (sound) beep();
+        if (sound || (vibrate && !canVibrate)) beep();
         if (vibrate && navigator.vibrate) navigator.vibrate([300, 200, 300]);
       };
       ring();

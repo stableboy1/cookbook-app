@@ -8,13 +8,16 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.stableboy1.cookbook.platform.themeBackgroundHook
 import io.github.stableboy1.cookbook.resources.Res
 import io.github.stableboy1.cookbook.resources.fraunces_600
 import io.github.stableboy1.cookbook.resources.fraunces_700
@@ -154,8 +157,13 @@ private val CookbookShapes = Shapes(
 @Composable
 fun CookbookTheme(darkTheme: Boolean = false, content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalAccent provides if (darkTheme) Color(0xFF9CCBA6) else CookbookColors.Green) {
+        val scheme = if (darkTheme) DarkColors else LightColors
+        themeBackgroundHook?.let { hook ->
+            val argb = scheme.background.toArgb()
+            LaunchedEffect(argb) { hook(argb) }
+        }
         MaterialTheme(
-            colorScheme = if (darkTheme) DarkColors else LightColors,
+            colorScheme = scheme,
             typography = cookbookTypography(),
             shapes = CookbookShapes,
             content = content,

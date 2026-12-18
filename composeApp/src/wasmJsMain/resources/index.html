@@ -75,7 +75,21 @@
             document.getElementById('old').style.display = 'block';
             return;
         }
-        if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js').catch(function () {});
+            // The very first visit loads the app before the offline cache exists: once it has
+            // drawn, hand the cache the list of files this page used, so it works offline right away.
+            var keepFiles = function () {
+                if (!globalThis.cookbookStarted) return setTimeout(keepFiles, 2000);
+                navigator.serviceWorker.ready.then(function (reg) {
+                    var urls = performance.getEntriesByType('resource').map(function (e) { return e.name; })
+                        .filter(function (u) { return u.indexOf(location.origin) === 0 && u.indexOf('/api/') < 0; });
+                    urls.push(location.href.split('#')[0].split('?')[0]);
+                    if (reg.active) reg.active.postMessage({ keep: urls });
+                }).catch(function () {});
+            };
+            setTimeout(keepFiles, 3000);
+        }
 
         function start() {
             var s = document.createElement('script');

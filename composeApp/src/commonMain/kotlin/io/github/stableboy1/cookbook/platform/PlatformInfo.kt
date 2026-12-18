@@ -5,3 +5,6 @@ expect val isWebApp: Boolean
 
 /** Where Google sign-in returns to in the web app (this page); null on phones (they sign in natively). */
 expect fun webRedirectUrl(): String?
+
+/** Set by the web app: colours the browser around the app (iPhone status bar, overscroll) to match the theme. */
+var themeBackgroundHook: ((argb: Int) -> Unit)? = null

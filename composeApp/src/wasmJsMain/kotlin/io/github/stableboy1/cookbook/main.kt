@@ -1,6 +1,8 @@
 package io.github.stableboy1.cookbook
 
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.window.ComposeViewport
 import androidx.room3.Room
 import androidx.sqlite.driver.web.WebWorkerSQLiteDriver
@@ -10,9 +12,11 @@ import io.github.stableboy1.cookbook.data.AppDatabase
 import io.github.stableboy1.cookbook.data.DATABASE_NAME
 import io.github.stableboy1.cookbook.data.buildDatabase
 import io.github.stableboy1.cookbook.platform.WebBridge
+import io.github.stableboy1.cookbook.platform.WebFonts
 import io.github.stableboy1.cookbook.platform.WebPhotoFetcher
 import io.github.stableboy1.cookbook.platform.WebPhotoStorage
 import io.github.stableboy1.cookbook.platform.WebTimerAlarm
+import io.github.stableboy1.cookbook.platform.themeBackgroundHook
 import kotlinx.browser.document
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
@@ -26,6 +30,7 @@ fun main() {
     val database = buildDatabase(
         Room.databaseBuilder<AppDatabase>(name = DATABASE_NAME).setDriver(WebWorkerSQLiteDriver(createWorker())),
     )
+    themeBackgroundHook = { argb -> setThemeColorJs("#" + (argb and 0xFFFFFF).toString(16).padStart(6, '0')) }
     val container = AppContainer(database, WebPhotoStorage(), WebTimerAlarm)
     // Recipes only live in this browser: ask it not to clear them when space runs low.
     MainScope().launch { WebBridge.persistStorage() }
@@ -35,6 +40,8 @@ fun main() {
                 .components { add(WebPhotoFetcher.Factory()) }
                 .build()
         }
+        val fonts = LocalFontFamilyResolver.current
+        LaunchedEffect(fonts) { WebFonts.loadFallbacks(fonts) }
         App(container)
     }
     document.getElementById("loading")?.remove()
@@ -43,3 +50,10 @@ fun main() {
 
 /** For the browser test in CI: the app got as far as drawing. */
 private fun markStarted(): Unit = js("globalThis.cookbookStarted = true")
+
+/** Page background + theme-color, so the iPhone status bar and edges match light/dark mode. */
+private fun setThemeColorJs(color: String): Unit = js("""{
+    document.documentElement.style.background = color;
+    document.body.style.background = color;
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', color);
+}""")

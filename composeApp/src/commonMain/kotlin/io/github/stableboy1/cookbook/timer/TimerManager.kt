@@ -36,7 +36,7 @@ data class KitchenTimer(
  */
 class TimerManager(private val alarm: TimerAlarm) {
     private val clock = TimeSource.Monotonic.markNow()
-    private fun now(): Long = clock.elapsedNow().inWholeMilliseconds
+    private fun now(): Long = alarm.clockMillis() ?: clock.elapsedNow().inWholeMilliseconds
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val _timers = MutableStateFlow<List<KitchenTimer>>(emptyList())

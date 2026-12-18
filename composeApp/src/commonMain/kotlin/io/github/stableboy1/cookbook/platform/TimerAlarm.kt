@@ -21,4 +21,10 @@ interface TimerAlarm {
      * the app is closed or the phone is locked. Called whenever a timer starts, pauses or stops.
      */
     fun schedule(timers: List<KitchenTimer>, sound: Boolean, vibrate: Boolean, texts: TimerTexts) = Unit
+
+    /**
+     * A clock in ms that keeps running while the phone sleeps, if the default one doesn't
+     * (Safari's page clock pauses when the screen locks). Null = use the default.
+     */
+    fun clockMillis(): Long? = null
 }
