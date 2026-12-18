@@ -6,7 +6,9 @@ import io.github.jan.supabase.compose.auth.ComposeAuth
 import io.github.jan.supabase.compose.auth.composeAuth
 import io.github.jan.supabase.compose.auth.googleNativeLogin
 import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.auth.providers.Google
 import io.github.jan.supabase.auth.providers.builtin.Email
+import io.github.stableboy1.cookbook.platform.webRedirectUrl
 import io.github.jan.supabase.auth.status.SessionStatus
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.exceptions.HttpRequestException
@@ -101,6 +103,11 @@ class SocialService {
         install(ComposeAuth) {
             if (GOOGLE_WEB_CLIENT_ID.isNotEmpty()) googleNativeLogin(serverClientId = GOOGLE_WEB_CLIENT_ID)
         }
+    }
+
+    /** Web app: Google sign-in through a page redirect; the session is read from the address when it comes back. */
+    suspend fun signInWithGoogleRedirect() {
+        client.auth.signInWith(Google, redirectUrl = webRedirectUrl())
     }
 
     /** For the "Continue with Google" button (Android's own account picker). */

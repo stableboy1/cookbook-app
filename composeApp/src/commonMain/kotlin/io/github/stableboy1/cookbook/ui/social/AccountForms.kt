@@ -120,7 +120,10 @@ internal fun SignInForms(viewModel: SocialViewModel) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         if (viewModel.social.googleEnabled) {
-            val google = viewModel.social.composeAuth.rememberSignInWithGoogle(onResult = viewModel::googleResult)
+            val google = viewModel.social.composeAuth.rememberSignInWithGoogle(
+                onResult = viewModel::googleResult,
+                fallback = { viewModel.social.signInWithGoogleRedirect() },
+            )
             OutlinedButton(
                 onClick = { google.startFlow() },
                 enabled = !viewModel.busy,
