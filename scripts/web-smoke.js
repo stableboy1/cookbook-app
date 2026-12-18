@@ -34,7 +34,14 @@ async function run(name, browserType, contextOptions) {
     page.on('pageerror', (e) => log.push(`[pageerror] ${e.message}`));
     page.on('requestfailed', (r) => log.push(`[requestfailed] ${r.url()} ${r.failure() && r.failure().errorText}`));
     page.on('response', (r) => { if (r.status() >= 400) log.push(`[http ${r.status()}] ${r.url()}`); });
-    await page.goto(`http://localhost:${server.address().port}/app/`);
+    const base = `http://localhost:${server.address().port}/app/`;
+    if (contextOptions.isMobile) {
+      // iPhone/iPad in a browser tab first see how to add the app to the Home Screen.
+      await page.goto(base);
+      await page.waitForTimeout(1500);
+      await page.screenshot({ path: path.join(out, `${name}-install.png`) });
+    }
+    await page.goto(base + '?noinstall');
     let started = true;
     try {
       // main() sets this once the app is on screen (a missing page would also have no #loading).
