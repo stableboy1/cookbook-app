@@ -18,11 +18,14 @@ object QuantityScaler {
         if (factor == 1.0 || quantity.isBlank()) return quantity
         val matches = number.findAll(quantity).toList()
         if (matches.isEmpty() || matches.size > 2) return quantity
-        // Only amounts that are just numbers ("2", "1 1/2", "2-3"), so "2 large" stays readable.
-        var rest = quantity
-        matches.reversed().forEach { rest = rest.removeRange(it.range) }
-        val leftover = rest.trim()
-        if (leftover.isNotEmpty() && !(matches.size == 2 && separators.matches(leftover))) return quantity
+        // Only amounts that are just numbers ("2", "1 1/2", "2-3"), so "2 large" stays readable,
+        // or numbers followed by a unit typed in the same box ("200ml", "2-3 tbsp").
+        if (quantity.substring(0, matches.first().range.first).isNotBlank()) return quantity
+        if (matches.size == 2 &&
+            !separators.matches(quantity.substring(matches[0].range.last + 1, matches[1].range.first))
+        ) return quantity
+        val tail = quantity.substring(matches.last().range.last + 1).trim()
+        if (tail.isNotEmpty() && IngredientParser.unitOf(tail) == null) return quantity
         val comma = ',' in quantity
         val out = StringBuilder(quantity)
         for (m in matches.reversed()) {
@@ -30,6 +33,21 @@ object QuantityScaler {
             out.setRange(m.range.first, m.range.last + 1, format(value * factor, comma))
         }
         return out.toString()
+    }
+
+    private val amountWithUnit = Regex("""(?<![\d.,/])(\d+(?:[.,]\d+)?)\s?([A-Za-z]+)\.?(?![A-Za-z])""")
+
+    /**
+     * Scales amounts written inside a free-text line, but only where a unit follows the number:
+     * "Milk 200ml" ×2 = "Milk 400ml"; "bake at 180 degrees" stays as written.
+     */
+    fun scaleInText(text: String, factor: Double): String {
+        if (factor == 1.0) return text
+        return amountWithUnit.replace(text) { m ->
+            if (IngredientParser.unitOf(m.groupValues[2]) == null) return@replace m.value
+            val value = m.groupValues[1].replace(',', '.').toDoubleOrNull() ?: return@replace m.value
+            m.value.replaceFirst(m.groupValues[1], format(value * factor, ',' in m.groupValues[1]))
+        }
     }
 
     /** The number(s) in an amount: "1 1/2" → [1.5], "2-3" → [2, 3]; null if it isn't just numbers. */

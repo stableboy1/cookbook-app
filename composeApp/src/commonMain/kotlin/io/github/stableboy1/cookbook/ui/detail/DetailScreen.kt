@@ -617,7 +617,7 @@ private fun RecipeContent(
     val ingredientsPart: LazyListScope.() -> Unit = {
         if (recipe.ingredients.isNotEmpty()) {
             item { SectionTitle(stringResource(Res.string.section_ingredients)) { onEditStep(1) } }
-            if (recipe.ingredients.any { scalable(it).let { i -> QuantityScaler.scale(i.quantity, 2.0) != i.quantity } }) {
+            if (recipe.ingredients.any { i -> scalable(i).let { QuantityScaler.scale(it.quantity, 2.0) != it.quantity || it.name != i.name } }) {
                 item { ScaleChips(scale, onScale, Modifier.padding(start = 20.dp, end = 20.dp, bottom = 4.dp)) }
             }
             // American amounts (cups, oz, °F): show them in metric, or open the converter.
@@ -743,7 +743,7 @@ private fun SectionTitle(text: String, onEdit: (() -> Unit)? = null) {
 internal fun IngredientLine(original: Ingredient, scale: Double, checked: Boolean, onToggle: () -> Unit) {
     // A free-text line ("200 gr flour") is split only when scaled, so its amount can change.
     val metric = if (LocalMetric.current) UnitConverter.convert(original, scale) else null
-    val ingredient = metric ?: if (scale != 1.0) scalable(original) else original
+    val ingredient = metric ?: if (scale != 1.0) scalable(original, scale) else original
     // A converted amount is already scaled.
     val amount = amountText(ingredient, if (metric != null) 1.0 else scale)
     // Ticking off fades the line and fills the circle, softly.
@@ -851,8 +851,13 @@ internal fun stepText(original: String, onTime: (Int) -> Unit): AnnotatedString 
 }
 
 /** Splits a free-text line into amount, unit and name when it starts with an amount. */
-internal fun scalable(ingredient: Ingredient): Ingredient =
-    if (ingredient.quantity.isBlank() && ingredient.unit.isBlank()) IngredientParser.parseLine(ingredient.name) else ingredient
+internal fun scalable(ingredient: Ingredient, scale: Double = 2.0): Ingredient {
+    if (ingredient.quantity.isNotBlank() || ingredient.unit.isNotBlank()) return ingredient
+    val parsed = IngredientParser.parseLine(ingredient.name)
+    if (parsed.quantity.isNotBlank()) return parsed
+    // "Milk 200ml": scale the amount where it stands in the line.
+    return ingredient.copy(name = QuantityScaler.scaleInText(ingredient.name, scale))
+}
 
 /** Amount as shown: scaled by [scale], unit in the app language ("el" in Dutch). */
 @Composable

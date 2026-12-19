@@ -1,5 +1,6 @@
 package io.github.stableboy1.cookbook
 
+import io.github.stableboy1.cookbook.data.QuantityScaler
 import io.github.stableboy1.cookbook.data.QuantityScaler.scale
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -18,6 +19,18 @@ class QuantityScalerTest {
         assertEquals("4½", scale("1½", 3.0))
         assertEquals("1", scale("1/3", 3.0))
         assertEquals("0.3", scale("0.6", 0.5))
+        assertEquals("400ml", scale("200ml", 2.0))
+        assertEquals("400 ml", scale("200 ml", 2.0))
+        assertEquals("4-6 tbsp", scale("2-3 tbsp", 2.0))
+        assertEquals("1 kg", scale("½ kg", 2.0))
+    }
+
+    @Test
+    fun scalesAmountsInsideText() {
+        assertEquals("Milk 400ml", QuantityScaler.scaleInText("Milk 200ml", 2.0))
+        assertEquals("melk (100 ml)", QuantityScaler.scaleInText("melk (200 ml)", 0.5))
+        assertEquals("bake at 180 degrees", QuantityScaler.scaleInText("bake at 180 degrees", 2.0))
+        assertEquals("2 large eggs", QuantityScaler.scaleInText("2 large eggs", 3.0))
     }
 
     @Test

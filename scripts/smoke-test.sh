@@ -178,13 +178,17 @@ sleep 3
 launch() {
   adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null
   # A new, empty cookbook first shows the short welcome tour: check it, then skip it (a cold start can be slow).
+  local shown=""
   for i in $(seq 1 30); do
     if [ -n "$(find_node "Skip")" ]; then
-      shot welcome
+      # Tap until it's gone: a tap during the tour's fade-in can be ignored.
+      [ -z "$shown" ] && shot welcome
+      shown=1
       tap "Skip"
-      sleep 1
-      break
+      sleep 1.5
+      continue
     fi
+    [ -n "$shown" ] && break
     # The tour can appear a moment after the home screen: wait a little before deciding there is none.
     [ "$i" -ge 10 ] && [ -n "$(find_node "Add recipe")" ] && break
     sleep 1

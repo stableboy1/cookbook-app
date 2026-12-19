@@ -25,6 +25,12 @@ object IngredientParser {
         "cup" to "cup", "cups" to "cup", "kop" to "cup", "kopje" to "cup", "kopjes" to "cup",
     )
 
+    /** The dropdown unit for a spelling like "ml", "gram" or "eetlepels", or null. */
+    fun unitOf(word: String): String? = units[word.lowercase().trimEnd('.')] ?: extraUnits[word.lowercase().trimEnd('.')]
+
+    /** Units that only matter for scaling ("200 oz"), not in the dropdown mapping. */
+    private val extraUnits = mapOf("oz" to "oz", "lb" to "lb", "lbs" to "lb", "mg" to "mg")
+
     /** Non-empty lines, without bullets or numbering. */
     fun lines(text: String): List<String> =
         text.lines().map { it.replace(bullet, "").trim() }.filter { it.isNotEmpty() }
