@@ -1,12 +1,11 @@
 package io.github.stableboy1.cookbook.ui.welcome
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -118,14 +117,21 @@ private fun Page(page: WelcomePage) {
         verticalArrangement = Arrangement.Center,
         modifier = Modifier.fillMaxSize().padding(horizontal = 32.dp),
     ) {
-        // The icon floats gently in a soft sage circle.
-        val float = rememberInfiniteTransition()
-        val y by float.animateFloat(-4f, 4f, infiniteRepeatable(tween(1800), RepeatMode.Reverse))
+        // The icon floats gently in a soft sage circle, a few times, then rests
+        // (an endless animation keeps Android's UI test tools from ever reading the screen).
+        val float = remember { Animatable(0f) }
+        LaunchedEffect(Unit) {
+            repeat(3) {
+                float.animateTo(-4f, tween(900))
+                float.animateTo(4f, tween(1800))
+            }
+            float.animateTo(0f, tween(900))
+        }
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
                 .size(148.dp)
-                .graphicsLayer { translationY = y * density }
+                .graphicsLayer { translationY = float.value * density }
                 .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
         ) {
             Icon(page.icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(68.dp))
