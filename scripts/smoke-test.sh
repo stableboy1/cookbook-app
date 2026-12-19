@@ -66,6 +66,10 @@ for n in root.iter("node"):
 }
 
 # Slow CI emulators sometimes show "<system app> isn't responding": tap "Wait" and go on.
+# The emulator's Pixel Launcher sometimes hangs. Its invisible "isn't responding" dialog then
+# becomes the window uiautomator reads, so no app text is ever found: hide such dialogs.
+adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1 || true
+
 dismiss_anr() {
   local pos
   pos="$(dump | python3 -c '
@@ -74,7 +78,7 @@ root = ET.fromstring(sys.stdin.read())
 texts = [n.get("text") for n in root.iter("node")]
 if any((t or "").endswith("isn\x27t responding") for t in texts):
     for n in root.iter("node"):
-        if n.get("text") == "Wait":
+        if n.get("text") in ("Close app", "Wait"):
             x1, y1, x2, y2 = map(int, re.findall(r"\d+", n.get("bounds")))
             print((x1 + x2) // 2, (y1 + y2) // 2)
             break
@@ -102,7 +106,6 @@ wait_for() {
   for n in $(seq 1 30); do
     if [ -n "$(find_node "$1")" ]; then return 0; fi
     [ $((n % 3)) -eq 0 ] && skip_tour
-    [ $((n % 5)) -eq 1 ] && echo "$(date +%T) waiting for '$1', screen: $(dump | grep -o 'text="[^"]\+"\|content-desc="[^"]\+"' | head -6 | tr '\n' ' ')" >> "$SHOTS/diag.txt"
     dismiss_anr
     sleep 1
   done
