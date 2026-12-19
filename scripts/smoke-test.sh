@@ -30,7 +30,7 @@ dump() {
   if ! echo "$out" | grep -q "dumped to"; then
     DUMP_ERRORS=$((DUMP_ERRORS + 1))
     # Shown as an annotation (job logs can't be read from everywhere); a few are enough.
-    echo "::warning::uiautomator dump failed ($PARTS): ${out:0:200}" >&2
+    echo "$(date +%T) dump failed: ${out:0:200}" >> "$SHOTS/diag.txt"
     echo '<hierarchy/>'
     return 0
   fi
@@ -92,7 +92,7 @@ skip_tour() {
   local pos
   pos="$(find_node "Welcome to your cookbook")"
   if [ -n "$pos" ]; then
-    echo "::notice::Welcome tour in the way ($PARTS): Skip at $(find_node Skip)" >&2
+    echo "$(date +%T) tour in the way, Skip at $(find_node Skip)" >> "$SHOTS/diag.txt"
     adb shell input tap $(find_node "Skip") 2>/dev/null || true
     sleep 1.5
   fi
@@ -206,7 +206,7 @@ launch() {
   for i in $(seq 1 30); do
     if [ -n "$(find_node "Skip")" ]; then
       # Tap until it's gone: a tap during the tour's fade-in can be ignored.
-      [ -z "$shown" ] && { shot welcome; echo "::notice::Welcome tour shown at launch ($PARTS)"; }
+      [ -z "$shown" ] && { shot welcome; echo "$(date +%T) tour at launch" >> "$SHOTS/diag.txt"; }
       shown=1
       tap "Skip"
       sleep 1.5
