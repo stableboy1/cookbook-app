@@ -76,9 +76,21 @@ if any((t or "").endswith("isn\x27t responding") for t in texts):
   fi
 }
 
+# The welcome tour on a fresh install can appear late (after launch() looked): skip it when it's in the way.
+skip_tour() {
+  local pos
+  pos="$(find_node "Welcome to your cookbook")"
+  if [ -n "$pos" ]; then
+    echo "Welcome tour in the way: Skip"
+    adb shell input tap $(find_node "Skip") 2>/dev/null || true
+    sleep 1.5
+  fi
+}
+
 wait_for() {
-  for _ in $(seq 1 30); do
+  for n in $(seq 1 30); do
     if [ -n "$(find_node "$1")" ]; then return 0; fi
+    [ $((n % 3)) -eq 0 ] && skip_tour
     dismiss_anr
     sleep 1
   done
@@ -91,8 +103,9 @@ wait_for() {
 
 # Like wait_for, but matches the start of a text (slow emulator typing can cut text short).
 wait_for_prefix() {
-  for _ in $(seq 1 30); do
+  for n in $(seq 1 30); do
     if [ -n "$(find_prefix "$1")" ]; then return 0; fi
+    [ $((n % 3)) -eq 0 ] && skip_tour
     dismiss_anr
     sleep 1
   done
