@@ -53,6 +53,33 @@ async function run(name, browserType, contextOptions) {
     await page.waitForTimeout(6000);
     await page.screenshot({ path: path.join(out, `${name}-home.png`) });
     log.push(`[smoke] started=${started}`);
+    if (started && contextOptions.hasTouch) {
+      // Typing on a touch screen: Safari only opens the keyboard when a text box gets focus
+      // during the tap itself, so log when focus arrives compared with the touch events.
+      try {
+        await page.evaluate(() => {
+          let during = '';
+          for (const t of ['touchstart', 'touchend', 'pointerup', 'click']) {
+            window.addEventListener(t, () => { during = t; setTimeout(() => { if (during === t) during = ''; }, 0); }, true);
+          }
+          document.addEventListener('focusin', (e) => console.log('[focus] ' + e.target.tagName + ' during=' + (during || 'none')), true);
+        });
+        const vp = page.viewportSize();
+        await page.touchscreen.tap(vp.width - 40, 40); // Skip the welcome tour
+        await page.waitForTimeout(1500);
+        await page.touchscreen.tap(vp.width / 2, 99); // the search field
+        await page.waitForTimeout(1500);
+        await page.keyboard.type('soup');
+        await page.waitForTimeout(1500);
+        log.push('[smoke] active=' + await page.evaluate(() => {
+          const a = (document.body.shadowRoot && document.body.shadowRoot.activeElement) || document.activeElement;
+          return a ? a.tagName + ' value=' + (a.value || '') : 'none';
+        }));
+        await page.screenshot({ path: path.join(out, `${name}-typing.png`) });
+      } catch (e) {
+        log.push(`[smoke] typing test: ${e.message}`);
+      }
+    }
     return started;
   } catch (e) {
     log.push(`[smoke] ${e.stack || e}`);
@@ -68,6 +95,9 @@ server.listen(0, async () => {
     chromium: await run('chromium', chromium, { viewport: { width: 412, height: 915 }, deviceScaleFactor: 2 }),
     'webkit-iphone': await run('webkit-iphone', webkit, { ...devices['iPhone 15'] }),
     'webkit-ipad': await run('webkit-ipad', webkit, { ...devices['iPad Pro 11 landscape'] }),
+    // iPad Safari asks for desktop sites by default, so it calls itself a Mac (with a touch screen).
+    'webkit-ipad-desktop': await run('webkit-ipad-desktop', webkit, { ...devices['iPad Pro 11 landscape'], isMobile: false,
+      userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15' }),
   };
   fs.writeFileSync(path.join(out, 'results.json'), JSON.stringify(results, null, 2));
   console.log(results);
