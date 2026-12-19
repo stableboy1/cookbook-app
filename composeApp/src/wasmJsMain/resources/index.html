@@ -77,6 +77,15 @@
                 Object.defineProperty(Navigator.prototype, 'platform', { get: function () { return 'iPad'; }, configurable: true });
             }
         } catch (e) { /* keep the browser's value */ }
+        // The hidden text box Compose types into is styled "user-select: none". iPad Safari won't type
+        // into (or open the keyboard for) such a field, so allow selecting text in it.
+        (function fixTextBox() {
+            var sr = document.body && document.body.shadowRoot;
+            if (!sr) return setTimeout(fixTextBox, 300);
+            var st = document.createElement('style');
+            st.textContent = 'input, textarea { -webkit-user-select: text !important; user-select: text !important; }';
+            sr.appendChild(st);
+        })();
     </script>
     <script src="version.js"></script>
     <script src="cookbook-web.js"></script>
@@ -181,7 +190,7 @@
             if (!el || !el.getBoundingClientRect) return String(el);
             var r = el.getBoundingClientRect(), cs = getComputedStyle(el);
             return el.tagName + ' im=' + el.getAttribute('inputmode') + ' ro=' + el.readOnly + ' rect=' + Math.round(r.left) + ',' + Math.round(r.top) + ' ' +
-                Math.round(r.width) + 'x' + Math.round(r.height) + ' op=' + cs.opacity + ' vis=' + cs.visibility + ' disp=' + cs.display + ' conn=' + el.isConnected;
+                Math.round(r.width) + 'x' + Math.round(r.height) + ' us=' + (cs.webkitUserSelect || cs.userSelect) + ' op=' + cs.opacity + ' vis=' + cs.visibility + ' disp=' + cs.display + ' conn=' + el.isConnected;
         };
         var watchShadow = function () {
             var sr = document.body && document.body.shadowRoot;
