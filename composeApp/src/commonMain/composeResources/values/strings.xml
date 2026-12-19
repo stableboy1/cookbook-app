@@ -227,6 +227,8 @@
     <string name="friends_search">Find people by username</string>
     <string name="friends_no_results">Nobody found with that username.</string>
     <string name="friends_incoming">Friend requests</string>
+    <string name="friends_suggested">People you may know</string>
+    <string name="friends_suggested_hint">Friends of your friends. Tap Add to send a friend request.</string>
     <string name="friends_outgoing">Waiting for an answer</string>
     <string name="friends_list">Your friends (%1$d)</string>
     <string name="friends_empty">No friends yet. Search for a username above, or invite someone.</string>

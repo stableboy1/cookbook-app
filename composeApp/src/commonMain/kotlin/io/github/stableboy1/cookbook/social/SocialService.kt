@@ -74,7 +74,12 @@ data class FriendsState(
     val incoming: List<Profile> = emptyList(),
     /** Requests you sent that aren't answered yet. */
     val outgoing: List<Profile> = emptyList(),
+    /** Friends of your friends you aren't connected with yet, most shared friends first. */
+    val suggestions: List<Profile> = emptyList(),
 )
+
+@Serializable
+private data class SuggestionRow(val id: String, val mutual: Int = 0)
 
 sealed interface Account {
     /** Still reading the saved sign-in. */
@@ -356,7 +361,10 @@ class SocialService {
     suspend fun refreshFriends() = call {
         val me = myId()
         val rows = client.from("friendships").select().decodeList<Friendship>()
-        val otherIds = rows.map { if (it.requester == me) it.addressee else it.requester }.distinct()
+        val suggested = runCatching {
+            client.postgrest.rpc("friend_suggestions").decodeList<SuggestionRow>()
+        }.onFailure { log(it) }.getOrDefault(emptyList())
+        val otherIds = (rows.map { if (it.requester == me) it.addressee else it.requester } + suggested.map { it.id }).distinct()
         val profiles = if (otherIds.isEmpty()) {
             emptyMap()
         } else {
@@ -368,6 +376,7 @@ class SocialService {
             friends = rows.filter { it.status == "accepted" }.people { if (it.requester == me) it.addressee else it.requester },
             incoming = rows.filter { it.status == "pending" && it.addressee == me }.people { it.requester },
             outgoing = rows.filter { it.status == "pending" && it.requester == me }.people { it.addressee },
+            suggestions = suggested.mapNotNull { profiles[it.id] },
         )
     }
 

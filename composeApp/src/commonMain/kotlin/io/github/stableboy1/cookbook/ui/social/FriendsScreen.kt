@@ -85,6 +85,8 @@ import io.github.stableboy1.cookbook.resources.friends_list
 import io.github.stableboy1.cookbook.resources.friends_no_results
 import io.github.stableboy1.cookbook.resources.friends_outgoing
 import io.github.stableboy1.cookbook.resources.friends_search
+import io.github.stableboy1.cookbook.resources.friends_suggested
+import io.github.stableboy1.cookbook.resources.friends_suggested_hint
 import io.github.stableboy1.cookbook.resources.friends_title
 import io.github.stableboy1.cookbook.resources.profile_edit
 import io.github.stableboy1.cookbook.resources.profile_finish_hint
@@ -281,6 +283,19 @@ private fun FriendsContent(
                     Button(onClick = { viewModel.accept(person) }, enabled = !viewModel.busy, shape = MaterialTheme.shapes.large) {
                         Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp))
                         Text(stringResource(Res.string.friend_accept), modifier = Modifier.padding(start = 6.dp))
+                    }
+                }
+            }
+        }
+
+        if (friends.suggestions.isNotEmpty()) {
+            SectionTitle(stringResource(Res.string.friends_suggested))
+            Hint(stringResource(Res.string.friends_suggested_hint))
+            friends.suggestions.forEach { person ->
+                PersonRow(person) {
+                    Button(onClick = { viewModel.add(person) }, enabled = !viewModel.busy, shape = MaterialTheme.shapes.large) {
+                        Icon(Icons.Filled.PersonAdd, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Text(stringResource(Res.string.friend_add), modifier = Modifier.padding(start = 6.dp))
                     }
                 }
             }
