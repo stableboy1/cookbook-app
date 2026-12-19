@@ -307,56 +307,58 @@
   }
   document.addEventListener('visibilitychange', () => { if (wantWake && !wakeLock) requestWake(); });
 
-  // ---------- on-screen keyboard (iPhone/iPad) ----------
-  // When the on-screen keyboard closes, the hidden text box Compose types into keeps focus. Safari then
-  // ignores the next taps on a text field (focusing what is already focused does nothing), so the
-  // keyboard never comes back. Letting go of focus when the keyboard closes makes the next tap a fresh
-  // focus, which opens the keyboard again.
+  // ---------- text boxes ----------
+  // Text fields are real browser text boxes (see AppTextField.web.kt); give them the app's font.
+  try {
+    const dir = 'composeResources/io.github.stableboy1.cookbook.resources/font/';
+    const css = [400, 600, 700, 800].map((w) =>
+      `@font-face{font-family:CookbookSans;font-weight:${w};font-display:swap;src:url(${dir}nunito_${w}.ttf) format('truetype')}`).join('');
+    const st = document.createElement('style');
+    st.textContent = css + 'input[data-cookbook-field]::placeholder,textarea[data-cookbook-field]::placeholder{color:transparent}';
+    document.head.appendChild(st);
+  } catch (e) { /* default font */ }
+
+  // Text boxes let touches pass through to the app (so swipes scroll), which means the browser never
+  // focuses them itself. A tap (finger down and up without moving) on a text box focuses it here,
+  // inside the touch event, the only moment iOS agrees to open the keyboard.
   (function () {
-    const vv = window.visualViewport;
-    if (!vv || !(navigator.maxTouchPoints > 0)) return;
-    const deepActive = () => {
-      let a = document.activeElement;
-      while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement;
-      return a;
-    };
-    const isText = (el) => el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
-    // Compose sometimes swaps the hidden text box for a new one (removes the focused one, then focuses
-    // the new one a moment later, outside the tap). Removing the focused box closes the keyboard, and
-    // Safari won't reopen it for a focus that doesn't come from a tap. So just before the focused box
-    // is removed, focus passes to a small "keeper" box (focus moving between boxes keeps the keyboard
-    // up); the new box then takes over. If no new box comes, the keeper lets go and the keyboard closes.
-    const keeper = document.createElement('textarea');
-    keeper.setAttribute('aria-hidden', 'true');
-    keeper.tabIndex = -1;
-    keeper.style.cssText = 'position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:0;border:0;padding:0;pointer-events:none;font-size:16px';
-    document.documentElement.appendChild(keeper);
-    let keeperTimer = 0;
-    const hold = (node) => {
-      const a = deepActive();
-      if (!open || !isText(a) || a === keeper || !(node === a || (node.contains && node.contains(a)))) return;
-      keeper.focus({ preventScroll: true });
-      clearTimeout(keeperTimer);
-      keeperTimer = setTimeout(() => { if (deepActive() === keeper) keeper.blur(); }, 400);
-    };
-    const origRemoveChild = Node.prototype.removeChild;
-    Node.prototype.removeChild = function (child) { try { hold(child); } catch (e) { /* never block removing */ } return origRemoveChild.call(this, child); };
-    const origRemove = Element.prototype.remove;
-    Element.prototype.remove = function () { try { hold(this); } catch (e) { /* never block removing */ } return origRemove.apply(this, arguments); };
-    let full = vv.height;
-    let open = false;
-    let lastWidth = vv.width;
-    vv.addEventListener('resize', () => {
-      if (Math.abs(vv.width - lastWidth) > 1) { lastWidth = vv.width; full = vv.height; open = false; return; } // rotated
-      if (vv.height > full) full = vv.height;
-      const nowOpen = vv.height < full - 120;
-      if (open && !nowOpen) {
-        const el = deepActive();
-        if (isText(el)) setTimeout(() => { if (deepActive() === el && vv.height >= full - 120) el.blur(); }, 150);
-        clearTimeout(keeperTimer);
+    const SLOP = 10;
+    let start = null;
+    const fields = () => [...document.querySelectorAll('[data-cookbook-field]')];
+    // The text box the app saw pressed during this touch (a dialog on top gets the press instead).
+    function pressedSince(at) {
+      let best = null, bestAt = 0;
+      for (const f of fields()) {
+        const t = +(f.dataset.pressAt || 0);
+        if (!f.disabled && t >= at - 20 && t > bestAt) { best = f; bestAt = t; }
       }
-      open = nowOpen;
-    });
+      return best;
+    }
+    addEventListener('touchstart', (e) => {
+      const t = e.touches.length === 1 ? e.touches[0] : null;
+      start = t ? { x: t.clientX, y: t.clientY, at: Date.now() } : null;
+    }, { capture: true, passive: true });
+    addEventListener('touchmove', (e) => {
+      const t = e.touches[0];
+      if (start && t && Math.hypot(t.clientX - start.x, t.clientY - start.y) > SLOP) start = null;
+    }, { capture: true, passive: true });
+    addEventListener('touchend', (e) => {
+      const s = start; start = null;
+      if (!s || Date.now() - s.at > 1000) return;
+      const f = pressedSince(s.at);
+      if (!f || f === document.activeElement) return; // a tap in the focused box: the browser places the cursor
+      f.focus({ preventScroll: true });
+      // No follow-up mouse events: their default would move focus back to the app's frame.
+      e.preventDefault();
+    }, { capture: true, passive: false });
+    // Mouse (desktop browsers): same, on mouse up.
+    addEventListener('mousedown', (e) => { start = e.sourceCapabilities && e.sourceCapabilities.firesTouchEvents ? null : { x: e.clientX, y: e.clientY, at: Date.now(), mouse: true }; }, true);
+    addEventListener('mouseup', (e) => {
+      const s = start; if (!s || !s.mouse) return; start = null;
+      if (Math.hypot(e.clientX - s.x, e.clientY - s.y) > SLOP) return;
+      const f = pressedSince(s.at);
+      if (f && f !== document.activeElement) setTimeout(() => f.focus({ preventScroll: true }), 0);
+    }, true);
   })();
 
   // The database worker says when it could only keep recipes in memory.

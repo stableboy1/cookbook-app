@@ -91,7 +91,7 @@ import androidx.compose.material3.InputChip
 import androidx.compose.material3.InputChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
+import io.github.stableboy1.cookbook.ui.components.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -633,7 +633,7 @@ private fun IngredientsStep(viewModel: EditViewModel) {
             reordering = reordering,
             onToggle = { reordering = !reordering },
         )
-        viewModel.ingredients.forEachIndexed { index, row ->
+        viewModel.ingredients.forEachIndexed { index, row -> key(row.key) {
             val firstField = remember(row.key) { FocusRequester() }
             val nameField = remember(row.key) { FocusRequester() }
             FocusWhenRequested(viewModel, row.key, firstField)
@@ -713,7 +713,7 @@ private fun IngredientsStep(viewModel: EditViewModel) {
                     }
                 }
             }
-        }
+        } }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PillButton(
                 text = stringResource(Res.string.add_ingredient),
@@ -868,7 +868,7 @@ private fun StepsStep(viewModel: EditViewModel) {
             reordering = reordering,
             onToggle = { reordering = !reordering },
         )
-        viewModel.steps.forEachIndexed { index, row ->
+        viewModel.steps.forEachIndexed { index, row -> key(row.key) {
             val requester = remember(row.key) { FocusRequester() }
             FocusWhenRequested(viewModel, row.key, requester)
             // Keyboard "Next" confirms this step and jumps to the next one (a new one if this is the last,
@@ -945,7 +945,7 @@ private fun StepsStep(viewModel: EditViewModel) {
                     }
                 }
             }
-        }
+        } }
         PillButton(
             text = stringResource(Res.string.add_step),
             icon = Icons.Filled.Add,
