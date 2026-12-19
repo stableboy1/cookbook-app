@@ -69,6 +69,7 @@ import io.github.stableboy1.cookbook.ui.tags.TagsScreen
 import io.github.stableboy1.cookbook.ui.tags.TagsViewModel
 import io.github.stableboy1.cookbook.ui.theme.CookbookTheme
 import io.github.stableboy1.cookbook.ui.timer.TimerDoneGlow
+import io.github.stableboy1.cookbook.ui.welcome.WelcomeTour
 import io.github.stableboy1.cookbook.ui.wheel.WheelScreen
 import io.github.stableboy1.cookbook.ui.wheel.WheelViewModel
 import kotlinx.coroutines.launch
@@ -198,6 +199,10 @@ private fun AppContent(
         val newPosts = feed.orEmpty().any { !it.mine && it.createdAt > feedSeen } ||
             chatMessages.orEmpty().any { !it.mine && it.createdAt > feedSeen }
         var swipePop by remember { mutableStateOf(false) }
+        // The welcome tour: once in a new cookbook, and again from Settings.
+        val showWelcomeFlow = remember { container.repository.observeShowWelcome() }
+        val firstWelcome by showWelcomeFlow.collectAsState(initial = false)
+        var welcomeAgain by remember { mutableStateOf(false) }
         val settled by nav.currentBackStackEntryAsState()
         LaunchedEffect(settled) { kotlinx.coroutines.delay(Motion.MEDIUM.toLong() + 50); swipePop = false }
         // Screens glide in from the side a little and fade, instead of jumping.
@@ -292,6 +297,7 @@ private fun AppContent(
                     onBack = { nav.popIfActive(entry) },
                     onManageTags = { if (entry.isActive()) nav.navigate(TagsRoute) },
                     onFriends = { if (entry.isActive()) nav.navigate(FriendsRoute) },
+                    onWelcome = { welcomeAgain = true },
                 )
             }
             composable<FeedRoute> { entry ->
@@ -378,6 +384,12 @@ private fun AppContent(
         }
         }
         TimerDoneGlow(container.timers)
+        if (firstWelcome || welcomeAgain) {
+            WelcomeTour(onDone = {
+                welcomeAgain = false
+                appScope.launch { container.repository.setWelcomeSeen() }
+            })
+        }
     }
 }
 

@@ -265,7 +265,7 @@
     <string name="web_import_photos_all_hint">%1$d of these recipes have a photo online. Downloaded when you import.</string>
     <string name="timer_title">Timer</string>
     <string name="timer_new">New timer</string>
-    <string name="timer_hint">Pick a time, or adjust it with the buttons. Tip: tap a time in a step to start it right away.</string>
+    <string name="timer_hint">Pick a time, or adjust it with the buttons. Tip: tap a time in a step to set it, then tap Start.</string>
     <string name="timer_minutes">%1$d min</string>
     <string name="timer_hours">%1$d h</string>
     <string name="timer_name">Name (optional)</string>
@@ -274,6 +274,7 @@
     <string name="timer_pause">Pause timer</string>
     <string name="timer_resume">Continue timer</string>
     <string name="timer_stop">Stop timer</string>
+    <string name="timer_reset">Reset timer</string>
     <string name="timer_step_label">Step %1$d · %2$s</string>
     <string name="account_google">Continue with Google</string>
     <string name="account_or">or with email</string>
@@ -533,4 +534,17 @@
     <string name="text_size_large">Larger</string>
     <string name="made_it_without_photo">Post without a photo</string>
     <string name="feed_new_post">New post</string>
+    <string name="welcome_title_1">Welcome to your cookbook</string>
+    <string name="welcome_body_1">All your recipes in one cozy place. They stay on this device and work offline.</string>
+    <string name="welcome_title_2">Add recipes your way</string>
+    <string name="welcome_body_2">Add one in a few short steps (only a title is needed), or import it from a website link.</string>
+    <string name="welcome_title_3">Cook without fuss</string>
+    <string name="welcome_body_3">Search by name or ingredient and filter by tags. Tap a time in a step to set a timer.</string>
+    <string name="welcome_title_4">Plan and share</string>
+    <string name="welcome_body_4">Plan your week, make a shopping list, and share dishes with friends in the Feed.</string>
+    <string name="welcome_skip">Skip</string>
+    <string name="welcome_next">Next</string>
+    <string name="welcome_done">Let’s cook</string>
+    <string name="welcome_row">Welcome tour</string>
+    <string name="welcome_row_hint">The short intro to what the app can do</string>
 </resources>

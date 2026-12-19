@@ -153,6 +153,22 @@
         window.addEventListener('error', function (e) { add('ERROR', [e.error || e.message]); });
         window.addEventListener('unhandledrejection', function (e) { add('REJECT', [e.reason]); });
         add('info', [navigator.userAgent, 'dpr=' + devicePixelRatio, innerWidth + 'x' + innerHeight]);
+        // Keyboard problems: which element gets focus, during which touch, and whether the screen shrinks.
+        var lastTouch = '';
+        ['touchstart', 'touchend', 'pointerup'].forEach(function (t) {
+            window.addEventListener(t, function () { lastTouch = t; setTimeout(function () { if (lastTouch === t) lastTouch = ''; }, 0); }, true);
+        });
+        var focusLog = function (kind) {
+            return function (e) {
+                var el = e.target || {};
+                add(kind, [(el.tagName || '?') + ' inputmode=' + (el.getAttribute && el.getAttribute('inputmode')) + ' during=' + (lastTouch || 'none') + ' kb=' + navigator.keyboard]);
+            };
+        };
+        document.addEventListener('focusin', focusLog('focusin'), true);
+        document.addEventListener('focusout', focusLog('focusout'), true);
+        if (window.visualViewport) visualViewport.addEventListener('resize', function () {
+            add('viewport', [Math.round(visualViewport.width) + 'x' + Math.round(visualViewport.height)]);
+        });
         setInterval(function () {
             var c = document.body && document.body.shadowRoot && document.body.shadowRoot.querySelector('canvas');
             add('tick', ['started=' + !!globalThis.cookbookStarted, c ? ('canvas ' + c.width + 'x' + c.height) : 'no canvas']);

@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -48,7 +49,9 @@ import androidx.compose.ui.unit.sp
 import io.github.stableboy1.cookbook.resources.Res
 import io.github.stableboy1.cookbook.resources.timer_done
 import io.github.stableboy1.cookbook.resources.timer_pause
+import io.github.stableboy1.cookbook.resources.timer_reset
 import io.github.stableboy1.cookbook.resources.timer_resume
+import io.github.stableboy1.cookbook.resources.timer_start
 import io.github.stableboy1.cookbook.resources.timer_stop
 import io.github.stableboy1.cookbook.timer.KitchenTimer
 import io.github.stableboy1.cookbook.timer.StepTimes
@@ -104,7 +107,7 @@ private fun TimerBar(timer: KitchenTimer, manager: TimerManager) {
         ) {
             TimerIcon(done = timer.done)
             Column(Modifier.weight(1f)) {
-                Text(StepTimes.format(timer.secondsLeft), fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+                Text(StepTimes.format(timer.secondsLeft), fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
                 Text(
                     if (timer.done) stringResource(Res.string.timer_done, timer.label) else timer.label,
                     style = MaterialTheme.typography.bodySmall,
@@ -112,13 +115,31 @@ private fun TimerBar(timer: KitchenTimer, manager: TimerManager) {
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            if (!timer.done) {
-                FilledTonalButton(onClick = { manager.addMinute(timer.id) }) { Text("+1 min") }
+            if (timer.fresh) {
+                // A timer from a step waits until you're ready.
+                FilledTonalButton(onClick = { manager.resume(timer.id) }) {
+                    Icon(Icons.Filled.PlayArrow, contentDescription = null)
+                    Text(stringResource(Res.string.timer_start))
+                }
+            } else if (!timer.done) {
+                // Running: +1 min. Paused: back to the time it was set to (Reset).
+                if (timer.paused) {
+                    IconButton(onClick = { manager.reset(timer.id) }) {
+                        Icon(Icons.Filled.Replay, contentDescription = stringResource(Res.string.timer_reset))
+                    }
+                } else {
+                    FilledTonalButton(onClick = { manager.addMinute(timer.id) }) { Text("+1 min") }
+                }
                 IconButton(onClick = { if (timer.paused) manager.resume(timer.id) else manager.pause(timer.id) }) {
                     Icon(
                         if (timer.paused) Icons.Filled.PlayArrow else Icons.Filled.Pause,
                         contentDescription = stringResource(if (timer.paused) Res.string.timer_resume else Res.string.timer_pause),
                     )
+                }
+            }
+            if (timer.done) {
+                IconButton(onClick = { manager.reset(timer.id) }) {
+                    Icon(Icons.Filled.Replay, contentDescription = stringResource(Res.string.timer_reset))
                 }
             }
             IconButton(onClick = { manager.stop(timer.id) }) {

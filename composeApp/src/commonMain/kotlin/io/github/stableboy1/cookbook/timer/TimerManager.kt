@@ -24,7 +24,11 @@ data class KitchenTimer(
     val startedAt: Long?,
     /** Seconds left right now (updated every tick). */
     val secondsLeft: Long,
+    /** The time it was set to, for Reset. */
+    val total: Long = secondsAtStart,
 ) {
+    /** Set but never started (or reset): shows a big Start button. */
+    val fresh: Boolean get() = paused && secondsLeft == total
     val running: Boolean get() = startedAt != null && secondsLeft > 0
     val paused: Boolean get() = startedAt == null && secondsLeft > 0
     val done: Boolean get() = secondsLeft <= 0
@@ -51,10 +55,18 @@ class TimerManager(private val alarm: TimerAlarm) {
     /** Notification texts in the app language (set by the UI). */
     var texts = TimerTexts()
 
-    fun start(label: String, seconds: Long) {
+    /** Adds a timer; with [running] false (timers from a step) it waits for Start. */
+    fun start(label: String, seconds: Long, running: Boolean = true) {
         if (seconds <= 0) return
-        _timers.update { it + KitchenTimer(nextId++, label, seconds, now(), seconds) }
-        ensureTicking()
+        _timers.update { it + KitchenTimer(nextId++, label, seconds, if (running) now() else null, seconds) }
+        if (running) ensureTicking()
+        schedule()
+    }
+
+    /** Back to the time it was set to, paused (also stops the alarm if it was done). */
+    fun reset(id: Long) {
+        change(id) { it.copy(secondsAtStart = it.total, startedAt = null, secondsLeft = it.total) }
+        updateAlarm()
         schedule()
     }
 

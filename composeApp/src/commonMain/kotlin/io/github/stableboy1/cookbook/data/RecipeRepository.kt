@@ -456,6 +456,12 @@ class RecipeRepository(
 
     suspend fun setFeedSeen(millis: Long) = dao.putSetting(SettingEntity(KEY_FEED_SEEN, millis.toString()))
 
+    /** The welcome tour shows once, in a new (empty) cookbook; null until known. */
+    fun observeShowWelcome(): Flow<Boolean> =
+        combine(dao.observeSetting(KEY_WELCOME_SEEN), dao.observeRecipeCount()) { seen, count -> seen == null && count == 0 }
+
+    suspend fun setWelcomeSeen() = dao.putSetting(SettingEntity(KEY_WELCOME_SEEN, "true"))
+
     /**
      * How many recipes were added since the last backup (export, or import of a backup file),
      * or null while that's fewer than [BACKUP_REMINDER_AFTER]. Photos only live on the phone.
@@ -513,6 +519,7 @@ class RecipeRepository(
         private const val KEY_RECIPE_TEXT_SIZE = "recipe_text_size"
         private const val KEY_LANGUAGE = "language"
         private const val KEY_FEED_SEEN = "feed_seen"
+        private const val KEY_WELCOME_SEEN = "welcome_seen"
         private const val KEY_BACKUP_MARK = "backup_mark"
 
         /** Remind about a backup after this many recipes were added since the last one. */

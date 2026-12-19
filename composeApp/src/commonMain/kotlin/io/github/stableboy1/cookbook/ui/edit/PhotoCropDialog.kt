@@ -101,11 +101,13 @@ fun PhotoCropDialog(
         ) {
             Text(stringResource(Res.string.photo_adjust_title), style = MaterialTheme.typography.titleLarge, color = Color.White)
             Text(stringResource(hint), style = MaterialTheme.typography.bodyMedium, color = Color(0xFFCFC8BC))
-            Spacer(Modifier.weight(1f))
+            // The frame fits in the space between the texts and the buttons, so in landscape (iPad,
+            // tablets) it doesn't grow past the screen and push the buttons away.
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            val wide = maxWidth / maxHeight > frameRatio
             BoxWithConstraints(
                 Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(frameRatio)
+                    .aspectRatio(frameRatio, matchHeightConstraintsFirst = wide)
                     .clipToBounds()
                     .border(2.dp, Color.White.copy(alpha = 0.8f), if (round) CircleShape else MaterialTheme.shapes.medium),
             ) {
@@ -154,7 +156,7 @@ fun PhotoCropDialog(
                     },
                 )
             }
-            Spacer(Modifier.weight(1f))
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedButton(
                     onClick = onCancel,

@@ -9,6 +9,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
+import io.github.stableboy1.cookbook.ui.components.linkified
 import io.github.stableboy1.cookbook.ui.components.Motion
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -127,7 +128,7 @@ internal fun CookingMode(
                 if (index == last && recipe.notes.isNotBlank()) {
                     Spacer(Modifier.padding(top = 24.dp))
                     Text(stringResource(Res.string.section_extra_info), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-                    Text(recipe.notes, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 4.dp))
+                    Text(linkified(recipe.notes), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 4.dp))
                 }
             }
             }

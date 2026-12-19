@@ -1,5 +1,6 @@
 package io.github.stableboy1.cookbook.ui.detail
 
+import io.github.stableboy1.cookbook.ui.components.linkified
 import io.github.stableboy1.cookbook.ui.components.StarRating
 import io.github.stableboy1.cookbook.ui.components.VegetarianMark
 import io.github.stableboy1.cookbook.ui.components.difficultyLabel
@@ -283,7 +284,7 @@ fun DetailScreen(
         if (recipe != null) {
             val stepLabel = stringResource(Res.string.timer_step_label)
             val startTimer = { step: Int, seconds: Int ->
-                timers.start(stepLabel.replace("%1\$d", step.toString()).replace("%2\$s", recipe.title), seconds.toLong())
+                timers.start(stepLabel.replace("%1\$d", step.toString()).replace("%2\$s", recipe.title), seconds.toLong(), running = false)
             }
             val toggle = { index: Int -> checked = if (index in checked) checked - index else checked + index }
             CompositionLocalProvider(LocalMetric provides metric) {
@@ -674,7 +675,7 @@ private fun RecipeContent(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
                 ) {
                     Text(
-                        if (LocalMetric.current) UnitConverter.addCelsius(recipe.notes) else recipe.notes,
+                        linkified(if (LocalMetric.current) UnitConverter.addCelsius(recipe.notes) else recipe.notes),
                         style = MaterialTheme.typography.bodyLarge,
                         modifier = Modifier.padding(16.dp),
                     )

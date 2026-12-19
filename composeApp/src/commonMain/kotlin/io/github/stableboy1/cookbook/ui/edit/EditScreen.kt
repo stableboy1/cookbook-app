@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -451,7 +452,10 @@ private fun BasicsStep(viewModel: EditViewModel, onTakePicture: () -> Unit, onPi
         StepHint(stringResource(Res.string.basics_hint))
         Box(
             Modifier
+                // On a tablet in landscape the photo stays small enough to see the title field too.
+                .widthIn(max = 460.dp)
                 .fillMaxWidth()
+                .align(Alignment.CenterHorizontally)
                 .aspectRatio(4f / 3f)
                 .clip(MaterialTheme.shapes.large),
         ) {

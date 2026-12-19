@@ -263,7 +263,7 @@
     <string name="web_import_photos_all_hint">%1$d van deze recepten hebben een foto online. Gedownload bij het importeren.</string>
     <string name="timer_title">Timer</string>
     <string name="timer_new">Nieuwe timer</string>
-    <string name="timer_hint">Kies een tijd, of pas hem aan met de knoppen. Tip: tik op een tijd in een stap om hem meteen te starten.</string>
+    <string name="timer_hint">Kies een tijd, of pas hem aan met de knoppen. Tip: tik op een tijd in een stap om hem klaar te zetten en tik dan op Start.</string>
     <string name="timer_minutes">%1$d min</string>
     <string name="timer_hours">%1$d u</string>
     <string name="timer_name">Naam (optioneel)</string>
@@ -272,6 +272,7 @@
     <string name="timer_pause">Timer pauzeren</string>
     <string name="timer_resume">Timer verderzetten</string>
     <string name="timer_stop">Timer stoppen</string>
+    <string name="timer_reset">Timer terugzetten</string>
     <string name="timer_step_label">Stap %1$d · %2$s</string>
     <string name="account_google">Doorgaan met Google</string>
     <string name="account_or">of met e-mail</string>
@@ -531,4 +532,17 @@
     <string name="text_size_large">Groter</string>
     <string name="made_it_without_photo">Posten zonder foto</string>
     <string name="feed_new_post">Nieuw bericht</string>
+    <string name="welcome_title_1">Welkom in je kookboek</string>
+    <string name="welcome_body_1">Al je recepten op één gezellige plek. Ze blijven op dit toestel en werken ook offline.</string>
+    <string name="welcome_title_2">Recepten toevoegen zoals jij wilt</string>
+    <string name="welcome_body_2">Voeg er een toe in een paar korte stappen (alleen een titel is nodig), of importeer hem via een link van een website.</string>
+    <string name="welcome_title_3">Zorgeloos koken</string>
+    <string name="welcome_body_3">Zoek op naam of ingrediënt en filter op tags. Tik op een tijd in een stap om een timer klaar te zetten.</string>
+    <string name="welcome_title_4">Plannen en delen</string>
+    <string name="welcome_body_4">Plan je week, maak een boodschappenlijst en deel gerechten met vrienden in de Feed.</string>
+    <string name="welcome_skip">Overslaan</string>
+    <string name="welcome_next">Volgende</string>
+    <string name="welcome_done">Aan de slag</string>
+    <string name="welcome_row">Welkomstrondleiding</string>
+    <string name="welcome_row_hint">De korte uitleg over wat de app kan</string>
 </resources>

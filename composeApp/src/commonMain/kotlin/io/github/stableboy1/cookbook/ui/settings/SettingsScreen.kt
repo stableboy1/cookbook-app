@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.MailOutline
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Sell
+import androidx.compose.material.icons.filled.WavingHand
 import androidx.compose.material.icons.filled.Smartphone
 import androidx.compose.material.icons.filled.Straighten
 import androidx.compose.material.icons.filled.Upload
@@ -131,6 +132,8 @@ import io.github.stableboy1.cookbook.resources.web_import_files_hint
 import io.github.stableboy1.cookbook.resources.web_import_link_row_hint
 import io.github.stableboy1.cookbook.resources.web_import_link_title
 import io.github.stableboy1.cookbook.resources.web_updates_hint
+import io.github.stableboy1.cookbook.resources.welcome_row
+import io.github.stableboy1.cookbook.resources.welcome_row_hint
 import io.github.stableboy1.cookbook.social.UpdateCheck
 import io.github.stableboy1.cookbook.ui.components.ConverterSheet
 import io.github.stableboy1.cookbook.ui.components.SwitchRow
@@ -151,6 +154,7 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onManageTags: () -> Unit,
     onFriends: () -> Unit,
+    onWelcome: () -> Unit = {},
 ) {
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val keepScreenOn by viewModel.keepScreenOn.collectAsStateWithLifecycle()
@@ -288,6 +292,8 @@ fun SettingsScreen(
                 modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth(),
             ) {
                 Column {
+                    LinkRow(Icons.Filled.WavingHand, Res.string.welcome_row, Res.string.welcome_row_hint, onWelcome)
+                    RowDivider()
                     LinkRow(Icons.Filled.Sell, Res.string.menu_manage_tags, Res.string.manage_tags_hint, onManageTags)
                     RowDivider()
                     LinkRow(Icons.Filled.Upload, Res.string.menu_export, Res.string.export_hint, backupLauncher::exportRecipes)
