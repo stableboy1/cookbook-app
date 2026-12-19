@@ -18,3 +18,5 @@ footer { margin-top: 40px; font-size: 15px; color: var(--muted); }
 .shots figure { flex: 0 0 auto; width: min(62vw, 220px); margin: 0; scroll-snap-align: start; text-align: center; }
 .shots img { display: block; width: 100%; height: auto; border-radius: 18px; box-shadow: 0 4px 16px rgba(0,0,0,.12); background: #fff; }
 .shots figcaption { margin-top: 8px; font-size: 14px; color: #5c5a52; }
+
+.card.tip { background: #FFF6D6; border: 1px solid #E8DFC0; }
