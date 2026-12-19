@@ -21,8 +21,19 @@ shot() {
   adb exec-out screencap -p > "$SHOTS/$(printf '%02d' $STEP)-$1.png"
 }
 
+DUMP_ERRORS=0
 dump() {
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
+  # A stale file must never pass for the current screen.
+  adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1 || true
+  local out
+  out=$(adb shell uiautomator dump /sdcard/ui.xml 2>&1 || true)
+  if ! echo "$out" | grep -q "dumped to"; then
+    DUMP_ERRORS=$((DUMP_ERRORS + 1))
+    # Shown as an annotation (job logs can't be read from everywhere); a few are enough.
+    [ "$DUMP_ERRORS" -le 3 ] && echo "::warning::uiautomator dump failed ($PARTS): ${out:0:200}"
+    echo '<hierarchy/>'
+    return 0
+  fi
   adb exec-out cat /sdcard/ui.xml
 }
 
@@ -81,7 +92,7 @@ skip_tour() {
   local pos
   pos="$(find_node "Welcome to your cookbook")"
   if [ -n "$pos" ]; then
-    echo "Welcome tour in the way: Skip"
+    echo "::notice::Welcome tour in the way ($PARTS): Skip"
     adb shell input tap $(find_node "Skip") 2>/dev/null || true
     sleep 1.5
   fi
@@ -195,7 +206,7 @@ launch() {
   for i in $(seq 1 30); do
     if [ -n "$(find_node "Skip")" ]; then
       # Tap until it's gone: a tap during the tour's fade-in can be ignored.
-      [ -z "$shown" ] && shot welcome
+      [ -z "$shown" ] && { shot welcome; echo "::notice::Welcome tour shown at launch ($PARTS)"; }
       shown=1
       tap "Skip"
       sleep 1.5
