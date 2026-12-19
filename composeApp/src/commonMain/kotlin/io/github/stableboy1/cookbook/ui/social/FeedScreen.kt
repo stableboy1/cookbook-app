@@ -613,6 +613,7 @@ internal fun PostCard(
                     Text(post.caption, style = MaterialTheme.typography.bodyLarge, fontStyle = FontStyle.Italic)
                 }
                 }
+                if (expanded) HideRecipeButton { expanded = false }
                 if (expanded) RecipeDetails(post.recipe)
                 if (!photoOnly) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = { expanded = !expanded }) {
@@ -711,5 +712,14 @@ internal fun OfflineBanner(modifier: Modifier = Modifier) {
             Icon(Icons.Filled.CloudOff, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(stringResource(Res.string.offline_banner), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+    }
+}
+
+/** "Hide recipe" right under the title of an open recipe, so you needn't scroll to the end to close it. */
+@Composable
+internal fun HideRecipeButton(onHide: () -> Unit) {
+    TextButton(onClick = onHide, contentPadding = PaddingValues(horizontal = 8.dp)) {
+        Icon(Icons.Filled.ExpandLess, contentDescription = null)
+        Text(stringResource(Res.string.feed_hide_recipe))
     }
 }

@@ -529,9 +529,10 @@ class SocialService {
         if (unique.isEmpty()) return emptyMap()
         return runCatching {
             client.storage.from(bucket).createSignedUrls(1.hours, unique)
+                .onEach { if (it.error != null) log(IllegalStateException("photo link: ${it.error}")) }
                 .filter { it.error == null }
                 .associate { it.path to it.signedURL }
-        }.getOrDefault(emptyMap())
+        }.onFailure { log(it) }.getOrDefault(emptyMap())
     }
 
     @OptIn(ExperimentalTime::class)

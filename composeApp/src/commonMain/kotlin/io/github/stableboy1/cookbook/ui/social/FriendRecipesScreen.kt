@@ -152,6 +152,7 @@ private fun FriendRecipeCard(recipe: FriendRecipe, saving: Boolean, saved: Boole
                     Text(recipe.title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f, fill = false))
                     if (recipe.recipe.vegetarian) VegetarianMark()
                 }
+                if (expanded) HideRecipeButton { expanded = false }
                 if (expanded) RecipeDetails(recipe.recipe)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = { expanded = !expanded }) {
