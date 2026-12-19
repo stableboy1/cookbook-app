@@ -23,6 +23,9 @@ import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -523,16 +526,18 @@ class SocialService {
         return client.from("profiles").select { filter { isIn("id", unique) } }.decodeList<Profile>().associateBy { it.id }
     }
 
-    /** Temporary links (an hour) to private photos; missing ones are left out. */
-    private suspend fun signedUrls(bucket: String, paths: List<String>): Map<String, String> {
-        val unique = paths.distinct()
-        if (unique.isEmpty()) return emptyMap()
-        return runCatching {
-            client.storage.from(bucket).createSignedUrls(1.hours, unique)
-                .onEach { if (it.error != null) log(IllegalStateException("photo link: ${it.error}")) }
-                .filter { it.error == null }
-                .associate { it.path to it.signedURL }
-        }.onFailure { log(it) }.getOrDefault(emptyMap())
+    /**
+     * Temporary links (an hour) to private photos; missing ones are left out. Signed one by one:
+     * in a batch, a single missing photo made the whole request fail, so no post showed a photo.
+     */
+    private suspend fun signedUrls(bucket: String, paths: List<String>): Map<String, String> = coroutineScope {
+        paths.distinct().map { path ->
+            async {
+                runCatching { path to client.storage.from(bucket).createSignedUrl(path, 1.hours) }
+                    .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it else log(it) }
+                    .getOrNull()
+            }
+        }.awaitAll().filterNotNull().toMap()
     }
 
     @OptIn(ExperimentalTime::class)
