@@ -871,15 +871,19 @@ private fun StepsStep(viewModel: EditViewModel) {
         viewModel.steps.forEachIndexed { index, row ->
             val requester = remember(row.key) { FocusRequester() }
             FocusWhenRequested(viewModel, row.key, requester)
-            val nextRow = viewModel.steps.getOrNull(index + 1)
             // Keyboard "Next" confirms this step and jumps to the next one (a new one if this is the last,
             // or a new one in between when the next step is already written).
+            // Reads the steps as they are now (typing can run ahead of the screen).
             val onNext = {
+                val steps = viewModel.steps
+                val at = steps.indexOfFirst { it.key == row.key }
+                val current = steps.getOrNull(at) ?: row
+                val next = steps.getOrNull(at + 1)
                 when {
-                    nextRow != null && row.text.isNotBlank() && nextRow.text.isNotBlank() ->
-                        viewModel.addStep(afterKey = row.key)
-                    nextRow != null -> viewModel.requestFocus(nextRow.key)
-                    row.text.isBlank() -> focusManager.clearFocus()
+                    next != null && current.text.isNotBlank() && next.text.isNotBlank() ->
+                        viewModel.addStep(afterKey = current.key)
+                    next != null -> viewModel.requestFocus(next.key)
+                    current.text.isBlank() -> focusManager.clearFocus()
                     else -> viewModel.addStep()
                 }
             }
@@ -900,7 +904,21 @@ private fun StepsStep(viewModel: EditViewModel) {
                 }
                 OutlinedTextField(
                     value = row.text,
-                    onValueChange = { viewModel.updateStep(row.copy(text = it)) },
+                    onValueChange = { new ->
+                        val current = viewModel.steps.firstOrNull { it.key == row.key } ?: row
+                        // Enter on a keyboard without a "Next" key (iPad, hardware keyboards) types a line
+                        // break: treat it like Next, as on Android.
+                        val old = current.text
+                        // The one character that was typed: where the new text first differs from the old.
+                        val typedAt = if (new.length == old.length + 1) old.indices.firstOrNull { new[it] != old[it] } ?: old.length else -1
+                        val breakAt = typedAt.takeIf { it >= 0 && new[it] == '\n' }
+                        if (breakAt != null) {
+                            viewModel.updateStep(current.copy(text = new.removeRange(breakAt, breakAt + 1)))
+                            onNext()
+                        } else {
+                            viewModel.updateStep(current.copy(text = new))
+                        }
+                    },
                     placeholder = { Text(stringResource(Res.string.step_placeholder)) },
                     minLines = 2,
                     keyboardOptions = KeyboardOptions(

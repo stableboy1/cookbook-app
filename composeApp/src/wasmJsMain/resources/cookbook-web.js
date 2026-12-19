@@ -321,6 +321,28 @@
       return a;
     };
     const isText = (el) => el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
+    // Compose sometimes swaps the hidden text box for a new one (removes the focused one, then focuses
+    // the new one a moment later, outside the tap). Removing the focused box closes the keyboard, and
+    // Safari won't reopen it for a focus that doesn't come from a tap. So just before the focused box
+    // is removed, focus passes to a small "keeper" box (focus moving between boxes keeps the keyboard
+    // up); the new box then takes over. If no new box comes, the keeper lets go and the keyboard closes.
+    const keeper = document.createElement('textarea');
+    keeper.setAttribute('aria-hidden', 'true');
+    keeper.tabIndex = -1;
+    keeper.style.cssText = 'position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:0;border:0;padding:0;pointer-events:none;font-size:16px';
+    document.documentElement.appendChild(keeper);
+    let keeperTimer = 0;
+    const hold = (node) => {
+      const a = deepActive();
+      if (!open || !isText(a) || a === keeper || !(node === a || (node.contains && node.contains(a)))) return;
+      keeper.focus({ preventScroll: true });
+      clearTimeout(keeperTimer);
+      keeperTimer = setTimeout(() => { if (deepActive() === keeper) keeper.blur(); }, 400);
+    };
+    const origRemoveChild = Node.prototype.removeChild;
+    Node.prototype.removeChild = function (child) { try { hold(child); } catch (e) { /* never block removing */ } return origRemoveChild.call(this, child); };
+    const origRemove = Element.prototype.remove;
+    Element.prototype.remove = function () { try { hold(this); } catch (e) { /* never block removing */ } return origRemove.apply(this, arguments); };
     let full = vv.height;
     let open = false;
     let lastWidth = vv.width;
@@ -331,6 +353,7 @@
       if (open && !nowOpen) {
         const el = deepActive();
         if (isText(el)) setTimeout(() => { if (deepActive() === el && vv.height >= full - 120) el.blur(); }, 150);
+        clearTimeout(keeperTimer);
       }
       open = nowOpen;
     });
