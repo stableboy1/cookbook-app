@@ -184,13 +184,14 @@
                 Math.round(r.width) + 'x' + Math.round(r.height) + ' us=' + (cs.webkitUserSelect || cs.userSelect) + ' op=' + cs.opacity + ' vis=' + cs.visibility + ' disp=' + cs.display + ' conn=' + el.isConnected;
         };
         var watchShadow = function () {
-            var sr = document.body && document.body.shadowRoot;
+            var sr = document.body && (document.body.shadowRoot ||
+                Array.prototype.map.call(document.querySelectorAll('*'), function (e) { return e.shadowRoot; }).filter(Boolean)[0]);
             if (!sr) return setTimeout(watchShadow, 500);
             sr.addEventListener('focusin', function (e) { add('S-focusin', [describe(e.target) + ' during=' + (lastTouch || 'none')]); }, true);
             sr.addEventListener('focusout', function (e) { add('S-focusout', [describe(e.target) + ' to=' + (e.relatedTarget ? e.relatedTarget.tagName : 'null') + ' during=' + (lastTouch || 'none')]); }, true);
             new MutationObserver(function (list) {
                 list.forEach(function (m) {
-                    m.addedNodes.forEach(function (n) { if (n.tagName === 'INPUT' || n.tagName === 'TEXTAREA') add('S-added', [n.tagName + ' during=' + (lastTouch || 'none')]); });
+                    m.addedNodes.forEach(function (n) { if (n.tagName === 'INPUT' || n.tagName === 'TEXTAREA' || n.isContentEditable) add('S-added', [n.tagName + ' during=' + (lastTouch || 'none')]); });
                     m.removedNodes.forEach(function (n) { if (n.tagName === 'INPUT' || n.tagName === 'TEXTAREA') add('S-removed', [n.tagName + ' during=' + (lastTouch || 'none')]); });
                 });
             }).observe(sr, { childList: true, subtree: true });

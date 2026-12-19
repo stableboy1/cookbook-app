@@ -307,6 +307,35 @@
   }
   document.addEventListener('visibilitychange', () => { if (wantWake && !wakeLock) requestWake(); });
 
+  // ---------- on-screen keyboard (iPhone/iPad) ----------
+  // When the on-screen keyboard closes, the hidden text box Compose types into keeps focus. Safari then
+  // ignores the next taps on a text field (focusing what is already focused does nothing), so the
+  // keyboard never comes back. Letting go of focus when the keyboard closes makes the next tap a fresh
+  // focus, which opens the keyboard again.
+  (function () {
+    const vv = window.visualViewport;
+    if (!vv || !(navigator.maxTouchPoints > 0)) return;
+    const deepActive = () => {
+      let a = document.activeElement;
+      while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement;
+      return a;
+    };
+    const isText = (el) => el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
+    let full = vv.height;
+    let open = false;
+    let lastWidth = vv.width;
+    vv.addEventListener('resize', () => {
+      if (Math.abs(vv.width - lastWidth) > 1) { lastWidth = vv.width; full = vv.height; open = false; return; } // rotated
+      if (vv.height > full) full = vv.height;
+      const nowOpen = vv.height < full - 120;
+      if (open && !nowOpen) {
+        const el = deepActive();
+        if (isText(el)) setTimeout(() => { if (deepActive() === el && vv.height >= full - 120) el.blur(); }, 150);
+      }
+      open = nowOpen;
+    });
+  })();
+
   // The database worker says when it could only keep recipes in memory.
   try {
   // A full-screen message with one or two buttons (above the app, which can't be used meanwhile).
