@@ -30,7 +30,7 @@ dump() {
   if ! echo "$out" | grep -q "dumped to"; then
     DUMP_ERRORS=$((DUMP_ERRORS + 1))
     # Shown as an annotation (job logs can't be read from everywhere); a few are enough.
-    [ "$DUMP_ERRORS" -le 3 ] && echo "::warning::uiautomator dump failed ($PARTS): ${out:0:200}"
+    echo "::warning::uiautomator dump failed ($PARTS): ${out:0:200}" >&2
     echo '<hierarchy/>'
     return 0
   fi
@@ -92,7 +92,7 @@ skip_tour() {
   local pos
   pos="$(find_node "Welcome to your cookbook")"
   if [ -n "$pos" ]; then
-    echo "::notice::Welcome tour in the way ($PARTS): Skip"
+    echo "::notice::Welcome tour in the way ($PARTS): Skip at $(find_node Skip)" >&2
     adb shell input tap $(find_node "Skip") 2>/dev/null || true
     sleep 1.5
   fi
