@@ -6,8 +6,8 @@ package io.github.stableboy1.cookbook.push
  * FIREBASE_SERVICE_ACCOUNT GitHub secret (see .github/workflows/supabase.yml).
  */
 internal object FirebaseConfig {
-    const val PROJECT_ID = ""
-    const val APP_ID = ""          // mobilesdk_app_id
-    const val API_KEY = ""         // api_key.current_key
-    const val SENDER_ID = ""       // project_number
+    const val PROJECT_ID = "cookingapp-6d7b5"
+    const val APP_ID = "1:234298103887:android:7b7c03aff45ed0ed87323a"
+    const val API_KEY = "AIzaSyAYeaa0J2i3IHtwqZDdeQiPcvFYc1ZZ6PY"
+    const val SENDER_ID = "234298103887"
 }
