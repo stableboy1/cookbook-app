@@ -163,3 +163,22 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 }
+
+// Web app only: Compose 1.12.2, which fixes the on-screen keyboard in iPad/iPhone Safari 27
+// ("Adapted backing text input focus behaviour for iOS Safari 27.0", and the 1.12.0 fix for the
+// hidden software keyboard in mobile browsers). Android stays on 1.10.3: Compose 1.12 needs
+// compile SDK 37 and a newer Android Gradle plugin, a bigger change for later.
+val webComposeVersion = "1.12.2"
+configurations.matching { it.name.startsWith("wasmJs") }.configureEach {
+    resolutionStrategy.eachDependency {
+        val group = requested.group
+        val upgraded = group in setOf(
+            "org.jetbrains.compose.runtime", "org.jetbrains.compose.ui", "org.jetbrains.compose.foundation",
+            "org.jetbrains.compose.animation",
+        )
+        if (upgraded && requested.version?.startsWith("1.10.") == true) {
+            useVersion(webComposeVersion)
+            because("iOS Safari 27 keyboard fixes")
+        }
+    }
+}

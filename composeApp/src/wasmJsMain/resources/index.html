@@ -70,22 +70,13 @@
     </style>
     <script>
         // iPad Safari asks for desktop sites by default and then calls itself a Mac ("MacIntel").
-        // Compose reads that and treats the iPad as a Mac without a touch keyboard, so tapping a text
-        // field never opens the on-screen keyboard. A Mac has no touch points; an iPad does.
+        // Compose reads that and would treat the iPad as a Mac (its iOS Safari keyboard handling would
+        // not apply). A Mac has no touch points; an iPad does.
         try {
             if (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) {
                 Object.defineProperty(Navigator.prototype, 'platform', { get: function () { return 'iPad'; }, configurable: true });
             }
         } catch (e) { /* keep the browser's value */ }
-        // The hidden text box Compose types into is styled "user-select: none". iPad Safari won't type
-        // into (or open the keyboard for) such a field, so allow selecting text in it.
-        (function fixTextBox() {
-            var sr = document.body && document.body.shadowRoot;
-            if (!sr) return setTimeout(fixTextBox, 300);
-            var st = document.createElement('style');
-            st.textContent = 'input, textarea { -webkit-user-select: text !important; user-select: text !important; }';
-            sr.appendChild(st);
-        })();
     </script>
     <script src="version.js"></script>
     <script src="cookbook-web.js"></script>
