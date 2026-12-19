@@ -125,7 +125,7 @@
     if (/[?&]debug/.test(location.search)) (function () {
         var log = document.createElement('pre');
         log.style.cssText = 'position:fixed;left:0;right:0;top:0;max-height:45vh;overflow:auto;z-index:40;margin:0;padding:6px 8px;' +
-            'background:rgba(0,0,0,.78);color:#cfe3d2;font:11px ui-monospace,Menlo,monospace;white-space:pre-wrap;user-select:text;-webkit-user-select:text';
+            'background:rgba(0,0,0,.78);color:#cfe3d2;font:11px ui-monospace,Menlo,monospace;white-space:pre-wrap;pointer-events:none';
         var add = function (kind, args) {
             var line = kind + ' ' + Array.prototype.map.call(args, function (a) {
                 try { return a && a.stack ? a.stack : typeof a === 'object' ? JSON.stringify(a) : String(a); } catch (e) { return String(a); }
@@ -166,6 +166,30 @@
         };
         document.addEventListener('focusin', focusLog('focusin'), true);
         document.addEventListener('focusout', focusLog('focusout'), true);
+        // Inside the app's shadow root: the real text box, where it sits, and who takes focus away.
+        var describe = function (el) {
+            if (!el || !el.getBoundingClientRect) return String(el);
+            var r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+            return el.tagName + ' im=' + el.getAttribute('inputmode') + ' ro=' + el.readOnly + ' rect=' + Math.round(r.left) + ',' + Math.round(r.top) + ' ' +
+                Math.round(r.width) + 'x' + Math.round(r.height) + ' op=' + cs.opacity + ' vis=' + cs.visibility + ' disp=' + cs.display + ' conn=' + el.isConnected;
+        };
+        var watchShadow = function () {
+            var sr = document.body && document.body.shadowRoot;
+            if (!sr) return setTimeout(watchShadow, 500);
+            sr.addEventListener('focusin', function (e) { add('S-focusin', [describe(e.target) + ' during=' + (lastTouch || 'none')]); }, true);
+            sr.addEventListener('focusout', function (e) { add('S-focusout', [describe(e.target) + ' to=' + (e.relatedTarget ? e.relatedTarget.tagName : 'null') + ' during=' + (lastTouch || 'none')]); }, true);
+            new MutationObserver(function (list) {
+                list.forEach(function (m) {
+                    m.addedNodes.forEach(function (n) { if (n.tagName === 'INPUT' || n.tagName === 'TEXTAREA') add('S-added', [n.tagName + ' during=' + (lastTouch || 'none')]); });
+                    m.removedNodes.forEach(function (n) { if (n.tagName === 'INPUT' || n.tagName === 'TEXTAREA') add('S-removed', [n.tagName + ' during=' + (lastTouch || 'none')]); });
+                });
+            }).observe(sr, { childList: true, subtree: true });
+        };
+        watchShadow();
+        var origBlur = HTMLElement.prototype.blur, origFocus = HTMLElement.prototype.focus;
+        var caller = function () { return (new Error().stack || '').split('\n').slice(2, 5).join(' | ').replace(/https?:\/\/[^ )]*\//g, ''); };
+        HTMLElement.prototype.blur = function () { add('blur()', [this.tagName + ' ' + caller()]); return origBlur.apply(this, arguments); };
+        HTMLElement.prototype.focus = function () { add('focus()', [this.tagName + ' during=' + (lastTouch || 'none') + ' ' + caller()]); return origFocus.apply(this, arguments); };
         if (window.visualViewport) visualViewport.addEventListener('resize', function () {
             add('viewport', [Math.round(visualViewport.width) + 'x' + Math.round(visualViewport.height)]);
         });
