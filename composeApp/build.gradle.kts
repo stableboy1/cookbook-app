@@ -182,3 +182,13 @@ configurations.matching { it.name.startsWith("wasmJs") }.configureEach {
         }
     }
 }
+// The Compose plugin (1.10.3) unpacks its own Skia runtime for the web page; it must match the
+// Skia that Compose 1.12.2 is built against, or the page fails to start.
+configurations.matching { it.name == "COMPOSE_SKIKO_JS_WASM_RUNTIME" }.configureEach {
+    resolutionStrategy.eachDependency {
+        if (requested.group == "org.jetbrains.skiko" && requested.name == "skiko-js-wasm-runtime") {
+            useVersion("0.150.2")
+            because("must match the skiko used by Compose $webComposeVersion")
+        }
+    }
+}
