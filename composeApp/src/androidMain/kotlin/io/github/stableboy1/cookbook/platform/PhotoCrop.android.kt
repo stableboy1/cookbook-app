@@ -57,3 +57,7 @@ actual suspend fun shareJpeg(path: String): ByteArray? = withContext(Dispatchers
         out.toByteArray().takeIf { it.size <= 2_000_000 }
     }.getOrNull()
 }
+
+actual suspend fun storePhotoBytes(bytes: ByteArray): String? = runCatching {
+    PhotoProcessor.import(AppContext.get()) { java.io.ByteArrayInputStream(bytes) }
+}.getOrNull()

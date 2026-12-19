@@ -239,3 +239,6 @@ actual fun rememberHtmlFilePicker(onFiles: (List<HtmlFile>) -> Unit): HtmlFilePi
         }
     }
 }
+
+actual suspend fun storePhotoBytes(bytes: ByteArray): String? =
+    runCatching { WebBridge.storePhoto(bytes)?.let(WebPhotoStorage::pathOf) }.getOrNull()

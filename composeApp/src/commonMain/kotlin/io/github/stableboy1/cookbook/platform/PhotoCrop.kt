@@ -11,3 +11,6 @@ expect suspend fun shareJpeg(path: String): ByteArray?
 
 /** A small (512 px) JPEG of the photo at [path], for a profile picture. */
 expect suspend fun avatarJpeg(path: String): ByteArray?
+
+/** Saves a JPEG as a recipe photo (same as a picked photo); returns its path, or null. */
+expect suspend fun storePhotoBytes(bytes: ByteArray): String?

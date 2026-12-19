@@ -1,0 +1,1288 @@
+{
+ "format": "seppes-cookbook",
+ "version": 1,
+ "recipes": [
+  {
+   "title": "Basic chicken pho",
+   "favorite": false,
+   "ingredients": [
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "350 gr Kippenborst"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "enkele blaadjes Koriander"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "1 Chilipeper"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "1 stukje gember"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "1l kipbouillon + extra als nodig"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "1 Lenteui"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "6 sneetjes Limoen"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "2 steranijs"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "1 kleine ajuin"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "400 gr rijstnoodles"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "1 kaneel stick"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "1 tbsp koriander zaadjes"
+    }
+   ],
+   "steps": [
+    "Doe volledige kip in de bouillon (15min) en haal kip eruit en laat rusten.",
+    "Snij lenteui",
+    "In een pan, bak de aromatics licht aan en doe bij de bouillon",
+    "Laat nog 30 minuutjes bouillon intrekken. Als te weinig word dan wat kippenbouillon toevoegen.",
+    "Filter alles af zodat je een heldere bouillon overhoud",
+    "Snij de kip in sneetjes en check of doorgekookt genoeg",
+    "Kook heel kort de noodles",
+    "Doe alles samen en serveer met toppings naar keuze"
+   ],
+   "extraInfo": "Veel werk, check eventueel eens op socials voor een video met uitleg.",
+   "tags": [
+    "Asian",
+    "Kip",
+    "Noodles"
+   ],
+   "photo": "photos/1.jpg",
+   "createdAt": 1797443180289,
+   "servings": 2,
+   "minutes": 60,
+   "vegetarian": true,
+   "rating": null,
+   "difficulty": 2,
+   "collections": []
+  },
+  {
+   "title": "Gevulde pastas met butternut en ricotta",
+   "favorite": false,
+   "ingredients": [
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "1 butternut"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "250 gr Ricotta"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "400gr cantherellen (of andere champignons)"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "50 ml room"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "(Optioneel) crumble met italiaanse koekjes"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "0.5 Citroen"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "50gr parmezaan"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "4 takjes tijm"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "6 cloves look"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "1 sjalot"
+    }
+   ],
+   "steps": [
+    "Oven op 200°C voorverwarmen.",
+    "Butternut in 2 overlangs snijden",
+    "In beide helften 3 teentjes look en 2 takjes tijm en besmeren met olijfolie. 1u of meer tot heel zacht. 2 halve sjalotten erbij leggen 30min voor einde.",
+    "Maak ondertussen het pastadeeg en rol uit",
+    "Schep de zoete aardappel puree uit de schil en wikkel in een doek, pers zoveel mogelijk water eruit",
+    "In een blender, mix de sjalot, look uit oven en butternutpuree, proef en kruid af met zout en peper.",
+    "In een grote kom, meng de ricotta, parmezaan, citroenzeste en",
+    "Meng ongeveer de helft van de blenderpuree met het ricottamengsel (of volledig als je andere saus wil maken)",
+    "Vul het pastadeeg met de mix en snij in raviolivormpjes (kijk oo tiktok/insta voor voorbeeld).",
+    "In een pan, met wat olijfolie warm rest van butternutmengsel op en voeg wat room toe",
+    "Kook de raviolis in gezouten water 2-3min voor verse pasta.",
+    "Mix de pasta met wat pastawater door de saus (of in een botersaus)",
+    "Extra: citroenzest en sap, gebakken parmaham, getoaste pistache of pijnboom of zelfs walnoten"
+   ],
+   "extraInfo": "",
+   "tags": [],
+   "photo": "photos/2.jpg",
+   "createdAt": 1797443180304,
+   "servings": 2,
+   "minutes": 90,
+   "vegetarian": true,
+   "rating": null,
+   "difficulty": 3,
+   "collections": []
+  },
+  {
+   "title": "Gyoza Blt Salad",
+   "favorite": false,
+   "ingredients": [
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "1 krop sla"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "2 tomaten"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "200 gr bacon"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "4 a 6 gyozas"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "Voor zelfgemaakte vinaigrette 1 el rijstazijn,el chs, 1olie, 1 el olijfolie, 1 tl honing, 1 teen geperste knoflook."
+    }
+   ],
+   "steps": [
+    "Snij de tomaten en krop sla",
+    "In een pan bak het spek aan",
+    "In een pan, bak de gyozas aan.",
+    "In een kom, meng 1 el rijstazijn,1 el sojasaus, 1 el chilicrisps, 1 el sesamolie, 1 el olijfolie, 1 tl honing, 1 teen geperste knoflook.",
+    "Voeg alles samen en doe er de vinaigrette op"
+   ],
+   "extraInfo": "",
+   "tags": [
+    "Dinner",
+    "Snel"
+   ],
+   "photo": "photos/3.jpg",
+   "createdAt": 1797443180378,
+   "servings": 2,
+   "minutes": 30,
+   "vegetarian": false,
+   "rating": null,
+   "difficulty": 1,
+   "collections": []
+  },
+  {
+   "title": "Italiaans Slatje",
+   "favorite": false,
+   "ingredients": [
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "200 gr rucola"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "200 gr veldsla"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "0.5 komkommer"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "O.5 rode ui of 1 sjalot"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "1 pak minitomaatjes"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "Handje pijnboompitten"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "2 burratas of buffelmozarellas"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "balsamico en olijfolie"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "opties: spekjes, ital. ham, aubergine"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "Extra pesto"
+    }
+   ],
+   "steps": [
+    "Snij de kerstomaatjes in 2, de komkommer in sneetjes en de rode ui in fijne ringen.",
+    "Meng in een kom de veldsla, rucola, kerstomaatjes, rode ui, komkommer.",
+    "Maak in een klein kommetje als dressing: 3 el olijfolie, 1 el balsamicoazijn, 1 tl mosterd, 1 tl honing en 1 tl italiaanse kruiden. Kruid af met peper en zout.",
+    "Meng de dressing door de salade.",
+    "Top eventueel met burrata, verse pesto, pijnboompitten of parmaham"
+   ],
+   "extraInfo": "",
+   "tags": [
+    "Salade",
+    "Snel",
+    "Vegetarian"
+   ],
+   "photo": "photos/4.jpg",
+   "createdAt": 1797443180411,
+   "servings": 2,
+   "minutes": 15,
+   "vegetarian": true,
+   "rating": null,
+   "difficulty": 1,
+   "collections": []
+  },
+  {
+   "title": "Italiaanse Burger",
+   "favorite": false,
+   "ingredients": [
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "2 burgerbroodjes"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "2 Italiaanse burgers (of andere soort burger)"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "1 mozarella"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "200 gr rucola"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "300 gr krieltjes"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "Pesto"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "1 Tomaat"
+    }
+   ],
+   "steps": [
+    "Krieltjes in de oven of airfryer op 180.",
+    "Burgers bakken in de pan.",
+    "Tomaat in sneetjes.",
+    "Burger samenstellen met mozarella tomatensneetjes rucola en pestomayonaise.",
+    "Serveer met rucola en tomatenslatje en krieltjes"
+   ],
+   "extraInfo": "",
+   "tags": [
+    "Burger",
+    "Snel"
+   ],
+   "photo": "photos/5.jpg",
+   "createdAt": 1797443180431,
+   "servings": 2,
+   "minutes": 30,
+   "vegetarian": false,
+   "rating": null,
+   "difficulty": 1,
+   "collections": []
+  },
+  {
+   "title": "Japanse katsudon",
+   "favorite": false,
+   "ingredients": [
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "2 kalfs of varkenslapjes. Liefst dik genoeg"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "Bloem"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "3 eieren"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "100 gr panko"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "150 gr sushi -of gewone rijst"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "1 kleine ui"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "100 ml kippenbouillon"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "2 el sojasaus"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "2 el mirin"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "1 el sake (optioneel)"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "1 tl suiker"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "1 lenteui"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "Sesamzaadjes"
+    }
+   ],
+   "steps": [
+    "Spoel en kook de rijst.",
+    "Leg 1 geklutst ei, bloem en panko klaar in aparte borden of kommen. Kruid alle 3 af met peper en zout.",
+    "Dep de lapjes droog en doe ze in bloem, daarna ei en finaal panko.",
+    "Doe een laagje neutrale olie in een pan en bak de lapjes krokant en bruin. Ongeveer 2 a 3 minuten per kant afhankelijk van de dikte. Zet even opzij.",
+    "Snij de ui in fijne ringen en bak lichtjes aan in een kleine pan met olijf of neutrale olie.",
+    "Doe de kippenbouillon sojasaus, mirin, sake en suiker bij de ui.",
+    "Laat even zacht inkoken en voeg vervolgens 2 geklutste eieren erbij. Dek af tot de eieren gekookt zijn.",
+    "Serveer de rijst met daarop de ui en eieren in de saus. Daarbovenop de katsudon.",
+    "Werk af met lenteui en sesamzaadjes."
+   ],
+   "extraInfo": "",
+   "tags": [
+    "Asian",
+    "Dinner"
+   ],
+   "photo": "photos/6.jpg",
+   "createdAt": 1797715000217,
+   "servings": 2,
+   "minutes": 40,
+   "vegetarian": false,
+   "rating": null,
+   "difficulty": 2,
+   "collections": []
+  },
+  {
+   "title": "Kipballetjes met bimi in kokoscurry",
+   "favorite": false,
+   "ingredients": [
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "300 gr kipgehakt"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "1 teentje look"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "1 tl geraspte gember"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "1 el paneermeel of panko"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "200 ml kokosmelk"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "1.5 el rode currypasta"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "Sojasaus"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "Vissaus"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "100 ml kippenbouillon"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "200 gr bimi"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "Extra: 1 paprika"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "0.5 ui"
+    }
+   ],
+   "steps": [
+    "Meng in een kom het kipgehakt met 1 teentje look, de gember,1 handje groen van de lentui, paneermeel, 1 el sojasaus, komijn peper en zout.",
+    "Rol balletjes en bak ze in een pan. Ongeveer 10 minuten tot goudbruin. Zet apart.",
+    "Snij de ui en eventueel paprika in reepjes en het harde uiteinde van de bimi.",
+    "Bak ui en paprika in pan voor circa 3 minuten.",
+    "Voeg de bimi toe en bak nog 2 minuten. Eventueel afdekken en klein beetje water toevoegen dat ze licht stomen. Voeg nog wat look en gember toe en bak nog even kort verder.",
+    "Voeg de rode currypasta toe aan de groenten en eventueel andere smaakmakers die je liggen hebt (bv. Gemalen komijnzaadjes, kaneel, ...).",
+    "Bak de oasta 1 minuut en voeg dan de kokosmelk bij en 50 ml kippenbouillon. Voeg de vissaus, sojasaus en honing of palmsuiker toe.",
+    "Laat 5 minuten pruttelen. Voeg daarna de kippenballetjes terug toe. Zet deksel op en laat 8 minuten garen of langer bij eerder grotere balletjes.",
+    "Controleer 1 van de kippenballetjes en als klaar voeg nog wat limoensap toe aan de curry.",
+    "Serveer de rijst (in een kommetje en omgekeerd op bord zetten maakt het fancy) met daarbovenop de curry, groenten en kipballetjes."
+   ],
+   "extraInfo": "Allerlei fancy kruiden of aromamakers kan je hier bijgooien. \nJe kan ook een klein deel van de kokosmelk eerst goed laten intrekken in de curry pasta en pas daarna de rest.",
+   "tags": [
+    "Dinner",
+    "Indisch",
+    "Rijst"
+   ],
+   "photo": "photos/7.jpg",
+   "createdAt": 1797715634537,
+   "servings": 2,
+   "minutes": 60,
+   "vegetarian": false,
+   "rating": null,
+   "difficulty": 2,
+   "collections": []
+  },
+  {
+   "title": "Mango sticky rice",
+   "favorite": false,
+   "ingredients": [
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "200gr sticky thai sweet rice"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "+- 240 ml volle kokosmelk"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "100gr kristalsuiker"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "0.5 tl zout"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "0.5 tl bloem"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "2 rijpe mangos"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "Optioneel Ube Cream voor paarse kleur"
+    }
+   ],
+   "steps": [
+    "Was de rijst enkele keren.",
+    "Ideaal is rijst 20 minuten laten stomen en na 10 minuten eens door elkaar mengen. Anders volg je gewoon instructies van de verpakking.",
+    "Meng in een pan de kokosmelk suiker en zout. Breng tot koken en verlaag dan het vuur en kook 3 minuutjes.",
+    "Neem ongeveer 60 ml van het mengsel apart als saus.",
+    "Meng de rest door de rijst en laat 30 minuten bedekt staan.",
+    "Laat de rijst 10 minuten luchten en snij ondertussen de mangos",
+    "Kook de saus met de bloem even in tot het ingedikt is.",
+    "Serveer en top met sesamzaadjes"
+   ],
+   "extraInfo": "",
+   "tags": [
+    "Asian",
+    "Dessert"
+   ],
+   "photo": "photos/8.jpg",
+   "createdAt": 1797691855362,
+   "servings": 4,
+   "minutes": 50,
+   "vegetarian": true,
+   "rating": null,
+   "difficulty": 2,
+   "collections": []
+  },
+  {
+   "title": "Middel-Oosterse kippendijen met rijst",
+   "favorite": false,
+   "ingredients": [
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "4 kippedijen"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "250 gr rijst of couscous"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "1 el tomatenextract"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "1 ajuin"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "2 teentjes look"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "Extra: gr yoghurt en komkommer voor tzatziki"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "Minstens 300 ml kippenbouillon"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "Alle soort oosterse kruiden die je kan vinden"
+    }
+   ],
+   "steps": [
+    "(Optioneel) marineer de kippendijen in een mix van allerlei kruiden voor minstens 20 minuten.",
+    "Bak de kippendijen mooi bruin in olijfolie. Indien met vel deze kant eerst beneden. Ongeveer 7 minuten en dan 4 minuten andere kant.",
+    "Haal de kip uit de pan en leg opzij.",
+    "Snij de ui fijn en fruit in dezelfde pan in de kipaanbaksels. Voeg daarna de look toe en de verschillende kruiden. Niet bang zijn :)) goe veel.",
+    "Spoel de rest een paar keer en doe in de pan. Mix zodat de rijst de smaken goed opneemt en voeg de kippenbouillon toe.",
+    "Voeg de kip terug toe en zet deksel op. Ontsnapt vocht van de kippendijen ook erbij doen. Op laag vuur nog 20 minuten. Voeg extra bouillon toe wanneer nodig en roer af en toe zodat bodem niet te hard aanbakt.",
+    "Kijk of rijst en kip gaar zijn en laat nog even rusten van het vuur.",
+    "Serveer met verse koriander of peterselie en mogelijks tzatziki of een ander yoghurt gebaseerd sausje. Citroensap erover ook top."
+   ],
+   "extraInfo": "Kippendijen of vleugels zijn hier altijd veel smaakvoller dan kippenborst.",
+   "tags": [
+    "Dinner",
+    "Kip",
+    "Midden-Oosters"
+   ],
+   "photo": "photos/9.jpg",
+   "createdAt": 1797714457123,
+   "servings": 2,
+   "minutes": 50,
+   "vegetarian": false,
+   "rating": null,
+   "difficulty": 2,
+   "collections": []
+  },
+  {
+   "title": "Pasta Pesto",
+   "favorite": false,
+   "ingredients": [
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "pasta 200 gr"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "Spek 100 gr"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "1 potje pesto"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "250 gr ricotta of mascarpone"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "Extra: rucola en pijnboompitten"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "Voor verse pesto: basilicum, pijnboompitten en parmezaan"
+    }
+   ],
+   "steps": [
+    "Zet pot gezouten water op vuur.",
+    "(Optioneel verse pesto) in een mixer meng 1 flinke bos basilicum, 1 handje pijnboompitten geroosterd, 40 gr geraspte kaas en 50 ml olijfolie. Eventueel citroensap en ijsblokje voor de kleur.",
+    "Meng de pesto met ricotta of mascarpone naar gewenste smaak.",
+    "Bak spekjes af",
+    "Zet vuur af en meng de pasta in de pan met pesto en spekjes. Voeg pastawater toe  als nodig.",
+    "Top met extra pijnboompitten en rucola."
+   ],
+   "extraInfo": "Verse pesto kan ook met cashew of pistachenoten.",
+   "tags": [
+    "Dinner",
+    "Lunch",
+    "Pasta",
+    "Snel"
+   ],
+   "photo": "photos/10.jpg",
+   "createdAt": 1797443180566,
+   "servings": 2,
+   "minutes": 20,
+   "vegetarian": false,
+   "rating": null,
+   "difficulty": 1,
+   "collections": []
+  },
+  {
+   "title": "Pasta Scampi",
+   "favorite": false,
+   "ingredients": [
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "scampi 250 gr"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "pasta 200 gr"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "tomatenextract 2 el"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "1 sjalot"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "2 teentjes look"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "200 ml room"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "extras: peterselie of lentui en citroensap"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "limoen of citroensap"
+    }
+   ],
+   "steps": [
+    "Breng een pot gezouten water aan de kook.",
+    "Kook de pasta volgens verpakking al dente",
+    "Kruid scampis af met peper zout en paprika en bak kort 1 a 2 minuten per kant in olijfolie of boter. Haal ze uit de pan en zet opzij.",
+    "Snipper de sjalot en hak de look fijn. Fruit eerst de sjalot op laag vuur tot glazig en dan de look erbij.",
+    "Voeg tomatenextract bij en bak even mee.",
+    "Giet de room erbij, mix en laat 5 minuutjes pruttelen.",
+    "Neem wat pastawater apart en voeg de pasta toe aan de saus. Saus te dik -> meer pastawater bijdoen.",
+    "Kruid saus af met peper en zout en eventueel chilivlokken.",
+    "Voeg scampis erbij en meng alles door elkaar.",
+    "Werk af met peterselie en citroensap."
+   ],
+   "extraInfo": "",
+   "tags": [
+    "Dinner",
+    "Pasta",
+    "Snel"
+   ],
+   "photo": "photos/11.jpg",
+   "createdAt": 1797443180592,
+   "servings": 2,
+   "minutes": 30,
+   "vegetarian": false,
+   "rating": null,
+   "difficulty": 1,
+   "collections": []
+  },
+  {
+   "title": "Pokebowl",
+   "favorite": false,
+   "ingredients": [
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "sushirijst 180 gr"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "zalm 250 gr"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "avocado's 2"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "Handje edamame boontjes"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "Halve rode ui"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "zeewier uit potje"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "bickyuitjes"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "sriachamayo"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "Sojasaus"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "Lente-ui"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "Radijsjes 10tal"
+    }
+   ],
+   "steps": [
+    "Meng in een kom waar zalm nog bijkan 2el sojasaus, 1el sesamolie, 1tl honing, 1tl limoemsap en sesamzaadjes",
+    "Snij de zalm in kleine sneetjes en laat marineren in mengsel",
+    "Sushirijst klaarmaken adhv instructies op verpakking",
+    "(Optioneel) meng een mengsel van 3 el rijstazijn, 1el witte suiker en 0.5 tl zout door de rijst",
+    "Snij de radijsjes en 1 avocado in sneetjes.",
+    "Maak guac met 1 avocado en kruid af (zout, peper, komijn, look, ...)",
+    "Serveer met bickyajuintjes, guac, zeewier, gemarineerde zalm, srirachamayo en sojasaus naar wens"
+   ],
+   "extraInfo": "Zalm niet te lang in mengsel laten anders steeds zouter",
+   "tags": [
+    "Dinner",
+    "Snel"
+   ],
+   "photo": "photos/12.jpg",
+   "createdAt": 1797443180601,
+   "servings": 2,
+   "minutes": 30,
+   "vegetarian": false,
+   "rating": null,
+   "difficulty": 1,
+   "collections": []
+  },
+  {
+   "title": "Shakshuka",
+   "favorite": false,
+   "ingredients": [
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "400 ml passata of tomatenblokjes"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "restjes groenten"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "4 eieren"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "200 gr feta"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "(brood)"
+    }
+   ],
+   "steps": [
+    "Snij de restjes groenten in gelijkaardige groottes en bak lichtjes aan in pan in olijfolie.",
+    "Voeg na 5 a 10tal minuten de passata of tomatenblokjes toe en laat minstens 10 minuten inkoken.",
+    "Kruid stevig af met kruiden (garam massala, komijn, paprika, koriander, ...)",
+    "Breek 4 eitjes verdeeld in de pan en zet deksel op tot de eitjes gekookt zijn.",
+    "Top met feta en eventueel extra verse kruiden.",
+    "Eet zo of dep met brood."
+   ],
+   "extraInfo": "",
+   "tags": [
+    "Lunch",
+    "Snel",
+    "Vegetarian"
+   ],
+   "photo": "photos/13.jpg",
+   "createdAt": 1797443180652,
+   "servings": 2,
+   "minutes": 30,
+   "vegetarian": true,
+   "rating": null,
+   "difficulty": 1,
+   "collections": []
+  },
+  {
+   "title": "Sjalot Tarte Tatin",
+   "favorite": false,
+   "ingredients": [
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "400 gr sjalotten"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "1 rol bladerdeeg"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "25gr boter"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "2 el bruine suiker"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "100 ml zure room of 1 buratta als topping"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "(Optioneel) 100 gr parmaham"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "(Optioneel) pesto"
+    }
+   ],
+   "steps": [
+    "Rol het balderdeeg open en voorverwarm oven op 200°C",
+    "In een pan (best 1 die in oven kan) smelt de boter op laag vuur en mix de suiker erdoor.",
+    "Snij de sjalotten in 2 en leg ze met de platte kant in de pan. 15 minuten op laag vuur. (Optioneel) scheutje balsamicoazijn. Boter bijdoen indien nodig.",
+    "Bedek de sjalotten met het bladerdeeg en lap aan de kantjes wat toe. (Zoek op Tiktok of Insta)",
+    "Prik kleine gaatjes in deeg en maak een klein kruisje in het midden.",
+    "25 tot 35 minuten in oven, hou in het oog dat het niet aanbrand.",
+    "Uit oven flippen met een groot bord of snijplank bovenop de pan. In vlotte beweging durven draaien",
+    "Toppings erop, afkruiden met zout en peper."
+   ],
+   "extraInfo": "Toppings kan je zelf kiezen (geroosterde nootjes, rucola, parmezaan, ...)",
+   "tags": [
+    "Bladerdeeg",
+    "Dinner"
+   ],
+   "photo": "photos/14.jpg",
+   "createdAt": 1797689210859,
+   "servings": 2,
+   "minutes": 45,
+   "vegetarian": false,
+   "rating": null,
+   "difficulty": 2,
+   "collections": []
+  },
+  {
+   "title": "Snelle noodles met kokosmelk",
+   "favorite": false,
+   "ingredients": [
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "300 gr noodles"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "1 komkommer"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "200 ml kokosmelk"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "1 el pindakaas"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "1 el sojasaus"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "1 tl honing"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "1 teentje look"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "0.5 tl gember geraspt"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "1 tl limoensap"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "Chiliolie"
+    }
+   ],
+   "steps": [
+    "Kook de noodles.",
+    "Snij eenderwelke groentjes uit frigo en bak kort af in de pan",
+    "Voeg de look en gember kort toe.",
+    "Voeg de kokosmelk, pindakaas, sojasaus en honing toe. Mix en laat inkoken voor 5 minuten.",
+    "Doe de noodles bij de saus. Voeg water toe als te dik, soja of vissaus als zouter moet.",
+    "Werk af met toppings zoals gepelde ui, komkommer, pindanoten of sesamzaadjes.",
+    "Voeg nog wat limoensap toe en eventueel koriander, lenteui en chiliolie"
+   ],
+   "extraInfo": "",
+   "tags": [
+    "Asian",
+    "Lunch",
+    "Vegetarian"
+   ],
+   "photo": "photos/15.jpg",
+   "createdAt": 1797713647508,
+   "servings": 2,
+   "minutes": 20,
+   "vegetarian": false,
+   "rating": null,
+   "difficulty": 1,
+   "collections": []
+  },
+  {
+   "title": "Souvlaki met griekse salade en aardappelen",
+   "favorite": false,
+   "ingredients": [
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "6 a 8 souvlakis"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "300 gr krieltjes"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "200 gr kerstomaten"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "1 rode ui"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "1 komkommer"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "1 blok feta"
+    }
+   ],
+   "steps": [
+    "Bak de krieltjes in de oven volgens instructies of in kokend water tot klaar.",
+    "Meng in een kom met mayonaise of yoghurt naar wens en verse kruiden (peterselie, dille, munt, ...)",
+    "Snij de komkommer en kerstomaten in kleine stukjes. Snij de rode ui in kleine ringen.",
+    "Meng in een kom de groenten met afgebrokkelde feta en geroosterde walnoten of amandelnoten.",
+    "Meng in een kommetje voor de dressing 3 el olijfolie, 1 el rijstazijn, 1 tl honing en 1 tl mosterd. Voeg toe aan de salade en kruid af met peper en zout.",
+    "Bak de souvlakis in oven of nog beter op de bbq, circa 10 minuten.",
+    "Serveer de souvlaki, griekse salade en aardappelen samen."
+   ],
+   "extraInfo": "",
+   "tags": [
+    "Bbq",
+    "Dinner",
+    "Grieks"
+   ],
+   "photo": "photos/16.jpg",
+   "createdAt": 1797716030665,
+   "servings": 2,
+   "minutes": 40,
+   "vegetarian": false,
+   "rating": null,
+   "difficulty": 1,
+   "collections": []
+  },
+  {
+   "title": "Spaghetti alla Nerano",
+   "favorite": false,
+   "ingredients": [
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "1 courgette"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "200 gr Pasta"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "handje Pijnboompitten"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "Beetje citroensap"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "Handvol blaadjes basilicum"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "Olijfolie"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "Parmezaan naar wens"
+    }
+   ],
+   "steps": [
+    "Snij de courgette in dunne schijfjes",
+    "Frituur in een pan de courgetteschijfjes",
+    "In een mixer/blender mix de helft van de courgette, de parmezaan, de pijnboompitten, basilicum en de olijfolie uit de pan. Voeg olijfolie toe als te droog en zout/peper naar smaak.",
+    "Kook pasta al dente",
+    "Voeg in een pan de pasta met wat pastawater toe, en mix de courgettepesto erdoor",
+    "Doe de andere helft van de courgette, overige parmezaan en pijnboom of pistachenoten erop als topping.",
+    "Meng nog wat citroensap erbij en lemonzeste if feeling fancy"
+   ],
+   "extraInfo": "Herbruik de olijfolie bij het frituren van de courgette voor de pesto.\n\nCashew/pijnboom/pistache allemaal goe voor de pesto.\n\nAls te droog -> beetje extra pastawater",
+   "tags": [
+    "Dinner",
+    "Pasta",
+    "Vegetarian"
+   ],
+   "photo": "photos/17.jpg",
+   "createdAt": 1797443180349,
+   "servings": 2,
+   "minutes": 30,
+   "vegetarian": true,
+   "rating": null,
+   "difficulty": 2,
+   "collections": []
+  },
+  {
+   "title": "Truffelrisotto Met Courgette",
+   "favorite": false,
+   "ingredients": [
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "(truffel)risotto 250gr"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "1 courgette"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "Enkele goeie scheuten"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "groentebouillon"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "1 burrata"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "chilivlokken"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "1 sjalot"
+    },
+    {
+     "quantity": "",
+     "unit": "",
+     "name": "1 teentje look"
+    }
+   ],
+   "steps": [
+    "Snijd de sjalot en teentjes look fijn",
+    "Snij de courgette in schijfjes en finaal in 2",
+    "Fruit ze aan in een beetje olijfolie op laag vuur tot glazig",
+    "Voeg de risotto toe, vuur niet te hoog en heel even",
+    "Voeg scheutje witte wijn toe, niet teveel in 1 keer. Herhaal steeds wanneer weinig vocht over in pan voor de risotto. Je kan halverwege switchen naar groentebouillon of enkel groentebouillon gebruiken",
+    "Ondertussen in een aparte ban de courgetteschijfjes bakken in olijfolie. Kruid af met peper en zout",
+    "Zodra de risotto al dente is (proef af en toe eens vanaf een 15tal minuten) vuur laag",
+    "Voeg wat boter toe (optioneel) en roer de courgette erdoor.",
+    "(Optioneel) rasp parmezaan en citroenzeste erover",
+    "Kruid af met peper en zout en dresseer op bord met burrata on top en (optioneel) getoaste noten en/of chilikruiden"
+   ],
+   "extraInfo": "Indien liever niet te scherp -> meer bouillon dan wijn gebruiken. Overschot witte wijn kan je invriezen (buiten glazen fles) of opdrinken!!",
+   "tags": [],
+   "photo": "photos/18.jpg",
+   "createdAt": 1797443180749,
+   "servings": 2,
+   "minutes": 40,
+   "vegetarian": true,
+   "rating": null,
+   "difficulty": 2,
+   "collections": []
+  }
+ ]
+}

@@ -21,8 +21,8 @@
     <string name="filter_favorites">Favorites</string>
     <string name="favorite">Favorite</string>
     <string name="home_empty_title">Your cookbook is empty</string>
-    <string name="home_empty_body">Add your first recipe, import one from a website, or look around with a few demo recipes.</string>
-    <string name="home_empty_demo">Try 10 demo recipes</string>
+    <string name="home_empty_body">Add your first recipe, import one from a website, or start with some of our favourite recipes.</string>
+    <string name="home_empty_demo">Add 18 starter recipes</string>
     <string name="home_empty_web">Import from a website</string>
     <string name="home_no_results">No recipes match.</string>
     <string name="clear_filter">Clear search and filter</string>

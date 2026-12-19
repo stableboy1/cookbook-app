@@ -31,6 +31,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import io.github.stableboy1.cookbook.data.ThemeMode
+import io.github.stableboy1.cookbook.platform.storePhotoBytes
 import io.github.stableboy1.cookbook.platform.ProvideAppLanguage
 import io.github.stableboy1.cookbook.platform.TimerTexts
 import io.github.stableboy1.cookbook.platform.dispatchPlatformBack
@@ -275,7 +276,10 @@ private fun AppContent(
                     onTryDemo = {
                         appScope.launch {
                             runCatching {
-                                container.backup.import(Res.readBytes("files/demo-recipes.json").decodeToString()) { null }
+                                // Starter recipes (Seppe's favourites), with their photos.
+                                container.backup.import(Res.readBytes("files/starter/recipes.json").decodeToString()) { entry ->
+                                    runCatching { storePhotoBytes(Res.readBytes("files/starter/$entry")) }.getOrNull()
+                                }
                             }
                         }
                     },

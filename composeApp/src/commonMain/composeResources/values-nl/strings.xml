@@ -23,8 +23,8 @@
     <string name="filter_favorites">Favorieten</string>
     <string name="favorite">Favoriet</string>
     <string name="home_empty_title">Je kookboek is nog leeg</string>
-    <string name="home_empty_body">Voeg je eerste recept toe, importeer er een van een website, of kijk rond met een paar voorbeeldrecepten.</string>
-    <string name="home_empty_demo">Probeer 10 voorbeeldrecepten</string>
+    <string name="home_empty_body">Voeg je eerste recept toe, importeer er een van een website, of begin met een paar van onze favoriete recepten.</string>
+    <string name="home_empty_demo">Voeg 18 startrecepten toe</string>
     <string name="home_empty_web">Importeren van een website</string>
     <string name="home_no_results">Geen recepten gevonden.</string>
     <string name="clear_filter">Zoekopdracht en filter wissen</string>
