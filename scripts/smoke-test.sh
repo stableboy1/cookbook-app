@@ -102,6 +102,7 @@ wait_for() {
   for n in $(seq 1 30); do
     if [ -n "$(find_node "$1")" ]; then return 0; fi
     [ $((n % 3)) -eq 0 ] && skip_tour
+    [ $((n % 5)) -eq 1 ] && echo "$(date +%T) waiting for '$1', screen: $(dump | grep -o 'text="[^"]\+"\|content-desc="[^"]\+"' | head -6 | tr '\n' ' ')" >> "$SHOTS/diag.txt"
     dismiss_anr
     sleep 1
   done
