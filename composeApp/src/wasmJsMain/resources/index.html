@@ -68,6 +68,16 @@
                           animation: bob 1.2s ease-in-out infinite; }
         @keyframes bob { 50% { transform: translate(-50%, 6px); } }
     </style>
+    <script>
+        // iPad Safari asks for desktop sites by default and then calls itself a Mac ("MacIntel").
+        // Compose reads that and treats the iPad as a Mac without a touch keyboard, so tapping a text
+        // field never opens the on-screen keyboard. A Mac has no touch points; an iPad does.
+        try {
+            if (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) {
+                Object.defineProperty(Navigator.prototype, 'platform', { get: function () { return 'iPad'; }, configurable: true });
+            }
+        } catch (e) { /* keep the browser's value */ }
+    </script>
     <script src="version.js"></script>
     <script src="cookbook-web.js"></script>
 </head>
@@ -152,7 +162,7 @@
         });
         window.addEventListener('error', function (e) { add('ERROR', [e.error || e.message]); });
         window.addEventListener('unhandledrejection', function (e) { add('REJECT', [e.reason]); });
-        add('info', [navigator.userAgent, 'dpr=' + devicePixelRatio, innerWidth + 'x' + innerHeight]);
+        add('info', [navigator.userAgent, 'platform=' + navigator.platform + ' touch=' + navigator.maxTouchPoints, 'dpr=' + devicePixelRatio, innerWidth + 'x' + innerHeight]);
         // Keyboard problems: which element gets focus, during which touch, and whether the screen shrinks.
         var lastTouch = '';
         ['touchstart', 'touchend', 'pointerup'].forEach(function (t) {

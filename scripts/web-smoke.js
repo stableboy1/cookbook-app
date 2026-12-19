@@ -52,7 +52,7 @@ async function run(name, browserType, contextOptions) {
     }
     await page.waitForTimeout(6000);
     await page.screenshot({ path: path.join(out, `${name}-home.png`) });
-    log.push(`[smoke] started=${started}`);
+    log.push(`[smoke] started=${started} platform=${await page.evaluate(() => navigator.platform)}`);
     if (started && contextOptions.hasTouch) {
       // Typing on a touch screen: Safari only opens the keyboard when a text box gets focus
       // during the tap itself, so log when focus arrives compared with the touch events.
