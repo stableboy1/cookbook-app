@@ -74,9 +74,9 @@ jobs:
           else
             echo "::warning::GitHub secret FIREBASE_SERVICE_ACCOUNT is not set yet: Android push notifications stay off."
           fi
-          if [ -s push.env ]; then run supabase secrets set --env-file push.env --project-ref "$REF"; fi
+          if [ -s push.env ]; then run supabase secrets set --env-file push.env --project-ref "$REF" --yes; fi
           rm -f push.env
-          run supabase functions deploy push --project-ref "$REF" --no-verify-jwt --use-api
+          run supabase functions deploy push --project-ref "$REF" --no-verify-jwt --use-api --yes
 
   keep-awake:
     if: github.event_name == 'schedule'
