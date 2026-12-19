@@ -27,3 +27,17 @@ fun Modifier.sharedRecipePhoto(recipeId: Long): Modifier {
         )
     }
 }
+
+/** Any element that should move between two layouts of the same screen (e.g. a title in grid and list view). */
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+fun Modifier.sharedElement(key: String): Modifier {
+    val shared = LocalSharedTransition.current ?: return this
+    val anim = LocalNavAnimation.current ?: return this
+    return with(shared) {
+        this@sharedElement.sharedBounds(
+            sharedContentState = rememberSharedContentState(key = key),
+            animatedVisibilityScope = anim,
+        )
+    }
+}

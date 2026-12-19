@@ -1,5 +1,6 @@
 package io.github.stableboy1.cookbook
 
+import io.github.stableboy1.cookbook.ui.components.JustSaved
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
@@ -385,6 +386,8 @@ private fun AppContent(
                     onSaved = { savedId ->
                         if (entry.isActive()) {
                             if (id == 0L) {
+                                // Home shows where the new recipe landed when you go back.
+                                JustSaved.recipeId = savedId
                                 // New recipe: show it, with Home underneath.
                                 nav.navigate(DetailRoute(savedId)) {
                                     popUpTo<HomeRoute> { inclusive = false }

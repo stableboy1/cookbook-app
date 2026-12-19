@@ -1,5 +1,16 @@
 package io.github.stableboy1.cookbook.ui.detail
 
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -69,13 +80,19 @@ internal fun CookingMode(
     onStepTime: (step: Int, seconds: Int) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    timesCooked: Int = 0,
+    onCooked: () -> Unit = {},
+    onRate: (Int?) -> Unit = {},
 ) {
+    var finished by rememberSaveable { mutableStateOf(false) }
+    var cookedCount by rememberSaveable { mutableStateOf(0) }
+    Box(modifier.fillMaxSize()) {
     var step by rememberSaveable { mutableStateOf(0) }
     var tab by rememberSaveable { mutableStateOf(if (recipe.ingredients.isEmpty()) 1 else 0) }
     val last = recipe.steps.lastIndex
     val current = step.coerceIn(0, last.coerceAtLeast(0))
 
-    Column(modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 8.dp, end = 20.dp)) {
             IconButton(onClick = onClose) { Icon(Icons.Filled.Close, contentDescription = stringResource(Res.string.cook_stop)) }
             Text(recipe.title, style = MaterialTheme.typography.titleLarge, maxLines = 1, modifier = Modifier.weight(1f))
@@ -143,7 +160,7 @@ internal fun CookingMode(
                     Text(stringResource(Res.string.cook_previous), modifier = Modifier.padding(start = 6.dp))
                 }
                 Button(
-                    onClick = { if (current < last) step = current + 1 else onClose() },
+                    onClick = { if (current < last) step = current + 1 else { cookedCount = timesCooked + 1; onCooked(); finished = true } },
                     shape = MaterialTheme.shapes.large,
                     modifier = Modifier.weight(1f).heightIn(min = 64.dp),
                 ) {
@@ -156,5 +173,22 @@ internal fun CookingMode(
                 }
             }
         }
+    }
+    // Finished: a dimmed recipe with the "Enjoy your meal" sheet sliding up over it.
+    AnimatedVisibility(finished, enter = fadeIn(tween(Motion.MEDIUM)), exit = fadeOut(tween(Motion.SHORT))) {
+        Box(
+            Modifier.fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.32f))
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
+        )
+    }
+    AnimatedVisibility(
+        visible = finished,
+        enter = slideInVertically(spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessLow)) { it },
+        exit = slideOutVertically(tween(Motion.MEDIUM)) { it },
+        modifier = Modifier.align(Alignment.BottomCenter),
+    ) {
+        CookedSheet(recipe, cookedCount.coerceAtLeast(1), onRate = onRate, onClose = onClose)
+    }
     }
 }

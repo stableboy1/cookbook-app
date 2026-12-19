@@ -1,5 +1,11 @@
 package io.github.stableboy1.cookbook.ui.detail
 
+import io.github.stableboy1.cookbook.ui.timer.trackLastTap
+import io.github.stableboy1.cookbook.ui.timer.FlyingTimer
+import io.github.stableboy1.cookbook.ui.timer.TimerFlight
+import androidx.compose.ui.geometry.isSpecified
+import androidx.compose.ui.geometry.Offset
+import io.github.stableboy1.cookbook.ui.components.RollingText
 import io.github.stableboy1.cookbook.ui.components.linkified
 import io.github.stableboy1.cookbook.ui.components.StarRating
 import io.github.stableboy1.cookbook.ui.components.VegetarianMark
@@ -213,6 +219,7 @@ fun DetailScreen(
     var converter by rememberSaveable { mutableStateOf(false) }
     var checked by rememberSaveable { mutableStateOf(listOf<Int>()) }
     var cooking by rememberSaveable { mutableStateOf(false) }
+    val timesCooked by viewModel.timesCooked.collectAsStateWithLifecycle()
     PlatformBackHandler(enabled = cooking) { cooking = false }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val runningTimers by timers.timers.collectAsStateWithLifecycle()
@@ -240,115 +247,125 @@ fun DetailScreen(
     var planning by rememberSaveable { mutableStateOf(false) }
     val allCollections by viewModel.collections.collectAsStateWithLifecycle()
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        snackbarHost = { SnackbarHost(snackbar) },
-        topBar = {
-            TopAppBar(
-                title = {},
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))
-                    }
-                },
-                actions = {
-                    if (recipe != null) {
-                        IconButton(onClick = { timerSheet = true }) {
-                            Icon(Icons.Filled.Timer, contentDescription = stringResource(Res.string.timer_title))
+    // Where the last tap was, so a timer started from a step can fly from there to its bar.
+    var lastTap by remember { mutableStateOf(Offset.Unspecified) }
+    var flight by remember { mutableStateOf<TimerFlight?>(null) }
+    Box(Modifier.fillMaxSize().trackLastTap { lastTap = it }) {
+        Scaffold(
+            containerColor = MaterialTheme.colorScheme.background,
+            snackbarHost = { SnackbarHost(snackbar) },
+            topBar = {
+                TopAppBar(
+                    title = {},
+                    navigationIcon = {
+                        IconButton(onClick = onBack) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))
                         }
-                        IconButton(onClick = { sharing = true }) {
-                            Icon(Icons.Filled.Share, contentDescription = stringResource(Res.string.share))
+                    },
+                    actions = {
+                        if (recipe != null) {
+                            IconButton(onClick = { timerSheet = true }) {
+                                Icon(Icons.Filled.Timer, contentDescription = stringResource(Res.string.timer_title))
+                            }
+                            IconButton(onClick = { sharing = true }) {
+                                Icon(Icons.Filled.Share, contentDescription = stringResource(Res.string.share))
+                            }
+                            IconButton(onClick = viewModel::toggleFavorite) {
+                                HeartIcon(
+                                    liked = recipe.isFavorite,
+                                    contentDescription = stringResource(
+                                        if (recipe.isFavorite) Res.string.favorite_remove else Res.string.favorite_add,
+                                    ),
+                                    likedColor = LocalAccent.current,
+                                )
+                            }
+                            IconButton(onClick = onEdit) {
+                                Icon(Icons.Filled.Edit, contentDescription = stringResource(Res.string.edit))
+                            }
+                            IconButton(onClick = { confirmDelete = true }) {
+                                Icon(Icons.Filled.Delete, contentDescription = stringResource(Res.string.delete))
+                            }
                         }
-                        IconButton(onClick = viewModel::toggleFavorite) {
-                            HeartIcon(
-                                liked = recipe.isFavorite,
-                                contentDescription = stringResource(
-                                    if (recipe.isFavorite) Res.string.favorite_remove else Res.string.favorite_add,
-                                ),
-                                likedColor = LocalAccent.current,
-                            )
-                        }
-                        IconButton(onClick = onEdit) {
-                            Icon(Icons.Filled.Edit, contentDescription = stringResource(Res.string.edit))
-                        }
-                        IconButton(onClick = { confirmDelete = true }) {
-                            Icon(Icons.Filled.Delete, contentDescription = stringResource(Res.string.delete))
-                        }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
-            )
-        },
-        bottomBar = { RunningTimers(runningTimers, timers, Modifier.navigationBarsPadding()) },
-    ) { padding ->
-        if (recipe != null) {
-            val stepLabel = stringResource(Res.string.timer_step_label)
-            val startTimer = { step: Int, seconds: Int ->
-                timers.start(stepLabel.replace("%1\$d", step.toString()).replace("%2\$s", recipe.title), seconds.toLong(), running = false)
-            }
-            val toggle = { index: Int -> checked = if (index in checked) checked - index else checked + index }
-            CompositionLocalProvider(LocalMetric provides metric) {
-            if (cooking) {
-                CookingMode(
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+                )
+            },
+            bottomBar = { RunningTimers(runningTimers, timers, Modifier.navigationBarsPadding()) },
+        ) { padding ->
+            if (recipe != null) {
+                val stepLabel = stringResource(Res.string.timer_step_label)
+                val startTimer = { step: Int, seconds: Int ->
+                    timers.start(stepLabel.replace("%1\$d", step.toString()).replace("%2\$s", recipe.title), seconds.toLong(), running = false)
+                    if (lastTap.isSpecified) flight = TimerFlight(lastTap, (flight?.id ?: 0) + 1)
+                }
+                val toggle = { index: Int -> checked = if (index in checked) checked - index else checked + index }
+                CompositionLocalProvider(LocalMetric provides metric) {
+                if (cooking) {
+                    CookingMode(
+                        recipe = recipe,
+                        scale = scale,
+                        checked = checked.toSet(),
+                        onToggle = toggle,
+                        onStepTime = startTimer,
+                        onClose = { cooking = false },
+                        modifier = Modifier.padding(padding),
+                        timesCooked = timesCooked,
+                        onCooked = viewModel::markCooked,
+                        onRate = viewModel::setRating,
+                    )
+                } else RecipeContent(
                     recipe = recipe,
                     scale = scale,
+                    onScale = { scale = it },
                     checked = checked.toSet(),
                     onToggle = toggle,
+                    onCook = { cooking = true },
                     onStepTime = startTimer,
-                    onClose = { cooking = false },
+                    onRemoveTag = { tag ->
+                        viewModel.removeTag(tag)
+                        scope.launch {
+                            snackbar.currentSnackbarData?.dismiss()
+                            val result = snackbar.showSnackbar(
+                                message = getString(Res.string.tag_removed, tag),
+                                actionLabel = getString(Res.string.undo),
+                                duration = SnackbarDuration.Long,
+                            )
+                            if (result == SnackbarResult.ActionPerformed) viewModel.undoRemoveTag(tag)
+                        }
+                    },
+                    onDeleteTag = { tag -> deleteTag = tag },
+                    onRate = viewModel::setRating,
+                    onCollections = { collectionsSheet = true },
+                    onPlan = { planning = true },
+                    onMetric = { metric = !metric },
+                    onConverter = { converter = true },
+                    onEditStep = onEditStep,
+                    onChangePhoto = { camera -> if (camera) photoPicker.takePicture() else photoPicker.pickFromGallery() },
+                    onVegetarian = { on ->
+                        viewModel.setVegetarian(on)
+                        scope.launch {
+                            snackbar.currentSnackbarData?.dismiss()
+                            snackbar.showSnackbar(getString(if (on) Res.string.vegetarian_on else Res.string.vegetarian_off))
+                        }
+                    },
+                    onShopping = {
+                        viewModel.addToShopping(scale)
+                        scope.launch {
+                            snackbar.currentSnackbarData?.dismiss()
+                            val result = snackbar.showSnackbar(
+                                getString(Res.string.shopping_added),
+                                actionLabel = getString(Res.string.shopping_open),
+                                duration = SnackbarDuration.Short,
+                            )
+                            if (result == SnackbarResult.ActionPerformed) onOpenShopping()
+                        }
+                    },
                     modifier = Modifier.padding(padding),
                 )
-            } else RecipeContent(
-                recipe = recipe,
-                scale = scale,
-                onScale = { scale = it },
-                checked = checked.toSet(),
-                onToggle = toggle,
-                onCook = { cooking = true },
-                onStepTime = startTimer,
-                onRemoveTag = { tag ->
-                    viewModel.removeTag(tag)
-                    scope.launch {
-                        snackbar.currentSnackbarData?.dismiss()
-                        val result = snackbar.showSnackbar(
-                            message = getString(Res.string.tag_removed, tag),
-                            actionLabel = getString(Res.string.undo),
-                            duration = SnackbarDuration.Long,
-                        )
-                        if (result == SnackbarResult.ActionPerformed) viewModel.undoRemoveTag(tag)
-                    }
-                },
-                onDeleteTag = { tag -> deleteTag = tag },
-                onRate = viewModel::setRating,
-                onCollections = { collectionsSheet = true },
-                onPlan = { planning = true },
-                onMetric = { metric = !metric },
-                onConverter = { converter = true },
-                onEditStep = onEditStep,
-                onChangePhoto = { camera -> if (camera) photoPicker.takePicture() else photoPicker.pickFromGallery() },
-                onVegetarian = { on ->
-                    viewModel.setVegetarian(on)
-                    scope.launch {
-                        snackbar.currentSnackbarData?.dismiss()
-                        snackbar.showSnackbar(getString(if (on) Res.string.vegetarian_on else Res.string.vegetarian_off))
-                    }
-                },
-                onShopping = {
-                    viewModel.addToShopping(scale)
-                    scope.launch {
-                        snackbar.currentSnackbarData?.dismiss()
-                        val result = snackbar.showSnackbar(
-                            getString(Res.string.shopping_added),
-                            actionLabel = getString(Res.string.shopping_open),
-                            duration = SnackbarDuration.Short,
-                        )
-                        if (result == SnackbarResult.ActionPerformed) onOpenShopping()
-                    }
-                },
-                modifier = Modifier.padding(padding),
-            )
+                }
             }
         }
+    flight?.let { f -> FlyingTimer(f, onLanded = { if (flight == f) flight = null }) }
     }
 
     if (collectionsSheet && recipe != null) {
@@ -760,6 +777,13 @@ internal fun IngredientLine(original: Ingredient, scale: Double, checked: Boolea
         tween(Motion.SHORT),
     )
     val strike = if (checked) TextDecoration.LineThrough else TextDecoration.None
+    // Amounts roll like a counter when you scale: up for more, down for less.
+    var lastScale by remember { mutableStateOf(scale) }
+    var rollUp by remember { mutableStateOf(true) }
+    if (scale != lastScale) {
+        rollUp = scale > lastScale
+        lastScale = scale
+    }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth()
@@ -775,8 +799,9 @@ internal fun IngredientLine(original: Ingredient, scale: Double, checked: Boolea
             )
         }
         if (amount.isNotEmpty()) {
-            Text(
+            RollingText(
                 amount,
+                up = rollUp,
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.Bold,
                 color = amountColor,

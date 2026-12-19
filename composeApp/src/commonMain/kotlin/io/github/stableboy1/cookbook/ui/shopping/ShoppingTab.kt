@@ -1,5 +1,25 @@
 package io.github.stableboy1.cookbook.ui.shopping
 
+import io.github.stableboy1.cookbook.resources.cancel
+import io.github.stableboy1.cookbook.resources.shopping_clear_all_body
+import io.github.stableboy1.cookbook.resources.shopping_clear_all_title
+import io.github.stableboy1.cookbook.resources.shopping_clear_list
+import org.jetbrains.compose.resources.pluralStringResource
+import androidx.compose.material.icons.filled.DeleteSweep
+import androidx.compose.material3.AlertDialog
+import io.github.stableboy1.cookbook.ui.components.Motion
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawWithContent
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -97,6 +117,7 @@ fun ShoppingTab(
 ) {
     val items by viewModel.items.collectAsStateWithLifecycle()
     val labels = unitLabels()
+    var confirmClearAll by rememberSaveable { mutableStateOf(false) }
     val lines = remember(items, labels) { ShoppingList.combine(items.orEmpty()) { labels[it] ?: it } }
     val recipes = remember(items) {
         items.orEmpty().filter { it.recipeId != null }.distinctBy { it.recipeId }.map { it.recipeId!! to it.recipeTitle.orEmpty() }
@@ -136,6 +157,12 @@ fun ShoppingTab(
                 Button(onClick = { picking = true }, shape = MaterialTheme.shapes.large, modifier = Modifier.heightIn(min = 48.dp)) {
                     Icon(Icons.Filled.MenuBook, contentDescription = null, modifier = Modifier.size(18.dp))
                     Text(stringResource(Res.string.shopping_add_recipes), modifier = Modifier.padding(start = 8.dp))
+                }
+                if (lines.isNotEmpty()) {
+                    TextButton(onClick = { confirmClearAll = true }, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Icon(Icons.Filled.DeleteSweep, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Text(stringResource(Res.string.shopping_clear_list), modifier = Modifier.padding(start = 8.dp))
+                    }
                 }
                 if (weekRecipeIds.isNotEmpty()) {
                     OutlinedButton(
@@ -198,6 +225,14 @@ fun ShoppingTab(
         }
     }
 
+    if (confirmClearAll) {
+        ClearListDialog(
+            count = lines.size,
+            onClear = { viewModel.clearAll(); confirmClearAll = false },
+            onDismiss = { confirmClearAll = false },
+        )
+    }
+
     if (picking) {
         RecipesPicker(
             viewModel = viewModel,
@@ -212,37 +247,61 @@ fun ShoppingTab(
 
 @Composable
 private fun LineRow(line: ShoppingLine, modifier: Modifier, onToggle: () -> Unit, onDelete: () -> Unit) {
+    // Ticking off: the circle fills and a pen line crosses the item out first, then it glides
+    // down to the basket (the list only changes once the line is drawn).
+    var ticking by remember { mutableStateOf(false) }
+    LaunchedEffect(line.checked) { ticking = false }
+    val scope = rememberCoroutineScope()
+    val checked = line.checked || ticking
     val color by animateColorAsState(
-        if (line.checked) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f) else MaterialTheme.colorScheme.onSurface,
+        if (checked) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f) else MaterialTheme.colorScheme.onSurface,
     )
-    val strike = if (line.checked) TextDecoration.LineThrough else TextDecoration.None
+    val strike by animateFloatAsState(if (checked) 1f else 0f, tween(if (checked) 320 else Motion.SHORT))
+    val tap = {
+        if (line.checked) {
+            onToggle()
+        } else if (!ticking) {
+            ticking = true
+            scope.launch {
+                delay(380)
+                onToggle()
+            }
+        }
+    }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
             .clip(RoundedCornerShape(12.dp))
-            .clickable(onClick = onToggle)
+            .clickable(onClick = tap)
             .padding(start = 4.dp),
     ) {
-        Icon(
-            if (line.checked) Icons.Filled.CheckCircle else Icons.Outlined.Circle,
-            contentDescription = null,
-            tint = if (line.checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
-            modifier = Modifier.size(24.dp),
-        )
-        if (line.amount.isNotBlank()) {
-            Text(
+        Crossfade(checked, animationSpec = tween(Motion.SHORT)) { on ->
+            Icon(
+                if (on) Icons.Filled.CheckCircle else Icons.Outlined.Circle,
+                contentDescription = null,
+                tint = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                modifier = Modifier.size(24.dp),
+            )
+        }
+        // One pen stroke across amount and name: the amount gets the first part of it.
+        val hasAmount = line.amount.isNotBlank()
+        if (hasAmount) {
+            PenStrikeText(
                 line.amount,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Bold,
+                progress = if (hasAmount) (strike / 0.35f).coerceIn(0f, 1f) else 0f,
                 color = color,
-                textDecoration = strike,
+                fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(start = 12.dp).widthIn(min = 72.dp, max = 140.dp),
             )
         }
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
-            Text(line.name, style = MaterialTheme.typography.bodyLarge, color = color, textDecoration = strike)
+            PenStrikeText(
+                line.name,
+                progress = if (hasAmount) ((strike - 0.35f) / 0.65f).coerceIn(0f, 1f) else strike,
+                color = color,
+            )
             if (line.recipes.isNotEmpty()) {
                 Text(
                     stringResource(Res.string.shopping_for, line.recipes.joinToString(", ")),
@@ -328,4 +387,49 @@ private fun RecipesPicker(viewModel: ShoppingViewModel, onAdd: (Set<Long>) -> Un
             }
         }
     }
+}
+
+
+/** Text with a line drawn through it from left to right as [progress] goes from 0 to 1 (line by line). */
+@Composable
+private fun PenStrikeText(text: String, progress: Float, color: Color, modifier: Modifier = Modifier, fontWeight: FontWeight? = null) {
+    var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+    val pen = MaterialTheme.colorScheme.onSurfaceVariant
+    Text(
+        text,
+        style = MaterialTheme.typography.bodyLarge,
+        fontWeight = fontWeight,
+        color = color,
+        onTextLayout = { layout = it },
+        modifier = modifier.drawWithContent {
+            drawContent()
+            val l = layout ?: return@drawWithContent
+            if (progress <= 0f || l.lineCount == 0) return@drawWithContent
+            val lines = l.lineCount
+            for (i in 0 until lines) {
+                val part = (progress * lines - i).coerceIn(0f, 1f)
+                if (part <= 0f) break
+                val left = l.getLineLeft(i)
+                val right = l.getLineRight(i)
+                val y = (l.getLineTop(i) + l.getLineBottom(i)) / 2f + 1.dp.toPx()
+                drawLine(pen, Offset(left, y), Offset(left + (right - left) * part, y), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
+            }
+        },
+    )
+}
+
+
+/** "Clear the whole list?" with how many items go, so it's never a surprise. */
+@Composable
+internal fun ClearListDialog(count: Int, onClear: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Icon(Icons.Filled.DeleteSweep, contentDescription = null) },
+        title = { Text(stringResource(Res.string.shopping_clear_all_title)) },
+        text = { Text(pluralStringResource(Res.plurals.shopping_clear_all_body, count, count)) },
+        confirmButton = {
+            TextButton(onClick = onClear) { Text(stringResource(Res.string.shopping_clear_list), color = MaterialTheme.colorScheme.error) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) } },
+    )
 }

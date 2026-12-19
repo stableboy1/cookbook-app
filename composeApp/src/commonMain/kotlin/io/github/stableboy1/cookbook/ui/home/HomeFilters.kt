@@ -1,5 +1,7 @@
 package io.github.stableboy1.cookbook.ui.home
 
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -383,10 +385,13 @@ internal fun FilterSheet(
                     verticalArrangement = Arrangement.spacedBy(0.dp),
                 ) {
                     shown.forEach { tag ->
+                        val on = tag.id in filter.tagIds
                         FilterChip(
-                            selected = tag.id in filter.tagIds,
+                            selected = on,
                             onClick = { onTag(tag.id) },
                             label = { Text(tag.name) },
+                            // The tick slides in as the chip fills with colour.
+                            leadingIcon = { ChipTick(on) },
                             colors = homeChipColors(),
                             modifier = Modifier.height(40.dp),
                         )
@@ -544,6 +549,23 @@ internal fun DraftCard(draft: io.github.stableboy1.cookbook.data.EditDraft, onCo
             }
             TextButton(onClick = onDiscard) { Text(stringResource(Res.string.discard)) }
             TextButton(onClick = onContinue) { Text(stringResource(Res.string.draft_continue)) }
+        }
+    }
+}
+
+
+/** A tick that slides into a selected chip (and out again). */
+@Composable
+internal fun ChipTick(visible: Boolean) {
+    // Without the tick, a small gap keeps the label where a chip without an icon has it.
+    val width by androidx.compose.animation.core.animateDpAsState(if (visible) FilterChipDefaults.IconSize else 8.dp)
+    androidx.compose.foundation.layout.Box(Modifier.width(width).clipToBounds()) {
+        androidx.compose.animation.AnimatedVisibility(
+            visible = visible,
+            enter = androidx.compose.animation.scaleIn() + androidx.compose.animation.fadeIn(),
+            exit = androidx.compose.animation.scaleOut() + androidx.compose.animation.fadeOut(),
+        ) {
+            Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize))
         }
     }
 }

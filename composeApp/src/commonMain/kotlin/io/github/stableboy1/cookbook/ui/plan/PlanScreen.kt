@@ -1,5 +1,6 @@
 package io.github.stableboy1.cookbook.ui.plan
 
+import io.github.stableboy1.cookbook.ui.shopping.ClearListDialog
 import androidx.compose.foundation.clickable
 import io.github.stableboy1.cookbook.ui.components.readableWidth
 import androidx.compose.foundation.layout.Arrangement
@@ -257,13 +258,10 @@ fun PlanScreen(
     }
 
     if (confirmClear) {
-        AlertDialog(
-            onDismissRequest = { confirmClear = false },
-            title = { Text(stringResource(Res.string.shopping_clear_all)) },
-            confirmButton = {
-                TextButton(onClick = { shopping.clearAll(); confirmClear = false }) { Text(stringResource(Res.string.shopping_clear_basket)) }
-            },
-            dismissButton = { TextButton(onClick = { confirmClear = false }) { Text(stringResource(Res.string.cancel)) } },
+        ClearListDialog(
+            count = ShoppingList.combine(shoppingItems.orEmpty()) { it }.size,
+            onClear = { shopping.clearAll(); confirmClear = false },
+            onDismiss = { confirmClear = false },
         )
     }
 

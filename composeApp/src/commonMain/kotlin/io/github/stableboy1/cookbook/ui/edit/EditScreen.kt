@@ -1,5 +1,24 @@
 package io.github.stableboy1.cookbook.ui.edit
 
+import io.github.stableboy1.cookbook.ui.components.popIn
+import androidx.compose.runtime.key
+import androidx.compose.animation.animateContentSize
+import io.github.stableboy1.cookbook.resources.saved
+import androidx.compose.animation.core.Animatable
+import io.github.stableboy1.cookbook.ui.components.Motion
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import io.github.stableboy1.cookbook.ui.components.readableWidth
 import androidx.compose.material.icons.filled.People
@@ -257,6 +276,7 @@ fun EditScreen(
             if (!imeVisible) BottomButtons(
                 step = viewModel.step,
                 saving = viewModel.saving,
+                saved = viewModel.justSaved,
                 onBack = { focusManager.clearFocus(); viewModel.goToStep(viewModel.step - 1) },
                 onNext = { focusManager.clearFocus(); viewModel.goToStep(viewModel.step + 1) },
                 onSave = ::doSave,
@@ -273,12 +293,23 @@ fun EditScreen(
         ) {
             StepIndicator(current = viewModel.step, onSelect = { focusManager.clearFocus(); viewModel.goToStep(it) })
             if (!viewModel.loading) {
-                when (viewModel.step) {
-                    0 -> BasicsStep(viewModel, onTakePicture = picker::takePicture, onPickFromGallery = picker::pickFromGallery)
-                    1 -> IngredientsStep(viewModel)
-                    2 -> StepsStep(viewModel)
-                    3 -> ExtraInfoStep(viewModel)
-                    else -> TagsStep(viewModel)
+                // The next step slides in from the right (from the left when going back), like pages.
+                AnimatedContent(
+                    targetState = viewModel.step,
+                    transitionSpec = {
+                        val forward = targetState > initialState
+                        (slideInHorizontally(tween(Motion.MEDIUM)) { if (forward) it / 3 else -it / 3 } + fadeIn(tween(Motion.MEDIUM)))
+                            .togetherWith(slideOutHorizontally(tween(Motion.MEDIUM)) { if (forward) -it / 3 else it / 3 } + fadeOut(tween(Motion.SHORT)))
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                ) { step ->
+                    when (step) {
+                        0 -> BasicsStep(viewModel, onTakePicture = picker::takePicture, onPickFromGallery = picker::pickFromGallery)
+                        1 -> IngredientsStep(viewModel)
+                        2 -> StepsStep(viewModel)
+                        3 -> ExtraInfoStep(viewModel)
+                        else -> TagsStep(viewModel)
+                    }
                 }
             }
         }
@@ -303,9 +334,21 @@ fun EditScreen(
 
 @Composable
 private fun StepIndicator(current: Int, onSelect: (Int) -> Unit) {
+    // A thin bar under the numbers fills up as you go through the steps.
+    val progress by animateFloatAsState((current + 1f) / stepLabels.size, tween(Motion.MEDIUM))
+    Column {
     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
         stepLabels.forEachIndexed { index, label ->
             val active = index == current
+            val circle by animateColorAsState(
+                if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh,
+                tween(Motion.MEDIUM),
+            )
+            val number by animateColorAsState(
+                if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                tween(Motion.MEDIUM),
+            )
+            val grow by animateFloatAsState(if (active) 1.12f else 1f, spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMediumLow))
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
@@ -316,14 +359,14 @@ private fun StepIndicator(current: Int, onSelect: (Int) -> Unit) {
             ) {
                 Surface(
                     shape = CircleShape,
-                    color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh,
-                    modifier = Modifier.size(30.dp),
+                    color = circle,
+                    modifier = Modifier.size(30.dp).graphicsLayer { scaleX = grow; scaleY = grow },
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Text(
                             (index + 1).toString(),
                             style = MaterialTheme.typography.labelLarge,
-                            color = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = number,
                         )
                     }
                 }
@@ -338,11 +381,42 @@ private fun StepIndicator(current: Int, onSelect: (Int) -> Unit) {
             }
         }
     }
+    LinearProgressIndicator(
+        progress = { progress },
+        drawStopIndicator = {},
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 2.dp, bottom = 6.dp).height(4.dp),
+    )
+    }
+}
+
+/** After saving: a round sage tick pops in where the buttons were, just before the screen closes. */
+@Composable
+private fun SavedTick() {
+    val scale = remember { Animatable(0.4f) }
+    LaunchedEffect(Unit) { scale.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMedium)) }
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(vertical = 12.dp),
+    ) {
+        Surface(
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(56.dp).graphicsLayer { scaleX = scale.value; scaleY = scale.value },
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(Icons.Filled.Check, contentDescription = stringResource(Res.string.saved), tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(30.dp))
+            }
+        }
+    }
 }
 
 @Composable
-private fun BottomButtons(step: Int, saving: Boolean, onBack: () -> Unit, onNext: () -> Unit, onSave: () -> Unit) {
+private fun BottomButtons(step: Int, saving: Boolean, saved: Boolean, onBack: () -> Unit, onNext: () -> Unit, onSave: () -> Unit) {
     Surface(color = MaterialTheme.colorScheme.background) {
+        if (saved) {
+            SavedTick()
+            return@Surface
+        }
         Row(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier
@@ -878,12 +952,16 @@ private fun TagsStep(viewModel: EditViewModel) {
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
     ) {
         StepHint(stringResource(Res.string.tags_hint))
+        // Tags added now pop into the row; the ones the recipe already had stay still.
+        val startTags = remember { viewModel.tags.map { it.lowercase() }.toSet() }
         if (viewModel.tags.isNotEmpty()) {
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.animateContentSize(),
             ) {
                 viewModel.tags.forEach { tag ->
+                    key(tag) {
                     InputChip(
                         selected = true,
                         onClick = { viewModel.removeTag(tag) },
@@ -900,8 +978,9 @@ private fun TagsStep(viewModel: EditViewModel) {
                             selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
                             selectedTrailingIconColor = MaterialTheme.colorScheme.onPrimary,
                         ),
-                        modifier = Modifier.height(40.dp),
+                        modifier = Modifier.popIn(tag.lowercase() !in startTags).height(40.dp),
                     )
+                    }
                 }
             }
         }

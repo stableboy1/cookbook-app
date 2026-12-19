@@ -467,6 +467,16 @@ class RecipeRepository(
 
     suspend fun setWelcomeSeen() = dao.putSetting(SettingEntity(KEY_WELCOME_SEEN, "true"))
 
+    /** How often a recipe was cooked to the end in cooking mode (kept with the settings, no schema change). */
+    fun observeTimesCooked(recipeId: Long): Flow<Int> =
+        dao.observeSetting(KEY_COOKED_PREFIX + recipeId).map { it?.toIntOrNull() ?: 0 }
+
+    suspend fun addTimeCooked(recipeId: Long): Int {
+        val now = (dao.observeSetting(KEY_COOKED_PREFIX + recipeId).first()?.toIntOrNull() ?: 0) + 1
+        dao.putSetting(SettingEntity(KEY_COOKED_PREFIX + recipeId, now.toString()))
+        return now
+    }
+
     /**
      * How many recipes were added since the last backup (export, or import of a backup file),
      * or null while that's fewer than [BACKUP_REMINDER_AFTER]. Photos only live on the phone.
@@ -526,6 +536,7 @@ class RecipeRepository(
         private const val KEY_LANGUAGE = "language"
         private const val KEY_FEED_SEEN = "feed_seen"
         private const val KEY_WELCOME_SEEN = "welcome_seen"
+        private const val KEY_COOKED_PREFIX = "cooked_"
         private const val KEY_BACKUP_MARK = "backup_mark"
 
         /** Remind about a backup after this many recipes were added since the last one. */

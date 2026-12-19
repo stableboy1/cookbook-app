@@ -66,6 +66,14 @@ class DetailViewModel(
         viewModelScope.launch { repository.setVegetarian(recipeId, on) }
     }
 
+    /** Times cooked to the end, shown when cooking mode finishes. */
+    val timesCooked: StateFlow<Int> = repository.observeTimesCooked(recipeId)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+
+    fun markCooked() {
+        viewModelScope.launch { repository.addTimeCooked(recipeId) }
+    }
+
     fun setRating(rating: Int?) {
         viewModelScope.launch { repository.setRating(recipeId, rating) }
     }

@@ -555,4 +555,18 @@
     <string name="push_sign_in">Sign in under Account and friends first.</string>
     <string name="push_failed">Couldn’t turn on notifications. Try again later.</string>
     <string name="push_on">Notifications are on</string>
+    <string name="saved">Saved</string>
+    <string name="cooked_enjoy">Enjoy your meal!</string>
+    <string name="cooked_how_was_it">How was it?</string>
+    <string name="cooked_close">Back to the recipe</string>
+    <plurals name="cooked_times">
+        <item quantity="one">You’ve cooked this %1$d time</item>
+        <item quantity="other">You’ve cooked this %1$d times</item>
+    </plurals>
+    <string name="shopping_clear_list">Clear list</string>
+    <string name="shopping_clear_all_title">Clear the whole list?</string>
+    <plurals name="shopping_clear_all_body">
+        <item quantity="one">This removes %1$d item, also from your basket. It can’t be undone.</item>
+        <item quantity="other">This removes all %1$d items, also the ones in your basket. It can’t be undone.</item>
+    </plurals>
 </resources>

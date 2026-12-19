@@ -1,5 +1,8 @@
 package io.github.stableboy1.cookbook.ui.timer
 
+import io.github.stableboy1.cookbook.ui.components.popIn
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.key
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -65,12 +68,18 @@ private val doneColor = Color(0xFFB5452F)
 /** Running timers, stacked above the bottom of the screen. Shows nothing when there are none. */
 @Composable
 fun RunningTimers(timers: List<KitchenTimer>, manager: TimerManager, modifier: Modifier = Modifier) {
+    // Timers already running when this screen opened stay still; new ones pop in (where the clock lands).
+    val known = remember { timers.map { it.id }.toSet() }
     if (timers.isEmpty()) return
     Column(
         verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).animateContentSize(),
     ) {
-        timers.forEach { timer -> TimerBar(timer, manager) }
+        timers.forEach { timer ->
+            key(timer.id) {
+                Box(Modifier.popIn(timer.id !in known)) { TimerBar(timer, manager) }
+            }
+        }
     }
 }
 

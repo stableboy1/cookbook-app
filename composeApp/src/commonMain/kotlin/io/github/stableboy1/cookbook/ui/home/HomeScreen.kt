@@ -1,5 +1,15 @@
 package io.github.stableboy1.cookbook.ui.home
 
+import io.github.stableboy1.cookbook.ui.components.sharedElement
+import io.github.stableboy1.cookbook.ui.components.justSavedGlow
+import io.github.stableboy1.cookbook.ui.components.Motion
+import io.github.stableboy1.cookbook.ui.components.LocalNavAnimation
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -332,8 +342,17 @@ fun HomeScreen(
                     viewModel.clearChips()
                     viewModel.selectCollection(null)
                 })
-                viewMode == ViewMode.GRID -> RecipeGrid(list, gridState, onOpenRecipe)
-                else -> RecipeList(list, listState, onOpenRecipe)
+                // Switching view: photos and titles glide from the grid into the list and back.
+                else -> AnimatedContent(
+                    targetState = viewMode,
+                    transitionSpec = { fadeIn(tween(Motion.MEDIUM)).togetherWith(fadeOut(tween(Motion.MEDIUM))).using(null) },
+                    modifier = Modifier.fillMaxSize(),
+                ) { mode ->
+                    val navAnimation = LocalNavAnimation.current
+                    CompositionLocalProvider(LocalNavAnimation provides if (transition.isRunning) this else navAnimation) {
+                        if (mode == ViewMode.GRID) RecipeGrid(list, gridState, onOpenRecipe) else RecipeList(list, listState, onOpenRecipe)
+                    }
+                }
             }
         }
     }
@@ -443,7 +462,7 @@ private fun RecipeGrid(recipes: List<RecipeSummary>, state: LazyGridState, onOpe
             val press = remember { MutableInteractionSource() }
             Card(
                 onClick = { onOpen(recipe.id) },
-                modifier = Modifier.animateItem().pressFeedback(press),
+                modifier = Modifier.animateItem().justSavedGlow(recipe.id, MaterialTheme.shapes.medium).pressFeedback(press),
                 interactionSource = press,
                 shape = MaterialTheme.shapes.medium,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
@@ -465,6 +484,7 @@ private fun RecipeGrid(recipes: List<RecipeSummary>, state: LazyGridState, onOpe
                         style = MaterialTheme.typography.titleMedium,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.sharedElement("home-title-${recipe.id}"),
                     )
                     if (recipe.tags.isNotEmpty()) {
                         Text(
@@ -494,7 +514,7 @@ private fun RecipeList(recipes: List<RecipeSummary>, state: LazyListState, onOpe
             val press = remember { MutableInteractionSource() }
             Card(
                 onClick = { onOpen(recipe.id) },
-                modifier = Modifier.animateItem().pressFeedback(press),
+                modifier = Modifier.animateItem().justSavedGlow(recipe.id, MaterialTheme.shapes.medium).pressFeedback(press),
                 interactionSource = press,
                 shape = MaterialTheme.shapes.medium,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
@@ -512,6 +532,7 @@ private fun RecipeList(recipes: List<RecipeSummary>, state: LazyListState, onOpe
                             style = MaterialTheme.typography.titleMedium,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.sharedElement("home-title-${recipe.id}"),
                         )
                         recipe.totalMinutes?.let { minutes ->
                             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {

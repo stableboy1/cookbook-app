@@ -69,6 +69,10 @@ class EditViewModel(
     var saving by mutableStateOf(false)
         private set
 
+    /** Saved: the Save button shows a tick for a moment before the screen closes. */
+    var justSaved by mutableStateOf(false)
+        private set
+
     /** Key of a newly added row that should get keyboard focus. */
     var focusRowKey by mutableStateOf<Long?>(null)
         private set
@@ -433,6 +437,8 @@ class EditViewModel(
                 repository.clearDraft()
                 newPhotos.filter { it != photoPath }.forEach { repository.deletePhoto(it) }
                 originalPhoto?.let { if (it != photoPath) repository.deletePhoto(it) }
+                justSaved = true
+                delay(SAVED_TICK_MS)
                 onSaved(id)
             } catch (e: CancellationException) {
                 throw e
@@ -463,6 +469,7 @@ class EditViewModel(
     }
 
     companion object {
+        const val SAVED_TICK_MS = 550L
         const val LAST_STEP = 4
 
         /** Quick choices in the unit dropdown (metric first). */

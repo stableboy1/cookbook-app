@@ -553,4 +553,18 @@
     <string name="push_sign_in">Meld je eerst aan bij Account en vrienden.</string>
     <string name="push_failed">Meldingen aanzetten lukte niet. Probeer het later opnieuw.</string>
     <string name="push_on">Meldingen staan aan</string>
+    <string name="saved">Opgeslagen</string>
+    <string name="cooked_enjoy">Smakelijk!</string>
+    <string name="cooked_how_was_it">Hoe was het?</string>
+    <string name="cooked_close">Terug naar het recept</string>
+    <plurals name="cooked_times">
+        <item quantity="one">Je hebt dit %1$d keer gekookt</item>
+        <item quantity="other">Je hebt dit %1$d keer gekookt</item>
+    </plurals>
+    <string name="shopping_clear_list">Lijst wissen</string>
+    <string name="shopping_clear_all_title">Hele lijst wissen?</string>
+    <plurals name="shopping_clear_all_body">
+        <item quantity="one">Dit verwijdert %1$d item, ook uit je mandje. Dit kan niet ongedaan worden.</item>
+        <item quantity="other">Dit verwijdert alle %1$d items, ook die in je mandje. Dit kan niet ongedaan worden.</item>
+    </plurals>
 </resources>
