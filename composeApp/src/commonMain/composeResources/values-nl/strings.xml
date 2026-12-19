@@ -567,4 +567,5 @@
         <item quantity="one">Dit verwijdert %1$d item, ook uit je mandje. Dit kan niet ongedaan worden.</item>
         <item quantity="other">Dit verwijdert alle %1$d items, ook die in je mandje. Dit kan niet ongedaan worden.</item>
     </plurals>
+    <string name="continue_close">“Verder met” verbergen</string>
 </resources>

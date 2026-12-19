@@ -325,7 +325,7 @@ fun HomeScreen(
                 // Keeps the last recipe while it slides away.
                 var shown by remember { mutableStateOf<RecipeSummary?>(null) }
                 continueWith?.let { shown = it }
-                shown?.let { r -> ContinueCard(r, onOpen = { onOpenRecipe(r.id) }) }
+                shown?.let { r -> ContinueCard(r, onOpen = { onOpenRecipe(r.id) }, onClose = viewModel::closeContinue) }
             }
             AnimatedVisibility(backupReminder != null) {
                 // Keeps the last number while it slides away.

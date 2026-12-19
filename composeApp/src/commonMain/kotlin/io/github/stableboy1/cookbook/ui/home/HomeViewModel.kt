@@ -77,6 +77,10 @@ class HomeViewModel(private val repository: RecipeRepository) : ViewModel() {
     val lastOpened: StateFlow<RecipeSummary?> =
         repository.observeLastOpened().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    fun closeContinue() {
+        viewModelScope.launch { repository.closeContinue() }
+    }
+
     /** A recipe left unsaved when Android closed the app (Home offers to continue it). */
     val draft: StateFlow<EditDraft?> =
         repository.observeDraft().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)

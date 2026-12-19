@@ -1,5 +1,7 @@
 package io.github.stableboy1.cookbook.ui.home
 
+import io.github.stableboy1.cookbook.resources.continue_close
+import androidx.compose.material3.IconButton
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -441,7 +443,7 @@ private fun SectionTitle(text: String) {
 
 /** "Continue with …": the recipe opened last, one tap away. */
 @Composable
-internal fun ContinueCard(recipe: RecipeSummary, onOpen: () -> Unit) {
+internal fun ContinueCard(recipe: RecipeSummary, onOpen: () -> Unit, onClose: () -> Unit) {
     Card(
         onClick = onOpen,
         shape = MaterialTheme.shapes.large,
@@ -458,7 +460,11 @@ internal fun ContinueCard(recipe: RecipeSummary, onOpen: () -> Unit) {
                 }
                 Text(recipe.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.padding(end = 16.dp))
+            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null)
+            // Not interested: hide it until another recipe is opened.
+            IconButton(onClick = onClose) {
+                Icon(Icons.Filled.Close, contentDescription = stringResource(Res.string.continue_close))
+            }
         }
     }
 }

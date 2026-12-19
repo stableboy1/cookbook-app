@@ -166,9 +166,16 @@ class RecipeRepository(
     )
 
     /** The recipe opened most recently, for "Continue with" on Home. */
-    fun observeLastOpened(): Flow<RecipeSummary?> = dao.observeLastOpened().map { r ->
-        r?.let { RecipeSummary(it.id, it.title, photoStorage.resolvePhoto(it.photoPath), it.isFavorite, emptyList(), it.vegetarian) }
-    }
+    /** The recipe opened last, unless "Continue with" was closed after that (then it's back once another recipe opens). */
+    fun observeLastOpened(): Flow<RecipeSummary?> =
+        combine(dao.observeLastOpened(), dao.observeSetting(KEY_CONTINUE_CLOSED)) { r, closed ->
+            val closedAt = closed?.toLongOrNull() ?: 0L
+            r?.takeIf { (it.lastOpenedAt ?: 0L) > closedAt }
+                ?.let { RecipeSummary(it.id, it.title, photoStorage.resolvePhoto(it.photoPath), it.isFavorite, emptyList(), it.vegetarian) }
+        }
+
+    @OptIn(ExperimentalTime::class)
+    suspend fun closeContinue() = dao.putSetting(SettingEntity(KEY_CONTINUE_CLOSED, Clock.System.now().toEpochMilliseconds().toString()))
 
     @OptIn(ExperimentalTime::class)
     suspend fun markOpened(id: Long) = dao.setLastOpened(id, Clock.System.now().toEpochMilliseconds())
@@ -537,6 +544,7 @@ class RecipeRepository(
         private const val KEY_FEED_SEEN = "feed_seen"
         private const val KEY_WELCOME_SEEN = "welcome_seen"
         private const val KEY_COOKED_PREFIX = "cooked_"
+        private const val KEY_CONTINUE_CLOSED = "continue_closed"
         private const val KEY_BACKUP_MARK = "backup_mark"
 
         /** Remind about a backup after this many recipes were added since the last one. */

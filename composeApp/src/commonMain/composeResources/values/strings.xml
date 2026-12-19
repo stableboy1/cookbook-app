@@ -569,4 +569,5 @@
         <item quantity="one">This removes %1$d item, also from your basket. It can’t be undone.</item>
         <item quantity="other">This removes all %1$d items, also the ones in your basket. It can’t be undone.</item>
     </plurals>
+    <string name="continue_close">Hide “Continue with”</string>
 </resources>
