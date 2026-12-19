@@ -1,0 +1,21 @@
+name: Diagnose
+# One-off read-only check: do recent posts have a stored photo? Prints no names or ids.
+on:
+  push:
+    branches: ["claude/**"]
+    paths: [".github/workflows/diag.yml"]
+  workflow_dispatch:
+jobs:
+  posts:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Recent posts and their photos
+        env:
+          TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          q="select to_char(p.created_at,'MM-DD HH24:MI') as at, p.recipient is null as to_feed, coalesce((p.recipe->>'photoOnly')::boolean,false) as photo_only, p.photo_path is not null as has_path, exists(select 1 from storage.objects o where o.bucket_id='post-photos' and o.name=p.photo_path) as stored from public.posts p order by p.created_at desc limit 12"
+          body=$(jq -n --arg q "$q" '{query:$q}')
+          out=$(curl -sS -X POST "https://api.supabase.com/v1/projects/mffybfrcbfotryaeprvm/database/query" -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d "$body")
+          echo "$out"
+          echo "$out" | jq -c '.[]?' | while read -r l; do echo "::notice::$l"; done
+          echo "::notice::raw ${out:0:300}"
