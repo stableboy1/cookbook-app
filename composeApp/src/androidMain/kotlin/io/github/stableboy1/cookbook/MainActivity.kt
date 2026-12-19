@@ -16,6 +16,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import io.github.stableboy1.cookbook.platform.AndroidTimerAlarm
+import io.github.stableboy1.cookbook.push.AndroidPush
+import kotlinx.coroutines.CompletableDeferred
 import io.github.stableboy1.cookbook.timer.AppVisibility
 
 class MainActivity : ComponentActivity() {
@@ -28,6 +30,23 @@ class MainActivity : ComponentActivity() {
     /** Asked once, the first time a kitchen timer starts (Android 13+). */
     private val notificationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+
+    /** "Notifications on this device" in Settings: Android's question, answered here. */
+    private var pushPermissionAnswer: CompletableDeferred<Boolean>? = null
+    private val pushPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            pushPermissionAnswer?.complete(granted)
+            pushPermissionAnswer = null
+        }
+
+    private suspend fun askPushPermission(): Boolean {
+        if (android.os.Build.VERSION.SDK_INT < 33) return true
+        pushPermissionAnswer?.cancel()
+        val answer = CompletableDeferred<Boolean>()
+        pushPermissionAnswer = answer
+        pushPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        return answer.await()
+    }
 
     private fun askNotificationPermissionOnce() {
         if (android.os.Build.VERSION.SDK_INT < 33) return
@@ -65,6 +84,8 @@ class MainActivity : ComponentActivity() {
             incomingText = intent.sharedText()
         }
         val container = (application as CookbookApplication).container
+        (container.push as? AndroidPush)?.askPermission = ::askPushPermission
+        if (savedInstanceState == null) intent.getStringExtra(EXTRA_OPEN)?.let { container.push.opened.value = it }
         setContent {
             App(
                 container,
@@ -81,6 +102,18 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         intent.openedFile()?.let { incomingFile = it }
         intent.sharedText()?.let { incomingText = it }
+        intent.getStringExtra(EXTRA_OPEN)?.let { (application as CookbookApplication).container.push.opened.value = it }
+    }
+
+    override fun onDestroy() {
+        val push = (application as CookbookApplication).container.push as? AndroidPush
+        if (push?.askPermission == ::askPushPermission) push.askPermission = null
+        super.onDestroy()
+    }
+
+    companion object {
+        /** From a tapped push notification: which screen to open. */
+        const val EXTRA_OPEN = "yummi_open"
     }
 
     private fun Intent.openedFile(): String? =

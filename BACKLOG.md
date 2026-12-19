@@ -54,8 +54,9 @@
 - Recipe text size Smaller / Normal / Larger (Settings); tablet layouts (two columns on the recipe page, centered screens)
 - Web import fills servings and time; Feed: one “New post” button; “I made this” without a photo
 
-## Next
-- iPhone web app (PWA) on Cloudflare Pages: see the plan doc
+## Before sharing with friends (Dec 19)
+- App renamed to Yummi (app, web app, site, texts); invites and shared recipes carry the download link; Play Protect tip on the site
+- Push notifications: Settings switch “Notifications on this device”; Android via Firebase (needs Seppe’s Firebase app values + `FIREBASE_SERVICE_ACCOUNT` secret), iPhone/iPad via Web Push from the Home Screen app; sent by the `push` Edge Function
 
 ## Milestone 2 (done)
 - Tag filters combine (AND) with “Clear tags”; sort: favorites first (default), newest first, A to Z
@@ -67,7 +68,7 @@
 - iOS: Xcode project, camera/photo library picker, export/import picker, share sheet, language switch, CI build on macOS
 
 ## Later / ideas
-- Push notifications (friend requests, comments)
+- Keep the Supabase server awake from Cloudflare (a scheduled Worker) once the repo is private again; today a GitHub Actions job pings it
 - “Download my data” for the online account; own email sender (Brevo) for password reset mails
 - Keep an unsaved draft if Android closes the app while the camera is open
 - Accessibility pass (much later): TalkBack labels on icon-only buttons, 48 dp tap targets

@@ -15,6 +15,7 @@ import io.github.stableboy1.cookbook.platform.WebBridge
 import io.github.stableboy1.cookbook.platform.WebFonts
 import io.github.stableboy1.cookbook.platform.WebPhotoFetcher
 import io.github.stableboy1.cookbook.platform.WebPhotoStorage
+import io.github.stableboy1.cookbook.platform.WebPush
 import io.github.stableboy1.cookbook.platform.WebTimerAlarm
 import io.github.stableboy1.cookbook.platform.themeBackgroundHook
 import kotlinx.browser.document
@@ -38,7 +39,7 @@ fun main() {
         Room.databaseBuilder<AppDatabase>(name = DATABASE_NAME).setDriver(WebWorkerSQLiteDriver(createWorker())),
     )
     themeBackgroundHook = { argb -> setThemeColorJs("#" + (argb and 0xFFFFFF).toString(16).padStart(6, '0')) }
-    val container = AppContainer(database, WebPhotoStorage(), WebTimerAlarm)
+    val container = AppContainer(database, WebPhotoStorage(), WebTimerAlarm, WebPush)
     // Recipes only live in this browser: ask it not to clear them when space runs low.
     MainScope().launch { WebBridge.persistStorage() }
     keepLoadingOnTop()

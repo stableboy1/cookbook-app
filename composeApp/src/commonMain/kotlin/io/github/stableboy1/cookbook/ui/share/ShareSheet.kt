@@ -1,5 +1,6 @@
 package io.github.stableboy1.cookbook.ui.share
 
+import io.github.stableboy1.cookbook.social.UpdateCheck
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -70,7 +71,7 @@ fun rememberShareRecipe(backup: BackupService, onFailed: () -> Unit): (Recipe, S
         ingredients = stringResource(Res.string.section_ingredients),
         steps = stringResource(Res.string.section_steps),
         extraInfo = stringResource(Res.string.section_extra_info),
-        footer = stringResource(Res.string.share_footer),
+        footer = stringResource(Res.string.share_footer, UpdateCheck.SITE),
         units = unitLabels(),
     )
     val chooserTitle = stringResource(Res.string.share_chooser)

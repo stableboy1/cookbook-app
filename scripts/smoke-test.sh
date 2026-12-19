@@ -299,7 +299,7 @@ else
   launch
 fi
 
-wait_for "Seppe’s cookbook"
+wait_for "Yummi"
 sleep 2
 check_alive
 shot home
@@ -629,7 +629,7 @@ check_alive
 # Milestone 2 + filters: tags and sort are in the Filter sheet, the chosen ones show on Home.
 tap "Back"
 launch
-wait_for "Seppe’s cookbook"
+wait_for "Yummi"
 tap "Filter"
 wait_for "Filter recipes"
 if [ -n "$(find_node "Find a tag")" ]; then
@@ -686,7 +686,7 @@ adb shell input keyevent 4
 sleep 1
 check_alive
 tap "Back"
-wait_for "Seppe’s cookbook"
+wait_for "Yummi"
 tap_prefix "Weeknight"
 sleep 1
 shot home-collection
@@ -743,7 +743,7 @@ sleep 2
 shot shopping-ticked
 check_alive
 tap "Back"
-wait_for "Seppe’s cookbook"
+wait_for "Yummi"
 
 open_settings_item "Manage tags"
 wait_for "Breakfast"
@@ -759,7 +759,7 @@ sleep 2
 check_alive
 shot settings-dark
 tap "Back"
-wait_for "Seppe’s cookbook"
+wait_for "Yummi"
 shot home-dark
 open_recipe "Test pancakes"
 wait_for "Edit"
@@ -846,7 +846,7 @@ if has_part social; then
 # the app starts fine with the online part).
 adb shell am force-stop "$PKG"
 launch
-wait_for "Seppe’s cookbook"
+wait_for "Yummi"
 tap "Feed"
 tap "Sign in or create an account"
 wait_for "Create account"

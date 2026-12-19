@@ -390,6 +390,21 @@
     return null;
   }
 
+  // ---------- push notifications (Web Push; on iPhone/iPad only from the Home Screen) ----------
+  // Which screen a tapped notification asked for: from the address (new window) or the worker.
+  let pendingOpen = null;
+  try { pendingOpen = new URLSearchParams(location.search).get('open'); } catch (e) { /* none */ }
+  try {
+    navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.open) pendingOpen = String(e.data.open); });
+  } catch (e) { /* no workers */ }
+  let pushAsk = null;
+  function b64urlBytes(s) {
+    const b64 = (s + '==='.slice((s.length + 3) % 4)).replace(/-/g, '+').replace(/_/g, '/');
+    return fromB64(b64);
+  }
+  const isApple = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.userAgent));
+  const standalone = () => navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+
   globalThis.cookbookWeb = {
     // Photos
     photoGet: (name) => getBytes(name).then((b) => (b ? toB64(b) : null), fail),
@@ -584,6 +599,36 @@
         Object.defineProperty(navigator, 'language', { configurable: true, get: () => code });
       } catch (e) { /* keep the browser's */ }
     },
+    // Push notifications. '' = works here, else ADD_TO_HOME_SCREEN or NOT_SUPPORTED.
+    pushProblem: () => {
+      const ok = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+      if (isApple() && !standalone()) return 'ADD_TO_HOME_SCREEN';
+      return ok ? '' : 'NOT_SUPPORTED';
+    },
+    // Called inside the tap: Safari only asks when the question starts from a tap.
+    pushStartPermission: () => {
+      try { if (Notification.permission === 'default') pushAsk = Notification.requestPermission(); } catch (e) { /* old Safari */ }
+    },
+    // The subscription as JSON, or 'ERR:BLOCKED' / 'ERR:FAILED'.
+    pushRegister: async (ask, key) => {
+      try {
+        let perm = Notification.permission;
+        if (perm === 'default' && ask) perm = await (pushAsk || Notification.requestPermission());
+        pushAsk = null;
+        if (perm !== 'granted') return 'ERR:BLOCKED';
+        const reg = await navigator.serviceWorker.ready;
+        let sub = await reg.pushManager.getSubscription();
+        if (!sub) {
+          if (!key) return 'ERR:FAILED';
+          sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64urlBytes(key) });
+        }
+        return JSON.stringify(sub.toJSON());
+      } catch (e) {
+        console.warn('cookbookWeb push', e);
+        return 'ERR:FAILED';
+      }
+    },
+    pushTakeOpened: () => { const v = pendingOpen; pendingOpen = null; return v || ''; },
     version: () => String(globalThis.cookbookVersion || ''),
     isPhone: () => /iPhone|iPad|iPod|Android/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.userAgent)),
     // For tests

@@ -1,5 +1,19 @@
 package io.github.stableboy1.cookbook.ui.settings
 
+import io.github.stableboy1.cookbook.platform.PushException
+import io.github.stableboy1.cookbook.platform.PushProblem
+import io.github.stableboy1.cookbook.social.PushNotifications
+import io.github.stableboy1.cookbook.social.SocialException
+import io.github.stableboy1.cookbook.social.SocialProblem
+import io.github.stableboy1.cookbook.resources.push_blocked
+import io.github.stableboy1.cookbook.resources.push_failed
+import io.github.stableboy1.cookbook.resources.push_hint
+import io.github.stableboy1.cookbook.resources.push_home_screen
+import io.github.stableboy1.cookbook.resources.push_on
+import io.github.stableboy1.cookbook.resources.push_sign_in
+import io.github.stableboy1.cookbook.resources.push_title
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.runtime.collectAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -155,6 +169,7 @@ fun SettingsScreen(
     onManageTags: () -> Unit,
     onFriends: () -> Unit,
     onWelcome: () -> Unit = {},
+    push: PushNotifications? = null,
 ) {
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val keepScreenOn by viewModel.keepScreenOn.collectAsStateWithLifecycle()
@@ -205,7 +220,10 @@ fun SettingsScreen(
                 color = MaterialTheme.colorScheme.surfaceContainerLowest,
                 modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth(),
             ) {
-                LinkRow(Icons.Filled.People, Res.string.friends_row, Res.string.friends_row_hint, onFriends)
+                Column {
+                    LinkRow(Icons.Filled.People, Res.string.friends_row, Res.string.friends_row_hint, onFriends)
+                    if (push != null) PushRow(push, snackbar)
+                }
             }
 
             SectionTitle(stringResource(Res.string.settings_appearance))
@@ -458,5 +476,58 @@ private fun Hint(text: String) {
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 12.dp),
+    )
+}
+
+/** "Notifications on this device": asks permission in the tap, then registers with the server. */
+@Composable
+private fun PushRow(push: PushNotifications, snackbar: SnackbarHostState) {
+    val problem = push.problem
+    if (problem == PushProblem.NOT_SUPPORTED) return
+    val enabledFlow = remember { push.enabled }
+    val enabled by enabledFlow.collectAsState(initial = null)
+    val on = enabled ?: return
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    RowDivider()
+    if (problem == PushProblem.ADD_TO_HOME_SCREEN) {
+        Text(
+            stringResource(Res.string.push_home_screen),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
+        )
+        return
+    }
+    SwitchRow(
+        title = stringResource(Res.string.push_title),
+        subtitle = stringResource(Res.string.push_hint),
+        checked = on,
+        onCheckedChange = { want ->
+            if (busy) return@SwitchRow
+            if (want) push.startPermissionRequest()
+            busy = true
+            scope.launch {
+                val message = try {
+                    if (want) {
+                        push.turnOn()
+                        getString(Res.string.push_on)
+                    } else {
+                        push.turnOff()
+                        null
+                    }
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: PushException) {
+                    getString(if (e.problem == PushProblem.BLOCKED) Res.string.push_blocked else Res.string.push_failed)
+                } catch (e: SocialException) {
+                    getString(if (e.problem == SocialProblem.SIGNED_OUT) Res.string.push_sign_in else Res.string.push_failed)
+                } finally {
+                    busy = false
+                }
+                message?.let { snackbar.showSnackbar(it) }
+            }
+        },
+        icon = Icons.Filled.Notifications,
     )
 }

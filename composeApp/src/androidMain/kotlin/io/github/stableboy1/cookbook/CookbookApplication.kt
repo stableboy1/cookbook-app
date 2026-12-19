@@ -11,6 +11,7 @@ import io.github.stableboy1.cookbook.data.buildDatabase
 import io.github.stableboy1.cookbook.platform.AndroidPhotoStorage
 import io.github.stableboy1.cookbook.platform.AndroidTimerAlarm
 import io.github.stableboy1.cookbook.platform.AppContext
+import io.github.stableboy1.cookbook.push.AndroidPush
 
 class CookbookApplication : Application() {
 
@@ -26,6 +27,11 @@ class CookbookApplication : Application() {
                 .setDriver(BundledSQLiteDriver())
                 .setQueryCoroutineContext(Dispatchers.IO),
         )
-        container = AppContainer(database, AndroidPhotoStorage(applicationContext), AndroidTimerAlarm(applicationContext))
+        container = AppContainer(
+            database,
+            AndroidPhotoStorage(applicationContext),
+            AndroidTimerAlarm(applicationContext),
+            AndroidPush(applicationContext),
+        )
     }
 }

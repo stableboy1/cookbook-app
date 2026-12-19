@@ -8,7 +8,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class RecipeShareTextTest {
-    private val labels = ShareLabels("Ingrediënten", "Stappen", "Extra info", "— uit Seppe’s cookbook", mapOf("tbsp" to "el"))
+    private val labels = ShareLabels("Ingrediënten", "Stappen", "Extra info", "— uit Yummi, download de app: https://seppes-cookbook.pages.dev", mapOf("tbsp" to "el"))
 
     private val recipe = Recipe(
         id = 1,
@@ -44,7 +44,7 @@ class RecipeShareTextTest {
             Extra info
             Cook the chicken 15 minutes.
 
-            — uit Seppe’s cookbook
+            — uit Yummi, download de app: https://seppes-cookbook.pages.dev
             """.trimIndent(),
             RecipeShareText.build(recipe, labels, includeExtraInfo = true),
         )
@@ -53,6 +53,6 @@ class RecipeShareTextTest {
     @Test
     fun titleOnlyWithoutExtraInfo() {
         val bare = recipe.copy(ingredients = emptyList(), steps = emptyList(), tags = emptyList())
-        assertEquals("Chicken curry\n\n— uit Seppe’s cookbook", RecipeShareText.build(bare, labels, includeExtraInfo = false))
+        assertEquals("Chicken curry\n\n— uit Yummi, download de app: https://seppes-cookbook.pages.dev", RecipeShareText.build(bare, labels, includeExtraInfo = false))
     }
 }

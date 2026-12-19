@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Seppe’s cookbook</string>
+    <string name="app_name">Yummi</string>
     <string name="timer_channel_done">Timer klaar</string>
+    <string name="push_channel">Vrienden en berichten</string>
 </resources>

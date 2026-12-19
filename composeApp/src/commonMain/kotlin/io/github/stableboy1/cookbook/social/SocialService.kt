@@ -8,6 +8,7 @@ import io.github.jan.supabase.compose.auth.googleNativeLogin
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.Google
 import io.github.jan.supabase.auth.providers.builtin.Email
+import io.github.stableboy1.cookbook.platform.PushDevice
 import io.github.stableboy1.cookbook.platform.webRedirectUrl
 import io.github.jan.supabase.auth.status.SessionStatus
 import io.github.jan.supabase.createSupabaseClient
@@ -18,6 +19,9 @@ import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.storage.Storage
 import io.github.jan.supabase.storage.storage
+import io.ktor.client.HttpClient
+import io.ktor.client.request.get
+import io.ktor.client.statement.bodyAsText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.Dispatchers
@@ -31,6 +35,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import io.github.jan.supabase.postgrest.query.Order
@@ -279,7 +284,47 @@ class SocialService {
         client.auth.updateUser { password = newPassword }
     }
 
-    suspend fun signOut() = call { client.auth.signOut() }
+    suspend fun signOut() = call {
+        // This device stops getting your push notifications.
+        pushToken?.let { token -> runCatching { unregisterPushDevice(token) } }
+        client.auth.signOut()
+    }
+
+    // ---- Push notifications ----
+
+    /** The device registered for push while signed in (forgotten on sign-out). */
+    var pushToken: String? = null
+        private set
+
+    val isSignedIn: Boolean get() = client.auth.currentUserOrNull() != null
+
+    suspend fun registerPushDevice(device: PushDevice, lang: String) = call {
+        client.postgrest.rpc(
+            "register_push_device",
+            buildJsonObject {
+                put("p_token", device.token)
+                put("p_platform", device.platform)
+                device.subscriptionJson?.let { put("p_subscription", Json.parseToJsonElement(it)) }
+                put("p_lang", lang)
+            },
+        )
+        pushToken = device.token
+    }
+
+    suspend fun unregisterPushDevice(token: String) = call {
+        client.postgrest.rpc("unregister_push_device", buildJsonObject { put("p_token", token) })
+        if (pushToken == token) pushToken = null
+    }
+
+    /** The server's public Web Push key (web app only). */
+    suspend fun webPushKey(): String? = runCatching {
+        withTimeoutOrNull(10_000) {
+            HttpClient(socialHttpEngine()).use { http ->
+                val json = http.get("$SUPABASE_URL/functions/v1/push").bodyAsText()
+                Regex(""""vapidPublicKey"\s*:\s*"([A-Za-z0-9_-]+)"""").find(json)?.groupValues?.get(1)
+            }
+        }
+    }.getOrNull()
 
     /** Removes your photos, then your account (and with it your profile and friendships). */
     suspend fun deleteAccount() = call {
@@ -295,6 +340,7 @@ class SocialService {
         val files = bucket.list(id).map { "$id/${it.name}" }
         if (files.isNotEmpty()) bucket.delete(files)
         client.postgrest.rpc("delete_my_account")
+        pushToken = null
         runCatching { client.auth.signOut() }
         _account.value = Account.SignedOut
     }

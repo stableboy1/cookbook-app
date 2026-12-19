@@ -1,6 +1,6 @@
 # Cookbook
 
-Seppe’s cookbook: a personal, offline recipe app. Android first, iOS later.
+Yummi: a personal, offline recipe app. Android first, iOS later.
 Kotlin Multiplatform + Compose Multiplatform + Material 3, Room (KMP) database.
 
 ## Install on your Android phone

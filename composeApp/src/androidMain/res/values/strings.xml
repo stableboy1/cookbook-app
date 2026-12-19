@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Launcher label. In-app texts live in composeResources. -->
-    <string name="app_name">Seppe’s cookbook</string>
+    <string name="app_name">Yummi</string>
     <!-- Notification channel name (shown in Android settings). -->
     <string name="timer_channel_done">Timer done</string>
+    <string name="push_channel">Friends and messages</string>
 </resources>

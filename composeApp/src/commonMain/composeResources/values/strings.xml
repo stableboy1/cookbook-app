@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_title">Seppe’s cookbook</string>
+    <string name="app_title">Yummi</string>
 
     <!-- Common actions -->
     <string name="back">Back</string>
@@ -66,10 +66,10 @@
     <string name="share_backup">Share backup</string>
     <string name="share_backup_hint">Send a backup by mail or to Drive</string>
     <string name="import_hint">From a backup or the demo file</string>
-    <string name="backup_share_subject">Backup of Seppe’s cookbook</string>
+    <string name="backup_share_subject">Backup of Yummi</string>
     <string name="backup_share_body">A backup of %1$d recipes, with photos. To restore it: open the app, Settings, Import recipes, and choose this file.</string>
     <string name="share_chooser_backup">Send backup via</string>
-    <string name="app_version">Seppe’s cookbook · version %1$s</string>
+    <string name="app_version">Yummi · version %1$s</string>
 
     <!-- Share a recipe -->
     <string name="share">Share</string>
@@ -80,13 +80,13 @@
     <string name="share_include_extra">Include extra info</string>
     <string name="share_button">Share…</string>
     <string name="share_chooser">Share recipe via</string>
-    <string name="share_footer">— from Seppe’s cookbook</string>
+    <string name="share_footer">— from Yummi, get the app: %1$s</string>
     <string name="share_failed">Couldn’t share. Please try again.</string>
     <string name="share_include_file">Add recipe file</string>
-    <string name="share_include_file_hint">People who have Seppe’s cookbook add it with one tap</string>
+    <string name="share_include_file_hint">People who have Yummi add it with one tap</string>
     <string name="share_text_copied_hint">Some apps send only the photo or file. The text is copied too, so you can paste it in the chat.</string>
     <string name="incoming_title">Add to your cookbook?</string>
-    <string name="incoming_body">This file has recipes from Seppe’s cookbook. Recipes you already have are skipped.</string>
+    <string name="incoming_body">This file has recipes from Yummi. Recipes you already have are skipped.</string>
     <string name="incoming_add">Add</string>
     <string name="shared_recipe_added">The recipe is in your cookbook now.</string>
     <string name="shared_recipe_already_there">You already have this recipe.</string>
@@ -223,7 +223,7 @@
     <string name="account_delete_body">Your profile, picture and friends are removed from the server. Your recipes on this phone stay.</string>
     <string name="account_deleted">Account deleted</string>
     <string name="friends_invite">Invite a friend</string>
-    <string name="friends_invite_text">Add me on Seppe’s cookbook: my username is @%1$s</string>
+    <string name="friends_invite_text">Add me on Yummi, the recipe app: my username is @%1$s. Get the app here: %2$s</string>
     <string name="friends_search">Find people by username</string>
     <string name="friends_no_results">Nobody found with that username.</string>
     <string name="friends_incoming">Friend requests</string>
@@ -519,7 +519,7 @@
     <string name="timer_notif_done">%1$s is done</string>
     <string name="timer_notif_more">+%1$d more</string>
     <string name="timer_notif_stop">Stop</string>
-    <string name="web_updates_hint">Updates arrive by themselves the next time you open the app. Removing Cookbook from your Home Screen deletes its recipes, so make a backup first.</string>
+    <string name="web_updates_hint">Updates arrive by themselves the next time you open the app. Removing Yummi from your Home Screen deletes its recipes, so make a backup first.</string>
     <string name="update_check">Check for updates</string>
     <string name="update_checking">Checking…</string>
     <string name="update_latest">You have the latest version</string>
@@ -547,4 +547,12 @@
     <string name="welcome_done">Let’s cook</string>
     <string name="welcome_row">Welcome tour</string>
     <string name="welcome_row_hint">The short intro to what the app can do</string>
+    <!-- Push notifications -->
+    <string name="push_title">Notifications on this device</string>
+    <string name="push_hint">Likes, comments, friend requests and messages, also when the app is closed</string>
+    <string name="push_home_screen">On iPhone and iPad, notifications work once Yummi is on your Home Screen (iOS 16.4 or newer).</string>
+    <string name="push_blocked">Notifications are blocked. Allow them for Yummi in your device’s settings.</string>
+    <string name="push_sign_in">Sign in under Account and friends first.</string>
+    <string name="push_failed">Couldn’t turn on notifications. Try again later.</string>
+    <string name="push_on">Notifications are on</string>
 </resources>

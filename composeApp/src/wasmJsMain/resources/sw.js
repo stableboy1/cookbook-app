@@ -40,3 +40,31 @@ self.addEventListener('fetch', (event) => {
     }
   })());
 });
+
+// Push notifications from friends (likes, comments, messages): shown even when the app is closed.
+self.addEventListener('push', (event) => {
+  let p = {};
+  try { p = event.data ? event.data.json() : {}; } catch (e) { p = { body: event.data ? event.data.text() : '' }; }
+  event.waitUntil(self.registration.showNotification(p.title || 'Yummi', {
+    body: p.body || '',
+    icon: 'icon-192.png',
+    tag: p.id || undefined,
+    data: { open: p.open || 'notifications' },
+  }));
+});
+
+// Tapped: bring the app forward (or open it) on the Feed.
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const open = (event.notification.data && event.notification.data.open) || 'notifications';
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const w of windows) {
+      if (w.url.startsWith(self.registration.scope)) {
+        w.postMessage({ open });
+        return w.focus();
+      }
+    }
+    return self.clients.openWindow(new URL('./?open=' + encodeURIComponent(open), self.registration.scope).href);
+  })());
+});

@@ -48,6 +48,36 @@ jobs:
           # The CLI reads the database password from SUPABASE_DB_PASSWORD.
           run supabase db push --linked --yes
 
+      - name: Push notifications (keys + Edge Function)
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          run() {
+            "$@" > out.log 2>&1 && { cat out.log; return 0; }
+            cat out.log
+            tail -15 out.log | while IFS= read -r line; do echo "::error::${line:0:900}"; done
+            exit 1
+          }
+          REF="$SUPABASE_PROJECT_REF"
+          run supabase secrets list --project-ref "$REF"
+          : > push.env
+          # Web Push keys: made once, then kept (the web app reads the public one from the function).
+          if ! grep -q VAPID_PRIVATE_KEY out.log; then
+            npx --yes web-push@3.6.7 generate-vapid-keys --json > vapid.json
+            echo "VAPID_PUBLIC_KEY=$(jq -r .publicKey vapid.json)" >> push.env
+            echo "VAPID_PRIVATE_KEY=$(jq -r .privateKey vapid.json)" >> push.env
+            rm vapid.json
+          fi
+          # Android: the Firebase service account (GitHub secret FIREBASE_SERVICE_ACCOUNT, the whole JSON file).
+          if [ -n "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo "FCM_SERVICE_ACCOUNT=$(printf '%s' "$FIREBASE_SERVICE_ACCOUNT" | base64 -w0)" >> push.env
+          else
+            echo "::warning::GitHub secret FIREBASE_SERVICE_ACCOUNT is not set yet: Android push notifications stay off."
+          fi
+          if [ -s push.env ]; then run supabase secrets set --env-file push.env --project-ref "$REF"; fi
+          rm -f push.env
+          run supabase functions deploy push --project-ref "$REF" --no-verify-jwt --use-api
+
   keep-awake:
     if: github.event_name == 'schedule'
     runs-on: ubuntu-latest

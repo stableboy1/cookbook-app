@@ -9,7 +9,7 @@ data class ShareRequest(
     val text: String,
     /** Sent as a picture, or null for text only. */
     val photoPath: String?,
-    /** Adds a small file that opens in Seppe’s cookbook (recipe and photo). */
+    /** Adds a small file that opens in Yummi (recipe and photo). */
     val includeRecipeFile: Boolean,
     val chooserTitle: String,
 )

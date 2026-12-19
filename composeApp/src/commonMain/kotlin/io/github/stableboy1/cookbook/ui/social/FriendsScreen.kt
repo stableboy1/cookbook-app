@@ -1,5 +1,6 @@
 package io.github.stableboy1.cookbook.ui.social
 
+import io.github.stableboy1.cookbook.social.UpdateCheck
 import androidx.compose.foundation.clickable
 import io.github.stableboy1.cookbook.ui.components.readableWidth
 import androidx.compose.foundation.layout.Arrangement
@@ -181,7 +182,7 @@ private fun FriendsContent(
     val friends by viewModel.friends.collectAsStateWithLifecycle()
     var removing by remember { mutableStateOf<Profile?>(null) }
     val sharer = rememberRecipeSharer(backup)
-    val inviteText = stringResource(Res.string.friends_invite_text, me.username)
+    val inviteText = stringResource(Res.string.friends_invite_text, me.username, UpdateCheck.SITE)
     val inviteTitle = stringResource(Res.string.friends_invite)
     val chooser = stringResource(Res.string.share_chooser)
     val focus = LocalFocusManager.current

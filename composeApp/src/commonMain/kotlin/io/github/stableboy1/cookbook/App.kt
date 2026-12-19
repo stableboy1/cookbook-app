@@ -190,6 +190,22 @@ private fun AppContent(
         }
         val nav = rememberNavController()
         val appScope = rememberCoroutineScope()
+        // Push notifications: keep this device's registration current (signed in, language).
+        val account by container.social.account.collectAsState()
+        val signedIn = account is Account.SignedIn
+        val languageFlow = remember { container.repository.observeLanguage() }
+        val pushLanguage by languageFlow.collectAsState(initial = null)
+        LaunchedEffect(signedIn, pushLanguage) {
+            if (signedIn && pushLanguage != null) container.pushNotifications.refresh()
+        }
+        // A tapped push notification opens the Feed (or Friends).
+        val pushOpened by container.push.opened.collectAsState()
+        LaunchedEffect(pushOpened) {
+            val target = pushOpened ?: return@LaunchedEffect
+            container.push.opened.value = null
+            if (target == "friends") nav.navigate(FriendsRoute) { launchSingleTop = true }
+            else nav.navigate(FeedRoute) { launchSingleTop = true }
+        }
         val friends by container.social.friends.collectAsState()
         val feed by container.social.feed.collectAsState()
         val feedSeenFlow = remember { container.repository.observeFeedSeen() }
@@ -298,6 +314,7 @@ private fun AppContent(
                     onManageTags = { if (entry.isActive()) nav.navigate(TagsRoute) },
                     onFriends = { if (entry.isActive()) nav.navigate(FriendsRoute) },
                     onWelcome = { welcomeAgain = true },
+                    push = container.pushNotifications,
                 )
             }
             composable<FeedRoute> { entry ->

@@ -1,3 +1,7 @@
 # Minimal Supabase CLI config: migrations in supabase/migrations are pushed by
 # .github/workflows/supabase.yml. The live project settings stay in the dashboard.
 project_id = "cookbook"
+
+# Called by the database trigger (no user token); it only sends notifications that exist, once.
+[functions.push]
+verify_jwt = false

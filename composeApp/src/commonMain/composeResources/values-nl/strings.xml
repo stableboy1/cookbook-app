@@ -2,7 +2,7 @@
 <!-- Dutch. Missing strings fall back to values/strings.xml (English). -->
 <resources>
     <!-- The app's name stays the same in every language. -->
-    <string name="app_title">Seppe’s cookbook</string>
+    <string name="app_title">Yummi</string>
 
     <!-- Common actions -->
     <string name="back">Terug</string>
@@ -65,10 +65,10 @@
     <string name="share_backup">Back-up delen</string>
     <string name="share_backup_hint">Stuur een back-up per mail of naar Drive</string>
     <string name="import_hint">Uit een back-up of het demobestand</string>
-    <string name="backup_share_subject">Back-up van Seppe’s cookbook</string>
+    <string name="backup_share_subject">Back-up van Yummi</string>
     <string name="backup_share_body">Een back-up van %1$d recepten, met foto’s. Terugzetten: open de app, Instellingen, Recepten importeren, en kies dit bestand.</string>
     <string name="share_chooser_backup">Back-up sturen via</string>
-    <string name="app_version">Seppe’s cookbook · versie %1$s</string>
+    <string name="app_version">Yummi · versie %1$s</string>
 
     <!-- Share a recipe -->
     <string name="share">Delen</string>
@@ -79,13 +79,13 @@
     <string name="share_include_extra">Extra info meesturen</string>
     <string name="share_button">Delen…</string>
     <string name="share_chooser">Recept delen via</string>
-    <string name="share_footer">— uit Seppe’s cookbook</string>
+    <string name="share_footer">— uit Yummi, download de app: %1$s</string>
     <string name="share_failed">Delen is mislukt. Probeer het opnieuw.</string>
     <string name="share_include_file">Receptbestand toevoegen</string>
-    <string name="share_include_file_hint">Wie Seppe’s cookbook heeft, voegt het toe met één tik</string>
+    <string name="share_include_file_hint">Wie Yummi heeft, voegt het toe met één tik</string>
     <string name="share_text_copied_hint">Sommige apps sturen alleen de foto of het bestand. De tekst is ook gekopieerd, zodat je hem in het gesprek kunt plakken.</string>
     <string name="incoming_title">Toevoegen aan je kookboek?</string>
-    <string name="incoming_body">Dit bestand bevat recepten uit Seppe’s cookbook. Recepten die je al hebt, worden overgeslagen.</string>
+    <string name="incoming_body">Dit bestand bevat recepten uit Yummi. Recepten die je al hebt, worden overgeslagen.</string>
     <string name="incoming_add">Toevoegen</string>
     <string name="shared_recipe_added">Het recept staat nu in je kookboek.</string>
     <string name="shared_recipe_already_there">Dit recept heb je al.</string>
@@ -221,7 +221,7 @@
     <string name="account_delete_body">Je profiel, foto en vrienden worden van de server verwijderd. Je recepten op deze telefoon blijven.</string>
     <string name="account_deleted">Account verwijderd</string>
     <string name="friends_invite">Nodig een vriend uit</string>
-    <string name="friends_invite_text">Voeg me toe in Seppe’s cookbook: mijn gebruikersnaam is @%1$s</string>
+    <string name="friends_invite_text">Voeg me toe in Yummi, de recepten-app: mijn gebruikersnaam is @%1$s. Download de app hier: %2$s</string>
     <string name="friends_search">Zoek mensen op gebruikersnaam</string>
     <string name="friends_no_results">Niemand gevonden met die gebruikersnaam.</string>
     <string name="friends_incoming">Vriendschapsverzoeken</string>
@@ -517,7 +517,7 @@
     <string name="timer_notif_done">%1$s is klaar</string>
     <string name="timer_notif_more">+%1$d meer</string>
     <string name="timer_notif_stop">Stop</string>
-    <string name="web_updates_hint">Updates komen vanzelf de volgende keer dat je de app opent. Cookbook van je beginscherm verwijderen wist de recepten, dus maak eerst een back-up.</string>
+    <string name="web_updates_hint">Updates komen vanzelf de volgende keer dat je de app opent. Yummi van je beginscherm verwijderen wist de recepten, dus maak eerst een back-up.</string>
     <string name="update_check">Zoeken naar updates</string>
     <string name="update_checking">Even zoeken…</string>
     <string name="update_latest">Je hebt de nieuwste versie</string>
@@ -545,4 +545,12 @@
     <string name="welcome_done">Aan de slag</string>
     <string name="welcome_row">Welkomstrondleiding</string>
     <string name="welcome_row_hint">De korte uitleg over wat de app kan</string>
+    <!-- Push notifications -->
+    <string name="push_title">Meldingen op dit toestel</string>
+    <string name="push_hint">Likes, reacties, vriendschapsverzoeken en berichten, ook als de app dicht is</string>
+    <string name="push_home_screen">Op iPhone en iPad werken meldingen zodra Yummi op je beginscherm staat (iOS 16.4 of nieuwer).</string>
+    <string name="push_blocked">Meldingen zijn geblokkeerd. Sta ze toe voor Yummi in de instellingen van je toestel.</string>
+    <string name="push_sign_in">Meld je eerst aan bij Account en vrienden.</string>
+    <string name="push_failed">Meldingen aanzetten lukte niet. Probeer het later opnieuw.</string>
+    <string name="push_on">Meldingen staan aan</string>
 </resources>
