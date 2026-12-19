@@ -131,7 +131,20 @@
                 try { return a && a.stack ? a.stack : typeof a === 'object' ? JSON.stringify(a) : String(a); } catch (e) { return String(a); }
             }).join(' ');
             log.textContent += line.slice(0, 600) + '\n';
-            if (!log.parentNode) document.documentElement.appendChild(log);
+            if (!log.parentNode) {
+                document.documentElement.appendChild(log);
+                // Copy the whole log in one tap, to paste it into the chat.
+                var copy = document.createElement('button');
+                copy.textContent = 'Copy log';
+                copy.style.cssText = 'position:fixed;right:8px;top:8px;z-index:41;padding:8px 14px;border:0;border-radius:16px;background:#6B8A66;color:#fff;font:600 14px -apple-system,system-ui,sans-serif';
+                copy.onclick = function () {
+                    var text = log.textContent;
+                    var done = function () { copy.textContent = 'Copied ✓'; };
+                    if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () { if (navigator.share) navigator.share({ text: text }); });
+                    else if (navigator.share) navigator.share({ text: text });
+                };
+                document.documentElement.appendChild(copy);
+            }
         };
         ['log', 'warn', 'error'].forEach(function (k) {
             var orig = console[k];

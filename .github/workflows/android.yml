@@ -116,6 +116,7 @@ jobs:
           mkdir -p $DIST/sqlite
           cp /tmp/sqlite/package/dist/{index.mjs,sqlite3-bundler-friendly-*.mjs,sqlite3-worker1-promiser.mjs,sqlite3.wasm,sqlite3-opfs-async-proxy.js,LICENSE.md} $DIST/sqlite/
           printf 'globalThis.cookbookVersion = "0.1.%s";\n' "$GITHUB_RUN_NUMBER" > $DIST/version.js
+          node scripts/skiko-no-tail-call.cjs $DIST  # Safari 27.2 white screen workaround; fails if missing
           mkdir -p out && cp -r $DIST out/app
           du -sh out/app; ls -la out/app
 
