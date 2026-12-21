@@ -1,8 +1,11 @@
 name: Android APK
 
+# Every push builds the same commit twice: Yummi Beta (published right away to the beta app and
+# beta.seppes-cookbook.pages.dev) and the production candidate (parked as the "candidate" release).
+# Production only changes through the Promote workflow (promote.yml). See RELEASING.md.
 on:
   push:
-    branches: ["main", "claude/**"]
+    branches: ["claude/**"]
   workflow_dispatch:
 
 permissions:
@@ -16,6 +19,12 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      matrix:
+        channel: [beta, prod]
+    name: build (${{ matrix.channel }})
+    env:
+      YUMMI_CHANNEL: ${{ matrix.channel }}
     steps:
       - uses: actions/checkout@v4
 
@@ -47,7 +56,8 @@ jobs:
             git config user.email "41898099+github-actions[bot]@users.noreply.github.com"
             git add keystore/release.jks.enc
             git commit -m "New signing key (encrypted; password in GitHub Secrets) [quick]"
-            git push origin "HEAD:${GITHUB_REF_NAME}" || { echo "::error::Couldn't save the new key."; exit 1; }
+            [ "$YUMMI_CHANNEL" = beta ] || { echo "::error::Make the key in the beta build only."; exit 1; }
+          git push origin "HEAD:${GITHUB_REF_NAME}" || { echo "::error::Couldn't save the new key."; exit 1; }
           else
             openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in keystore/release.jks.enc \
               -out keystore/release.jks -pass env:SIGNING_PASSWORD \
@@ -61,7 +71,8 @@ jobs:
           SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
         run: |
           set -o pipefail
-          ./gradlew :composeApp:testReleaseUnitTest :composeApp:assembleRelease --stacktrace 2>&1 | tee build.log || {
+          TESTS=""; [ "$YUMMI_CHANNEL" = beta ] && TESTS=":composeApp:testReleaseUnitTest"  # same code: test once
+          ./gradlew $TESTS :composeApp:assembleRelease --stacktrace 2>&1 | tee build.log || {
             # Show the errors as annotations (job logs can't be read from everywhere).
             grep -E '^e: |^ERROR|What went wrong|Missing class|FAILED|Could not resolve|Caused by' build.log \
               | grep -v '^\s*at ' | head -25 | while IFS= read -r line; do echo "::error::${line:0:900}"; done
@@ -77,11 +88,12 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Cookbook-apk
+          name: apk-${{ matrix.channel }}
           path: out/Cookbook.apk
           if-no-files-found: error
 
       - uses: actions/upload-artifact@v4
+        if: matrix.channel == 'beta'
         with:
           name: room-schemas
           path: composeApp/schemas/
@@ -90,6 +102,12 @@ jobs:
   web:
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    strategy:
+      matrix:
+        channel: [beta, prod]
+    name: web (${{ matrix.channel }})
+    env:
+      YUMMI_CHANNEL: ${{ matrix.channel }}
     steps:
       - uses: actions/checkout@v4
 
@@ -117,11 +135,23 @@ jobs:
           cp /tmp/sqlite/package/dist/{index.mjs,sqlite3-bundler-friendly-*.mjs,sqlite3-worker1-promiser.mjs,sqlite3.wasm,sqlite3-opfs-async-proxy.js,LICENSE.md} $DIST/sqlite/
           printf 'globalThis.cookbookVersion = "0.1.%s";\n' "$GITHUB_RUN_NUMBER" > $DIST/version.js
           node scripts/skiko-no-tail-call.cjs $DIST  # Safari 27.2 white screen workaround; fails if missing
+          if [ "$YUMMI_CHANNEL" = beta ]; then
+            # "Yummi Beta" on the Home Screen, with an orange BETA band on the icon.
+            sed -i 's|<title>Yummi</title>|<title>Yummi Beta</title>|; s|apple-mobile-web-app-title" content="Yummi"|apple-mobile-web-app-title" content="Yummi Beta"|' $DIST/index.html
+            sed -i 's|"name": "Yummi"|"name": "Yummi Beta"|; s|"short_name": "Yummi"|"short_name": "Yummi Beta"|' $DIST/manifest.webmanifest
+            for i in apple-touch-icon.png icon-192.png icon-512.png; do
+              W=$(identify -format %w "$DIST/$i") && H=$(identify -format %h "$DIST/$i") \
+                && convert "$DIST/$i" -fill '#D9822B' -draw "rectangle 0,$((H * 70 / 100)) $W,$H" "$DIST/$i" \
+                || echo "::warning::Beta icon band not drawn for $i"
+            done
+          fi
           mkdir -p out && cp -r $DIST out/app
           du -sh out/app; ls -la out/app
 
+      # Same code in both channels: the browser test runs on the beta build only.
       - name: Open it in Chromium and WebKit (iPhone, iPad)
         id: smoke
+        if: matrix.channel == 'beta'
         continue-on-error: true
         run: |
           npm install --no-save --silent playwright@1
@@ -130,13 +160,13 @@ jobs:
 
       # Only a web app that starts in every browser goes online.
       - uses: actions/upload-artifact@v4
-        if: steps.smoke.outcome == 'success'
+        if: steps.smoke.outcome == 'success' || matrix.channel == 'prod'
         with:
-          name: web-app
+          name: web-app-${{ matrix.channel }}
           path: out/app
 
       - name: Publish web screenshots
-        if: always()
+        if: always() && matrix.channel == 'beta'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -201,16 +231,16 @@ jobs:
 
       - uses: actions/download-artifact@v4
         with:
-          name: Cookbook-apk
+          name: apk-beta
           path: out
 
-      - name: Get the previously published build (for the update test)
+      - name: Get the previously published beta build (for the update test)
         if: matrix.part == 'core'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          gh release download latest --pattern Cookbook.apk --output out/previous.apk || echo "::warning::No previous build to test updating over."
+          gh release download beta --pattern Cookbook.apk --output out/previous.apk || echo "::warning::No previous beta build to test updating over."
           ls -la out
 
       - name: Enable KVM
@@ -258,6 +288,7 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         env:
           PARTS: ${{ matrix.part }}
+          PKG: io.github.stableboy1.cookbook.beta   # tests run on Yummi Beta (beta server, test accounts)
         with:
           api-level: 34
           target: google_apis
@@ -305,27 +336,41 @@ jobs:
             --title "CI screenshots (development only, not an app build)" \
             --notes "Emulator screenshots from build ${GITHUB_RUN_NUMBER}. Not something to install."
 
+  # Yummi Beta goes online right away; the production build of the same commit is parked as
+  # the "candidate" release, which the Promote workflow publishes unchanged.
   publish:
     needs: [build, smoke-test, web]
     if: >-
       ${{ always() && needs.build.result == 'success' &&
-      (needs.smoke-test.result == 'success' || needs.smoke-test.result == 'skipped') &&
-      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
+      (needs.smoke-test.result == 'success' || needs.smoke-test.result == 'skipped') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/download-artifact@v4
         with:
-          name: Cookbook-apk
-          path: out
+          name: apk-beta
+          path: out/beta
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk-prod
+          path: out/prod
 
       # The web app is optional here: an Android build still publishes if the web build failed.
       - uses: actions/download-artifact@v4
+        id: webbeta
         continue-on-error: true
         with:
-          name: web-app
-          path: site/app
+          name: web-app-beta
+          path: out/web-beta
+
+      - uses: actions/download-artifact@v4
+        id: webprod
+        continue-on-error: true
+        with:
+          name: web-app-prod
+          path: out/web-prod
 
       - name: Never publish a database downgrade
         env:
@@ -335,43 +380,52 @@ jobs:
           # An older database version than the installed app's makes the app crash at start.
           NEW=$(grep -oE '^\s*version = [0-9]+' composeApp/src/commonMain/kotlin/io/github/stableboy1/cookbook/data/AppDatabase.kt | grep -oE '[0-9]+')
           echo "$NEW" > out/db-version.txt
-          OLD=$(gh release download latest --pattern db-version.txt --output - 2>/dev/null || echo 0)
-          OLD=$(echo "${OLD:-0}" | tr -dc 0-9); OLD=${OLD:-0}
-          echo "Database version: published $OLD, this build $NEW"
-          if [ "$NEW" -lt "$OLD" ]; then
-            echo "::error::This build has database version $NEW but the published app has $OLD. Publishing it would crash the app on your phone."
-            exit 1
-          fi
+          for rel in beta latest; do
+            OLD=$(gh release download $rel --pattern db-version.txt --output - 2>/dev/null || echo 0)
+            OLD=$(echo "${OLD:-0}" | tr -dc 0-9); OLD=${OLD:-0}
+            echo "Database version: $rel has $OLD, this build $NEW"
+            if [ "$NEW" -lt "$OLD" ]; then
+              echo "::error::This build has database version $NEW but the published $rel app has $OLD. Publishing it would crash the app."
+              exit 1
+            fi
+          done
 
-      - name: Publish as the "latest" release (direct APK download for your phone)
+      - name: Publish Yummi Beta (the "beta" release)
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          gh release delete latest --yes --cleanup-tag || true
-          gh release create latest out/Cookbook.apk demo/demo-recipes.json out/db-version.txt \
-            --target "$GITHUB_SHA" \
-            --prerelease \
-            --title "Cookbook build ${GITHUB_RUN_NUMBER}" \
-            --notes "Built from ${GITHUB_REF_NAME} (${GITHUB_SHA::7}). Download Cookbook.apk on your phone and open it to install or update. demo-recipes.json: 10 demo recipes to try Import."
+          gh release delete beta --yes --cleanup-tag || true
+          gh release create beta out/beta/Cookbook.apk out/db-version.txt \
+            --target "$GITHUB_SHA" --prerelease \
+            --title "Yummi Beta build ${GITHUB_RUN_NUMBER}" \
+            --notes "Yummi Beta (test app, separate data) from ${GITHUB_REF_NAME} (${GITHUB_SHA::7}). Installs next to Yummi."
 
-      - name: Website on Cloudflare Pages (app download, update check, privacy page)
+      - name: Park the production candidate (the "candidate" release)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          printf 'run=%s\nsha=%s\nbranch=%s\n' "$GITHUB_RUN_NUMBER" "$GITHUB_SHA" "$GITHUB_REF_NAME" > out/build.txt
+          FILES="out/prod/Cookbook.apk out/db-version.txt out/build.txt"
+          if [ -f out/web-prod/index.html ] && [ "${{ steps.webbeta.outcome }}" = success ]; then
+            (cd out/web-prod && zip -qr ../web-app.zip .) && FILES="$FILES out/web-app.zip"
+          else
+            echo "::warning::No web app in this candidate (web build or browser test failed): promoting it keeps the current web app."
+          fi
+          gh release delete candidate --yes --cleanup-tag || true
+          gh release create candidate $FILES \
+            --target "$GITHUB_SHA" --prerelease \
+            --title "Production candidate ${GITHUB_RUN_NUMBER} (not live)" \
+            --notes "The production build of beta ${GITHUB_RUN_NUMBER} (${GITHUB_SHA::7}). Goes live only through Actions > Promote."
+
+      - name: Beta website (beta.seppes-cookbook.pages.dev)
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
-            echo "::warning::CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID not set: website not updated."
+            echo "::warning::CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID not set: beta website not updated."
             exit 0
           fi
-          cp out/Cookbook.apk site/
-          printf '{"versionCode": %s, "versionName": "0.1.%s", "apk": "https://seppes-cookbook.pages.dev/Cookbook.apk"}\n' \
-            "$GITHUB_RUN_NUMBER" "$GITHUB_RUN_NUMBER" > site/version.json
-          # Creates the project the first time (fails harmlessly once it exists).
-          npx --yes wrangler@4 pages project create seppes-cookbook --production-branch=main > create.log 2>&1 || true
-          if ! npx --yes wrangler@4 pages deploy site --project-name=seppes-cookbook --branch=main --commit-dirty=true > deploy.log 2>&1; then
-            cat create.log deploy.log
-            echo "::error::Cloudflare deploy failed: $(grep -iE 'error|✘' create.log deploy.log | tail -3 | tr '\n' ' ')"
-            exit 1
-          fi
-          tail -5 deploy.log
+          bash scripts/deploy-site.sh beta out/beta/Cookbook.apk out/web-beta "$GITHUB_RUN_NUMBER"

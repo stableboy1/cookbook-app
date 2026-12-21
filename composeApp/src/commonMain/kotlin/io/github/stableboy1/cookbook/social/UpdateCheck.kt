@@ -1,5 +1,6 @@
 package io.github.stableboy1.cookbook.social
 
+import io.github.stableboy1.cookbook.BuildChannel
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
@@ -7,8 +8,9 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /** "Check for updates": the newest build number on the app's website (Cloudflare Pages). */
 object UpdateCheck {
-    const val SITE = "https://seppes-cookbook.pages.dev"
-    const val APK = "$SITE/Cookbook.apk"
+    /** Production site, or the beta site for Yummi Beta (its own APK and version.json). */
+    val SITE = if (BuildChannel.BETA) "https://beta.seppes-cookbook.pages.dev" else "https://seppes-cookbook.pages.dev"
+    val APK = "$SITE/Cookbook.apk"
 
     /** The newest build number, or null when it couldn't be read (offline, site down). */
     suspend fun latestBuild(): Int? = runCatching {

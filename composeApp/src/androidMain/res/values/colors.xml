@@ -2,4 +2,6 @@
 <resources>
     <color name="cream">#FFFEF8E2</color>
     <color name="green">#FF3E6141</color>
+    <!-- Yummi Beta icon background, so the two apps are easy to tell apart. -->
+    <color name="beta_orange">#FFD9822B</color>
 </resources>

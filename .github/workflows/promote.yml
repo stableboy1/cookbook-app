@@ -1,0 +1,117 @@
+name: Promote to production
+
+# Puts a tested build live for everyone, unchanged: the Android APK, the website and the
+# iPhone/iPad web app, after the production database has the same updates as beta.
+#   Release "candidate" (default): the production build of the newest beta.
+#   Release "prod-<build>": an earlier production release, to roll back to it.
+# Start it from GitHub: Actions > Promote to production > Run workflow. See RELEASING.md.
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: 'What to put live: "candidate" (newest beta) or an earlier "prod-<build>" to roll back'
+        default: candidate
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: promote
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.info.outputs.sha }}
+      run: ${{ steps.info.outputs.run }}
+    steps:
+      - name: Read the release
+        id: info
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE: ${{ inputs.release }}
+        run: |
+          case "$RELEASE" in candidate|prod-[0-9]*) ;; *) echo "::error::Use \"candidate\" or \"prod-<build>\"."; exit 1 ;; esac
+          mkdir out && cd out
+          gh release download "$RELEASE" || { echo "::error::Release $RELEASE not found."; exit 1; }
+          ls -la
+          for f in Cookbook.apk db-version.txt build.txt web-app.zip; do
+            [ -f "$f" ] || { echo "::error::$RELEASE has no $f, so it can't go live (a web build or browser test failed?). Push a fix and test the new beta."; exit 1; }
+          done
+          RUN=$(grep -oP '^run=\K\d+' build.txt); SHA=$(grep -oP '^sha=\K\w+' build.txt)
+          echo "run=$RUN" >> "$GITHUB_OUTPUT"; echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          NEW=$(tr -dc 0-9 < db-version.txt)
+          OLD=$(gh release download latest --pattern db-version.txt --output - 2>/dev/null | tr -dc 0-9); OLD=${OLD:-0}
+          if [ "$NEW" -lt "$OLD" ]; then
+            echo "::error::$RELEASE has database version $NEW but production has $OLD: it would crash the app. Roll back with a fix release instead."
+            exit 1
+          fi
+          LIVE=$(gh release view latest --json name --jq .name 2>/dev/null | grep -oE '[0-9]+$' || echo 0)
+          if [ "$RUN" -lt "${LIVE:-0}" ]; then
+            echo "::warning::Rolling back to build $RUN (live: $LIVE). The website and iPhone app go back now; Android phones that already have build $LIVE keep it (Android can't install an older build), so fix Android with a new build."
+          fi
+          echo "::notice::Promoting build $RUN (${SHA::7}) from $RELEASE"
+
+  database:
+    needs: check
+    uses: ./.github/workflows/supabase.yml
+    with:
+      target: prod
+      ref: ${{ needs.check.outputs.sha }}
+    secrets: inherit
+
+  publish:
+    needs: [check, database]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.check.outputs.sha }}
+          fetch-depth: 0
+
+      - name: Get the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          mkdir -p out/web && cd out
+          gh release download "${{ inputs.release }}"
+          (cd web && unzip -q ../web-app.zip)
+
+      - name: Website and iPhone/iPad web app (seppes-cookbook.pages.dev)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: bash scripts/deploy-site.sh prod out/Cookbook.apk out/web "${{ needs.check.outputs.run }}"
+
+      - name: Android download (the "latest" release) and the archive copy for rollbacks
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN: ${{ needs.check.outputs.run }}
+          SHA: ${{ needs.check.outputs.sha }}
+        run: |
+          cd out
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest Cookbook.apk ../demo/demo-recipes.json db-version.txt \
+            --target "$SHA" --prerelease \
+            --title "Yummi build $RUN" \
+            --notes "Production build $RUN (${SHA::7}), promoted from ${{ inputs.release }}. Download Cookbook.apk on your phone and open it to install or update."
+          if ! gh release view "prod-$RUN" > /dev/null 2>&1; then
+            gh release create "prod-$RUN" Cookbook.apk db-version.txt build.txt web-app.zip --latest=false \
+              --target "$SHA" \
+              --title "Production build $RUN" \
+              --notes "Went live on $(date -u +%Y-%m-%d). To roll back to this build: Actions > Promote to production > release prod-$RUN."
+          fi
+
+      - name: Move main to the live commit
+        env:
+          SHA: ${{ needs.check.outputs.sha }}
+        run: |
+          # main always shows what is live. A rollback moves it back, so a plain push may be refused.
+          git push origin "$SHA:refs/heads/main" 2>/dev/null \
+            || git push --force origin "$SHA:refs/heads/main" \
+            || echo "::warning::Could not move main to ${SHA::7}."

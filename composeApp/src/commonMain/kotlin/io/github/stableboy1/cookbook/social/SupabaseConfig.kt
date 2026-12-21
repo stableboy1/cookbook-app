@@ -1,12 +1,21 @@
 package io.github.stableboy1.cookbook.social
 
+import io.github.stableboy1.cookbook.BuildChannel
+
 /**
  * The friends-and-feed server (Supabase, Frankfurt). Both values are public by design:
  * what each account may read or write is enforced by the database rules in
  * supabase/migrations. Never put the secret/service_role key in the app.
  */
-const val SUPABASE_URL = "https://mffybfrcbfotryaeprvm.supabase.co"
-const val SUPABASE_KEY = "sb_publishable_QjioTuTwHXJavUkqpxyEog_ASSdGTZu"
+private const val PROD_SUPABASE_URL = "https://mffybfrcbfotryaeprvm.supabase.co"
+private const val PROD_SUPABASE_KEY = "sb_publishable_QjioTuTwHXJavUkqpxyEog_ASSdGTZu"
+
+/** Yummi Beta's own server (a second Supabase project), so beta tests never touch real data. */
+private const val BETA_SUPABASE_URL = "https://BETA_REF.supabase.co"
+private const val BETA_SUPABASE_KEY = "BETA_KEY"
+
+val SUPABASE_URL = if (BuildChannel.BETA) BETA_SUPABASE_URL else PROD_SUPABASE_URL
+val SUPABASE_KEY = if (BuildChannel.BETA) BETA_SUPABASE_KEY else PROD_SUPABASE_KEY
 
 /**
  * Google sign-in: the "Web application" client ID from Google Cloud (public, like the key

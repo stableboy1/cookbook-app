@@ -1,6 +1,7 @@
 # Notes for Claude
 
-- Owner has no PC: every change is verified through GitHub Actions (`.github/workflows/android.yml`): build release APK, emulator smoke test (`scripts/smoke-test.sh`, update it when UI texts change), publish `latest` release.
+- Owner has no PC: every change is verified through GitHub Actions. Pushes to `claude/**` publish **Yummi Beta** only and park the production `candidate`; production changes only via the Promote workflow (`promote.yml`), started by Seppe. See RELEASING.md. Emulator smoke test: `scripts/smoke-test.sh` (update it when UI texts change).
+- Channel switch: `YUMMI_CHANNEL=beta` → generated `BuildChannel.BETA` (server, site, Firebase app, app id). Beta must never use production data.
 - Builds and unit tests can run locally (Android SDK in /opt/android-sdk, local.properties); emulator tests run in CI only. Web app: `composeApp/src/wasmJsMain` (see `scripts/web-smoke.js`).
 - Versions are pinned for stability in `gradle/libs.versions.toml` (CMP 1.10.3 set, Kotlin 2.3.20). Upgrade deliberately, one family at a time.
 - Room 3 (`androidx.room3`, KSP only, DAO functions suspend or Flow). Room schema is exported (`composeApp/schemas`, commit new versions from the `ci-screenshots` release zip). Any entity change needs a version bump + migration, or users lose data. CI tests updating over the last published build.

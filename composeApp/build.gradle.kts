@@ -1,6 +1,10 @@
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
+// Release channel. "beta" = Yummi Beta: its own app id, beta server (Supabase) and beta website,
+// installed next to the production app. CI sets YUMMI_CHANNEL; local builds are production.
+val yummiBeta = System.getenv("YUMMI_CHANNEL") == "beta"
+
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.android.application)
@@ -9,6 +13,23 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.room)
+}
+
+// BuildChannel.BETA for the shared code (server address, website, Firebase app).
+val generateBuildChannel by tasks.registering {
+    val beta = yummiBeta
+    val out = layout.buildDirectory.dir("generated/channel/kotlin")
+    inputs.property("beta", beta)
+    outputs.dir(out)
+    doLast {
+        val file = out.get().file("io/github/stableboy1/cookbook/BuildChannel.kt").asFile
+        file.parentFile.mkdirs()
+        file.writeText(
+            "package io.github.stableboy1.cookbook\n\n" +
+                "/** Generated from YUMMI_CHANNEL (see composeApp/build.gradle.kts). */\n" +
+                "internal object BuildChannel {\n    const val BETA = $beta\n}\n",
+        )
+    }
 }
 
 kotlin {
@@ -39,6 +60,9 @@ kotlin {
     }
 
     sourceSets {
+        commonMain {
+            kotlin.srcDir(generateBuildChannel)
+        }
         named("wasmJsMain") {
             languageSettings.optIn("kotlin.js.ExperimentalWasmJsInterop")
             languageSettings.optIn("kotlin.io.encoding.ExperimentalEncodingApi")
@@ -109,7 +133,9 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "io.github.stableboy1.cookbook"
+        applicationId = if (yummiBeta) "io.github.stableboy1.cookbook.beta" else "io.github.stableboy1.cookbook"
+        manifestPlaceholders["appLabel"] = if (yummiBeta) "Yummi Beta" else "@string/app_name"
+        manifestPlaceholders["appIcon"] = if (yummiBeta) "@mipmap/ic_launcher_beta" else "@mipmap/ic_launcher"
         minSdk = 26
         targetSdk = 36
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1

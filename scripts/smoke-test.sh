@@ -9,7 +9,7 @@ set -euo pipefail
 APK="$1"
 SHOTS="$2"
 PREVIOUS_APK="${3:-}"   # optional: last published build, to test updating over it
-PKG="io.github.stableboy1.cookbook"
+PKG="${PKG:-io.github.stableboy1.cookbook}"  # Yummi Beta: io.github.stableboy1.cookbook.beta
 # Which parts to run (CI runs them as parallel jobs): core, backup, social.
 PARTS="${PARTS:-core backup social}"
 has_part() { case " $PARTS " in *" $1 "*) return 0 ;; esac; return 1; }
@@ -527,7 +527,7 @@ shot share-chooser-with-file
 adb shell input keyevent 4
 sleep 2
 check_alive
-adb shell am start -n "$PKG/.MainActivity" -a android.intent.action.VIEW -t application/zip \
+adb shell am start -n "$PKG/io.github.stableboy1.cookbook.MainActivity" -a android.intent.action.VIEW -t application/zip \
   -d "content://$PKG.fileprovider/share/recipe/Test%20pancakes%20-%20cookbook.zip" >/dev/null
 wait_for "Add to your cookbook?"
 shot incoming-recipe-file
@@ -865,7 +865,7 @@ fi
 check_alive
 
 # A page shared from the browser opens "Import from a link" with the address filled in.
-adb shell am start -n "$PKG/.MainActivity" -a android.intent.action.SEND -t text/plain \
+adb shell am start -n "$PKG/io.github.stableboy1.cookbook.MainActivity" -a android.intent.action.SEND -t text/plain \
   --es android.intent.extra.TEXT "'Try this https://example.com/recipe'" >/dev/null
 wait_for "Import from a link"
 shot import-link-shared
