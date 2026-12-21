@@ -43,7 +43,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       TARGET: ${{ inputs.target || 'beta' }}
-      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      # Beta may live in another Supabase organization/account: then it has its own access token.
+      SUPABASE_ACCESS_TOKEN: ${{ (inputs.target || 'beta') != 'prod' && secrets.SUPABASE_BETA_ACCESS_TOKEN || secrets.SUPABASE_ACCESS_TOKEN }}
       SUPABASE_DB_PASSWORD: ${{ (inputs.target || 'beta') == 'prod' && secrets.SUPABASE_DB_PASSWORD || secrets.SUPABASE_BETA_DB_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
