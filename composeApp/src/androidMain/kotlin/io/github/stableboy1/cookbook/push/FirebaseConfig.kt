@@ -10,7 +10,7 @@ import io.github.stableboy1.cookbook.BuildChannel
  */
 internal object FirebaseConfig {
     const val PROJECT_ID = "cookingapp-6d7b5"
-    val APP_ID = if (BuildChannel.BETA) "" else "1:234298103887:android:7b7c03aff45ed0ed87323a"
-    val API_KEY = if (BuildChannel.BETA) "" else "AIzaSyAYeaa0J2i3IHtwqZDdeQiPcvFYc1ZZ6PY"
+    val APP_ID = if (BuildChannel.BETA) "1:234298103887:android:1dd2c57a5eefbbc487323a" else "1:234298103887:android:7b7c03aff45ed0ed87323a"
+    const val API_KEY = "AIzaSyAYeaa0J2i3IHtwqZDdeQiPcvFYc1ZZ6PY"  // the project's Android key, shared by both apps
     const val SENDER_ID = "234298103887"
 }
