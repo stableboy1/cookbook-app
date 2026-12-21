@@ -80,26 +80,6 @@ class SocialViewModel(
         private set
 
     init {
-        // Back after a restart (e.g. the phone closed the app while you read the mail): the code screen again.
-        viewModelScope.launch {
-            val email = repository?.observePendingSignUpEmail()?.first().orEmpty()
-            if (email.isNotEmpty() && pendingSignUp == null && social.account.value !is Account.SignedIn) {
-                pendingSignUp = PendingSignUp(email, "")
-            }
-        }
-        // Signed in (also by the mail's link or code): the waiting screen goes, the picture goes up.
-        viewModelScope.launch {
-            account.collect { state ->
-                if (state is Account.SignedIn) {
-                    if (pendingSignUp != null) setPending(null)
-                    try {
-                        uploadNewAccountPhoto()
-                    } catch (e: SocialException) {
-                        _messages.send(Message(e.problem.message()))
-                    }
-                }
-            }
-        }
         viewModelScope.launch {
             queryFlow.debounce(350).collect { q ->
                 results = runCatching { social.search(q) }.getOrElse { emptyList() }
@@ -295,6 +275,31 @@ class SocialViewModel(
         }
     }
 
+
+    // Last in the class on purpose: these read properties declared above (pendingSignUp,
+    // newAccountPhoto), and the account flow answers at once. An init block above them crashed.
+    init {
+        // Back after a restart (e.g. the phone closed the app while you read the mail): the code screen again.
+        viewModelScope.launch {
+            val email = repository?.observePendingSignUpEmail()?.first().orEmpty()
+            if (email.isNotEmpty() && pendingSignUp == null && social.account.value !is Account.SignedIn) {
+                pendingSignUp = PendingSignUp(email, "")
+            }
+        }
+        // Signed in (also by the mail's link or code): the waiting screen goes, the picture goes up.
+        viewModelScope.launch {
+            account.collect { state ->
+                if (state is Account.SignedIn) {
+                    if (pendingSignUp != null) setPending(null)
+                    try {
+                        uploadNewAccountPhoto()
+                    } catch (e: SocialException) {
+                        _messages.send(Message(e.problem.message()))
+                    }
+                }
+            }
+        }
+    }
 }
 
 fun SocialProblem.message(): StringResource = when (this) {

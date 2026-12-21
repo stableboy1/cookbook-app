@@ -504,6 +504,14 @@ class RecipeRepository(
 
     suspend fun setPendingSignUpEmail(email: String) = dao.putSetting(SettingEntity(KEY_PENDING_SIGN_UP, email))
 
+    /** The update pop-up's "Later": which build, and when (millis); (0, 0) when never. */
+    suspend fun updateSnooze(): Pair<Int, Long> {
+        val v = dao.observeSetting(KEY_UPDATE_SNOOZE).first().orEmpty()
+        return (v.substringBefore(':').toIntOrNull() ?: 0) to (v.substringAfter(':', "").toLongOrNull() ?: 0L)
+    }
+
+    suspend fun setUpdateSnooze(build: Int, at: Long) = dao.putSetting(SettingEntity(KEY_UPDATE_SNOOZE, "$build:$at"))
+
     suspend fun setWhatsNewSeen(id: Int) = dao.putSetting(SettingEntity(KEY_WHATS_NEW, id.toString()))
 
     /** How often a recipe was cooked to the end in cooking mode (kept with the settings, no schema change). */
@@ -572,6 +580,7 @@ class RecipeRepository(
         private const val KEY_PLAN_PICKER_WEEK = "plan_picker_week"
         private const val KEY_SHOPPING_METRIC = "shopping_metric"
         private const val KEY_PENDING_SIGN_UP = "pending_sign_up_email"
+        private const val KEY_UPDATE_SNOOZE = "update_snooze"
         private const val KEY_RECIPE_TEXT_SIZE = "recipe_text_size"
         private const val KEY_LANGUAGE = "language"
         private const val KEY_FEED_SEEN = "feed_seen"

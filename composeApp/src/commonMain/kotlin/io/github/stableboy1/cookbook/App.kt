@@ -490,6 +490,9 @@ private fun AppContent(
                 WhatsNewSheet(whatsNewSince(seen)) {
                     appScope.launch { container.repository.setWhatsNewSeen(LATEST_WHATS_NEW) }
                 }
+            } else if (seen != null && !io.github.stableboy1.cookbook.platform.isWebApp) {
+                // Android: a newer build on the website? Offer it (the web app updates itself).
+                io.github.stableboy1.cookbook.ui.update.UpdatePrompt(container.repository)
             }
         }
     }
