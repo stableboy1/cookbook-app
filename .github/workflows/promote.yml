@@ -95,16 +95,21 @@ jobs:
           SHA: ${{ needs.check.outputs.sha }}
         run: |
           cd out
+          # GitHub may refuse this workflow's token a new tag on another commit than the one it runs
+          # on (when workflow files differ). Then the tag goes on the current commit; the files
+          # are what matter, and the notes name the real commit.
+          release() {  # tag, then gh release create options and files
+            local tag=$1; shift
+            gh release create "$tag" --target "$SHA" "$@" || gh release create "$tag" "$@"
+          }
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest Cookbook.apk ../demo/demo-recipes.json db-version.txt \
-            --target "$SHA" --prerelease \
+          release latest Cookbook.apk ../demo/demo-recipes.json db-version.txt --prerelease \
             --title "Yummi build $RUN" \
-            --notes "Production build $RUN (${SHA::7}), promoted from ${{ inputs.release }}. Download Cookbook.apk on your phone and open it to install or update."
+            --notes "Production build $RUN (commit ${SHA::7}), promoted from ${{ inputs.release }}. Download Cookbook.apk on your phone and open it to install or update."
           if ! gh release view "prod-$RUN" > /dev/null 2>&1; then
-            gh release create "prod-$RUN" Cookbook.apk db-version.txt build.txt web-app.zip --latest=false \
-              --target "$SHA" \
+            release "prod-$RUN" Cookbook.apk db-version.txt build.txt web-app.zip --latest=false \
               --title "Production build $RUN" \
-              --notes "Went live on $(date -u +%Y-%m-%d). To roll back to this build: Actions > Promote to production > release prod-$RUN."
+              --notes "Commit ${SHA::7}. Went live on $(date -u +%Y-%m-%d). To roll back to this build: Actions > Promote to production > release prod-$RUN."
           fi
 
       - name: Move main to the live commit
