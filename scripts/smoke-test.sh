@@ -504,6 +504,12 @@ tap "Steps"
 wait_for_prefix "Step 1 of"
 shot cooking-mode
 tap "Stop cooking"
+sleep 1
+# The page is where you left it; the heart sits in the top bar only near the top of the page.
+for _ in 1 2 3; do
+  [ -n "$(find_node "Add to favorites")" ] && break
+  adb shell input swipe 540 700 540 1800 300; sleep 1
+done
 wait_for "Add to favorites"
 adb shell input swipe 540 700 540 1800 300
 sleep 1
@@ -783,6 +789,11 @@ type_text "Bread"
 adb shell input keyevent 66
 sleep 1
 hide_keyboard
+# It goes to its own aisle, which can be below the screen when the list is long.
+for _ in 1 2 3 4 5; do
+  [ -n "$(find_node "Bread")" ] && break
+  adb shell input swipe 540 1700 540 900 300; sleep 1
+done
 wait_for "Bread"
 # Ticking it off moves it down into "In your basket" (below the screen).
 tap "Bread"
