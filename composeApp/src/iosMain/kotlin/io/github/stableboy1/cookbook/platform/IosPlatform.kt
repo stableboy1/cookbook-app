@@ -18,7 +18,7 @@ class IosPhotoStorage(override val photosDir: String) : PhotoStorage {
 
 // TODO(milestone 4): camera and photo library via UIKit.
 @Composable
-actual fun rememberPhotoPicker(onPhoto: (String) -> Unit, onError: () -> Unit): PhotoPicker = remember {
+actual fun rememberPhotoPicker(onPhoto: (String) -> Unit, onError: () -> Unit, maxSide: Int): PhotoPicker = remember {
     object : PhotoPicker {
         override fun takePicture() = onError()
         override fun pickFromGallery() = onError()
@@ -98,3 +98,10 @@ actual fun dispatchPlatformBack(): Boolean = false
 
 @Composable
 actual fun rememberBackGesture(): BackGesture? = null
+
+// TODO(milestone 4): Vision text recognition for scanning cookbook pages.
+actual val canReadPageText: Boolean = false
+
+actual suspend fun readPageText(path: String): List<TextBlock>? = null
+
+actual suspend fun recipePhotoFromScan(path: String): String? = null

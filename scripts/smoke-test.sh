@@ -253,11 +253,18 @@ open_settings_item() {
 
 # For parts that run without "core": a favorite recipe called "Test pancakes".
 # Opens the add-recipe screen. The first tap after a cold start can get lost: try again.
+# Add recipe opens a menu (Type it yourself / From a link / Scan a cookbook page); the previous
+# build (update test) goes straight to the new recipe.
 new_recipe() {
   sleep 2
   for _ in 1 2 3; do
     tap "Add recipe"
     sleep 1.5
+    if [ -n "$(find_node "Type it yourself")" ]; then
+      [ -z "${MENU_SHOT:-}" ] && shot add-recipe-menu && MENU_SHOT=1
+      tap "Type it yourself"
+      sleep 1.5
+    fi
     [ -n "$(find_node "New recipe")" ] && return 0
   done
   wait_for "New recipe"

@@ -715,10 +715,38 @@
         <item>Meal plan: the whole week on one screen. One button puts it on your shopping list. Move or remove a meal with ⋮.</item>
         <item>Recipe page: Start cooking is always at the bottom.</item>
         <item>Smoother movement everywhere: swipe between tabs and cooking steps, and pull a photo down to close it.</item>
+        <item>Add recipe → Scan a cookbook page: take a photo of a recipe in a book and Yummi fills it in. Several pages work too.</item>
+        <item>Shopping list: items land in the right aisle more often. Wrong aisle? Tap ⋮ next to the item → Move to another aisle, and Yummi remembers it.</item>
     </string-array>
     <string name="plan_week_listed">This week is already on your list</string>
     <string name="post_made_it_short">I made this</string>
     <string name="aisle_move">Move to another aisle</string>
     <string name="aisle_move_title">Where is %1$s in the shop?</string>
     <string name="aisle_move_hint">Yummi remembers this for next time.</string>
+    <string name="add_menu_title">Add a recipe</string>
+    <string name="add_menu_type">Type it yourself</string>
+    <string name="add_menu_type_hint">Start with an empty recipe</string>
+    <string name="add_menu_link">From a link</string>
+    <string name="add_menu_link_hint">A recipe website, TikTok, Instagram or YouTube</string>
+    <string name="add_menu_scan">Scan a cookbook page</string>
+    <string name="add_menu_scan_hint">Take a photo; Yummi fills in the recipe</string>
+    <string name="scan_title">Scan a cookbook page</string>
+    <string name="scan_intro">Take a photo of the recipe</string>
+    <string name="scan_tip">Lay the book flat in good light and fit the whole page in the photo. Two facing pages in one photo work too.</string>
+    <string name="scan_take_photo">Take a photo</string>
+    <string name="scan_from_photos">From photos</string>
+    <string name="scan_private">The text is read on your phone itself. Nothing is sent anywhere.</string>
+    <string name="scan_page">Page %1$d</string>
+    <string name="scan_another">Scan another page</string>
+    <string name="scan_remove_page">Remove page</string>
+    <string name="scan_page_failed">Couldn’t read this page. Tap to try again.</string>
+    <string name="scan_reading">Reading the text…</string>
+    <string name="scan_nothing">No text found. Try again in better light, a bit closer to the page.</string>
+    <string name="scan_found">Found %1$d ingredients and %2$d steps</string>
+    <string name="scan_check_hint">You can check and change everything before saving.</string>
+    <string name="scan_show_text">Show the text</string>
+    <string name="scan_hide_text">Hide the text</string>
+    <string name="scan_use_photo">Use page as photo</string>
+    <string name="scan_use_photo_hint">The first page becomes the recipe photo</string>
+    <string name="scan_fill_in">Fill in recipe</string>
 </resources>

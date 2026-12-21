@@ -133,6 +133,14 @@ jobs:
           mkdir -p /tmp/sqlite && (cd /tmp/sqlite && npm pack @sqlite.org/sqlite-wasm@3.55.0-build1 --silent && tar xzf *.tgz)
           mkdir -p $DIST/sqlite
           cp /tmp/sqlite/package/dist/{index.mjs,sqlite3-bundler-friendly-*.mjs,sqlite3-worker1-promiser.mjs,sqlite3.wasm,sqlite3-opfs-async-proxy.js,LICENSE.md} $DIST/sqlite/
+          # Reading cookbook pages (Tesseract.js, English + Dutch, ~9 MB): only downloaded when someone scans.
+          mkdir -p /tmp/ocr && (cd /tmp/ocr && for p in tesseract.js@7.0.0 tesseract.js-core@7.0.0 @tesseract.js-data/eng@1.0.0 @tesseract.js-data/nld@1.0.0; do
+            mkdir -p "x/$p" && (cd "x/$p" && npm pack "$p" --silent >/dev/null && tar xzf *.tgz); done)
+          mkdir -p $DIST/ocr/lang
+          cp /tmp/ocr/x/tesseract.js@7.0.0/package/dist/{tesseract.min.js,worker.min.js} $DIST/ocr/
+          cp /tmp/ocr/x/tesseract.js-core@7.0.0/package/{tesseract-core-lstm.wasm.js,tesseract-core-simd-lstm.wasm.js,tesseract-core-relaxedsimd-lstm.wasm.js,LICENSE} $DIST/ocr/
+          cp /tmp/ocr/x/@tesseract.js-data/eng@1.0.0/package/4.0.0_best_int/eng.traineddata.gz $DIST/ocr/lang/
+          cp /tmp/ocr/x/@tesseract.js-data/nld@1.0.0/package/4.0.0_best_int/nld.traineddata.gz $DIST/ocr/lang/
           printf 'globalThis.cookbookVersion = "0.1.%s";\n' "$GITHUB_RUN_NUMBER" > $DIST/version.js
           node scripts/skiko-no-tail-call.cjs $DIST  # Safari 27.2 white screen workaround; fails if missing
           if [ "$YUMMI_CHANNEL" = beta ]; then

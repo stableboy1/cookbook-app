@@ -119,7 +119,15 @@ class EditViewModel(
             viewModelScope.launch {
                 restoreDraft()
                 // A video shared from TikTok/Instagram/YouTube: keep the link, fill in from its caption.
-                start?.let { startFromVideo(it) }
+                start?.let {
+                    if (it.link.isNotBlank()) {
+                        startFromVideo(it)
+                    } else {
+                        // Scanned cookbook pages: fill in from their text; the page can be the photo.
+                        if (it.scanText.isNotBlank()) applyCaption(it.scanText)
+                        it.scanPhoto?.let { photo -> if (photoPath == null) setPhoto(photo) }
+                    }
+                }
             }
         } else {
             viewModelScope.launch {
@@ -578,7 +586,8 @@ class EditViewModel(
         }
     }
 
-    data class Prefill(val link: String, val sharedText: String)
+    /** A video ([link] + [sharedText]) or scanned cookbook pages ([scanText] + [scanPhoto]). */
+    data class Prefill(val link: String, val sharedText: String, val scanText: String = "", val scanPhoto: String? = null)
 
     companion object {
         /** A video for the next new recipe: its link and any text shared with it. */

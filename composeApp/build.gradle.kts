@@ -73,6 +73,7 @@ kotlin {
             implementation(libs.kotlinx.coroutines.android)
             implementation(libs.ktor.client.okhttp)
             implementation(libs.firebase.messaging)
+            implementation(libs.mlkit.text.recognition)
         }
         androidUnitTest.dependencies {
             implementation(libs.kotlin.test.junit)

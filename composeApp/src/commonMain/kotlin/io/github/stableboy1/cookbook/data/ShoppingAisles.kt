@@ -77,9 +77,16 @@ object ShoppingAisles {
     }
 
     fun of(name: String): Aisle {
-        val text = clean(name)
-        if (text.isEmpty()) return Aisle.OTHER
+        val found = match(clean(name))
+        if (found != null) return found
+        // "cantherellen (of andere champignons)": unknown word, but the part in brackets helps.
+        val inBrackets = Regex("\\(([^)]*)\\)").findAll(name).map { it.groupValues[1] }.joinToString(" ")
+        return match(clean(inBrackets)) ?: Aisle.OTHER
+    }
+
+    private fun match(text: String): Aisle? {
+        if (text.isEmpty()) return null
         best(soldAs, text, compoundPrefix = false)?.let { return it }
-        return best(words, text, compoundPrefix = true) ?: Aisle.OTHER
+        return best(words, text, compoundPrefix = true)
     }
 }

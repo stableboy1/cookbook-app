@@ -19,7 +19,7 @@ object CaptionParser {
     private enum class Part { NONE, INGREDIENTS, STEPS }
 
     private val ingredientsHeading = Regex(
-        """^(?:ingredients?|ingrediënten|ingredienten|ingrédients|zutaten|you(?:'|’)?ll need|you need|what you need|nodig|benodigdheden|boodschappen)\b.*$""",
+        """^(?:ingredients?|ingredi[eëéè]nten|ingrédients|zutaten|you(?:'|’)?ll need|you need|what you need|nodig|benodigdheden|boodschappen)\b.*$""",
         RegexOption.IGNORE_CASE,
     )
     private val stepsHeading = Regex(

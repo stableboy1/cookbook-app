@@ -21,7 +21,7 @@ object PhotoProcessor {
     fun photosDir(context: Context): File = File(context.filesDir, "photos").apply { mkdirs() }
 
     /** [open] must return a fresh stream on every call. Returns the saved file path, or null. */
-    suspend fun import(context: Context, open: () -> InputStream?): String? = withContext(Dispatchers.IO) {
+    suspend fun import(context: Context, maxSide: Int = MAX_SIDE, open: () -> InputStream?): String? = withContext(Dispatchers.IO) {
         runCatching {
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             open()?.use { BitmapFactory.decodeStream(it, null, bounds) }
@@ -30,7 +30,7 @@ object PhotoProcessor {
             if (width <= 0 || height <= 0) return@runCatching null
 
             var sample = 1
-            while (max(width, height) / (sample * 2) >= MAX_SIDE) sample *= 2
+            while (max(width, height) / (sample * 2) >= maxSide) sample *= 2
 
             val decoded = open()?.use {
                 BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
@@ -44,8 +44,8 @@ object PhotoProcessor {
 
             val matrix = Matrix()
             val longest = max(decoded.width, decoded.height)
-            if (longest > MAX_SIDE) {
-                val scale = MAX_SIDE.toFloat() / longest
+            if (longest > maxSide) {
+                val scale = maxSide.toFloat() / longest
                 matrix.postScale(scale, scale)
             }
             when (orientation) {

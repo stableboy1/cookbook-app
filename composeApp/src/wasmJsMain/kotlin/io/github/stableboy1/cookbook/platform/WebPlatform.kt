@@ -72,7 +72,7 @@ actual fun dispatchPlatformBack(): Boolean {
 actual fun todayEpochDay(): Int = todayEpochDayJs()
 
 @Composable
-actual fun rememberPhotoPicker(onPhoto: (String) -> Unit, onError: () -> Unit): PhotoPicker {
+actual fun rememberPhotoPicker(onPhoto: (String) -> Unit, onError: () -> Unit, maxSide: Int): PhotoPicker {
     val scope = rememberCoroutineScope()
     val currentOnPhoto by rememberUpdatedState(onPhoto)
     val currentOnError by rememberUpdatedState(onError)
@@ -80,7 +80,7 @@ actual fun rememberPhotoPicker(onPhoto: (String) -> Unit, onError: () -> Unit): 
         object : PhotoPicker {
             // The picker opens inside the tap itself (browsers only allow that), then we wait.
             private fun open(camera: Boolean) {
-                val picking = pickPhotoJs(camera)
+                val picking = pickPhotoJs(camera, maxSide)
                 scope.launch {
                     when (val name = picking.text()) {
                         null -> currentOnError()

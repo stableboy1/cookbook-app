@@ -11,8 +11,8 @@ interface PhotoPicker {
 }
 
 /**
- * Returns a picker whose results are compressed (longest side ~1600 px), saved in app storage,
- * and passed to [onPhoto] as a file path. [onError] runs when no photo could be taken or read.
+ * Returns a picker whose results are compressed (longest side [maxSide] px, normally ~1600), saved in
+ * app storage, and passed to [onPhoto] as a file path. [onError] runs when no photo could be taken or read.
  */
 @Composable
-expect fun rememberPhotoPicker(onPhoto: (String) -> Unit, onError: () -> Unit): PhotoPicker
+expect fun rememberPhotoPicker(onPhoto: (String) -> Unit, onError: () -> Unit, maxSide: Int = 1600): PhotoPicker

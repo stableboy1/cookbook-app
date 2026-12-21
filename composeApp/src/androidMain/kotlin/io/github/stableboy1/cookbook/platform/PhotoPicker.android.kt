@@ -17,7 +17,7 @@ import kotlinx.coroutines.launch
 import java.io.File
 
 @Composable
-actual fun rememberPhotoPicker(onPhoto: (String) -> Unit, onError: () -> Unit): PhotoPicker {
+actual fun rememberPhotoPicker(onPhoto: (String) -> Unit, onError: () -> Unit, maxSide: Int): PhotoPicker {
     val context = LocalContext.current.applicationContext
     val scope = rememberCoroutineScope()
     val currentOnPhoto by rememberUpdatedState(onPhoto)
@@ -35,7 +35,7 @@ actual fun rememberPhotoPicker(onPhoto: (String) -> Unit, onError: () -> Unit): 
             return@rememberLauncherForActivityResult
         }
         scope.launch {
-            val saved = PhotoProcessor.import(context) { capture.takeIf { it.exists() }?.inputStream() }
+            val saved = PhotoProcessor.import(context, maxSide) { capture.takeIf { it.exists() }?.inputStream() }
             capture.delete()
             if (saved != null) currentOnPhoto(saved) else currentOnError()
         }
@@ -44,7 +44,7 @@ actual fun rememberPhotoPicker(onPhoto: (String) -> Unit, onError: () -> Unit): 
     val galleryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
-            val saved = PhotoProcessor.import(context) { context.contentResolver.openInputStream(uri) }
+            val saved = PhotoProcessor.import(context, maxSide) { context.contentResolver.openInputStream(uri) }
             if (saved != null) currentOnPhoto(saved) else currentOnError()
         }
     }

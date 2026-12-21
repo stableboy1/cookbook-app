@@ -10,7 +10,7 @@ private fun photoGetJs(name: String): Promise<JsString?> = js("globalThis.cookbo
 private fun photoDeleteJs(name: String): Promise<JsAny?> = js("globalThis.cookbookWeb.photoDelete(name)")
 private fun photoCleanUpJs(keepJson: String, olderThanMs: Double): Promise<JsAny?> =
     js("globalThis.cookbookWeb.photoCleanUp(keepJson, olderThanMs)")
-internal fun pickPhotoJs(camera: Boolean): Promise<JsString?> = js("globalThis.cookbookWeb.pickPhoto(camera)")
+internal fun pickPhotoJs(camera: Boolean, maxSide: Int): Promise<JsString?> = js("globalThis.cookbookWeb.pickPhoto(camera, maxSide)")
 private fun photoStoreJs(b64: String): Promise<JsString?> = js("globalThis.cookbookWeb.photoStore(b64)")
 private fun photoCropJs(name: String, left: Double, top: Double, width: Double, height: Double): Promise<JsString?> =
     js("globalThis.cookbookWeb.photoCrop(name, left, top, width, height)")

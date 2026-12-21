@@ -61,6 +61,8 @@ class ShoppingListTest {
             "dishwasher tablets" to Aisle.OTHER,
             // Dutch compounds and plurals, without their own entry
             "geitenkaas" to Aisle.DAIRY, "tomatensaus" to Aisle.PANTRY, "kippenpoten" to Aisle.MEAT_FISH,
+            "Chilipeper" to Aisle.PRODUCE, "2 cloves look" to Aisle.PRODUCE, "cantherellen (of andere champignons)" to Aisle.PRODUCE,
+            "3 cloves garlic, crushed" to Aisle.PRODUCE, "1 tsp cloves" to Aisle.PANTRY, "zwarte peper" to Aisle.PANTRY,
             "varkensgehakt" to Aisle.MEAT_FISH, "rode uien" to Aisle.PRODUCE, "2 teentjes knoflook" to Aisle.PRODUCE,
             "volle yoghurt" to Aisle.DAIRY, "olijfolie extra vierge" to Aisle.PANTRY, "vanilleijs" to Aisle.FROZEN,
             "diepvries erwtjes" to Aisle.FROZEN, "aardbeienjam" to Aisle.PANTRY, "sinaasappelsap" to Aisle.DRINKS,

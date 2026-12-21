@@ -713,10 +713,38 @@
         <item>Weekmenu: de hele week op één scherm. Eén knop zet alles op je boodschappenlijst. Verplaats of verwijder een maaltijd met ⋮.</item>
         <item>Receptpagina: Begin met koken staat altijd onderaan.</item>
         <item>Alles beweegt vloeiender: veeg tussen tabs en kookstappen, en trek een foto omlaag om hem te sluiten.</item>
+        <item>Recept toevoegen → Kookboekpagina scannen: neem een foto van een recept in een boek en Yummi vult het in. Meerdere pagina’s kan ook.</item>
+        <item>Boodschappenlijst: producten komen vaker in de juiste afdeling. Verkeerde afdeling? Tik op ⋮ naast het product → Naar andere afdeling, en Yummi onthoudt het.</item>
     </string-array>
     <string name="plan_week_listed">Deze week staat al op je lijst</string>
     <string name="post_made_it_short">Ook gemaakt</string>
     <string name="aisle_move">Naar andere afdeling</string>
     <string name="aisle_move_title">Waar ligt %1$s in de winkel?</string>
     <string name="aisle_move_hint">Yummi onthoudt dit voor de volgende keer.</string>
+    <string name="add_menu_title">Recept toevoegen</string>
+    <string name="add_menu_type">Zelf typen</string>
+    <string name="add_menu_type_hint">Begin met een leeg recept</string>
+    <string name="add_menu_link">Via een link</string>
+    <string name="add_menu_link_hint">Een receptensite, TikTok, Instagram of YouTube</string>
+    <string name="add_menu_scan">Kookboekpagina scannen</string>
+    <string name="add_menu_scan_hint">Neem een foto; Yummi vult het recept in</string>
+    <string name="scan_title">Kookboekpagina scannen</string>
+    <string name="scan_intro">Neem een foto van het recept</string>
+    <string name="scan_tip">Leg het boek plat in goed licht en zet de hele pagina op de foto. Twee pagina’s naast elkaar op één foto kan ook.</string>
+    <string name="scan_take_photo">Foto nemen</string>
+    <string name="scan_from_photos">Uit foto’s</string>
+    <string name="scan_private">De tekst wordt op je telefoon zelf gelezen. Er wordt niets doorgestuurd.</string>
+    <string name="scan_page">Pagina %1$d</string>
+    <string name="scan_another">Nog een pagina scannen</string>
+    <string name="scan_remove_page">Pagina verwijderen</string>
+    <string name="scan_page_failed">Deze pagina kon niet gelezen worden. Tik om opnieuw te proberen.</string>
+    <string name="scan_reading">Tekst lezen…</string>
+    <string name="scan_nothing">Geen tekst gevonden. Probeer opnieuw in beter licht, wat dichter bij de pagina.</string>
+    <string name="scan_found">%1$d ingrediënten en %2$d stappen gevonden</string>
+    <string name="scan_check_hint">Je kunt alles nakijken en aanpassen voor je bewaart.</string>
+    <string name="scan_show_text">Toon de tekst</string>
+    <string name="scan_hide_text">Verberg de tekst</string>
+    <string name="scan_use_photo">Pagina als foto gebruiken</string>
+    <string name="scan_use_photo_hint">De eerste pagina wordt de foto van het recept</string>
+    <string name="scan_fill_in">Recept invullen</string>
 </resources>

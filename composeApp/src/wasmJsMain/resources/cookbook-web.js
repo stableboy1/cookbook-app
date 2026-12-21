@@ -90,12 +90,23 @@
     return out;
   }
 
+  /** Loads a script once (for parts of the app that are only needed now and then). */
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      const el = document.createElement('script');
+      el.src = src;
+      el.onload = resolve;
+      el.onerror = () => { el.remove(); reject(new Error('Could not load ' + src)); };
+      document.head.appendChild(el);
+    });
+  }
+
   /** Any picture (jpeg/png/webp/heic as far as the browser reads it) -> stored JPEG of at most 1600 px. */
-  async function storePicture(bytes) {
+  async function storePicture(bytes, maxSide) {
     if (!bytes || bytes.length === 0 || bytes.length > 40 * 1024 * 1024) throw new Error('size');
     const img = await decode(bytes);
     const { w, h } = sizeOf(img);
-    const jpeg = await render(img, 0, 0, w, h, MAX_SIDE, 0.85);
+    const jpeg = await render(img, 0, 0, w, h, maxSide || MAX_SIDE, 0.85);
     if (img.close) img.close();
     const name = newName();
     await putBytes(name, jpeg);
@@ -543,10 +554,10 @@
       } catch (e) { return fail(e); }
     },
     /** Opens the camera or the photo library; resolves the stored photo's name, '' when cancelled, null on failure. */
-    pickPhoto: async (camera) => {
+    pickPhoto: async (camera, maxSide) => {
       const files = await pick('image/*', false, camera);
       if (!files.length) return '';
-      try { return await storePicture(new Uint8Array(await files[0].arrayBuffer())); } catch (e) { return fail(e); }
+      try { return await storePicture(new Uint8Array(await files[0].arrayBuffer()), maxSide); } catch (e) { return fail(e); }
     },
     /** A picture as base64 (e.g. downloaded from a recipe page) -> stored photo name, or null. */
     photoStore: (b64) => storePicture(fromB64(b64)).catch(fail),
@@ -562,6 +573,58 @@
         await putBytes(out, jpeg);
         return out;
       } catch (e) { return fail(e); }
+    },
+    /**
+     * Reads the printed text in a stored photo (a cookbook page) with Tesseract.js, on this device.
+     * Its files (~9 MB: English + Dutch) are in app/ocr and only downloaded the first time.
+     * Resolves JSON [{l, t, r, b, lines: [{text, l, r}]}] (one entry per paragraph), or null on failure.
+     */
+    readText: async (name) => {
+      let worker = null;
+      try {
+        const bytes = await getBytes(name);
+        if (!bytes) return null;
+        if (!globalThis.Tesseract) await loadScript(new URL('ocr/tesseract.min.js', document.baseURI).href);
+        worker = await globalThis.Tesseract.createWorker(['eng', 'nld'], 1, {
+          workerPath: new URL('ocr/worker.min.js', document.baseURI).href,
+          corePath: new URL('ocr/', document.baseURI).href,
+          langPath: new URL('ocr/lang', document.baseURI).href,
+          workerBlobURL: false,
+          cacheMethod: 'none', // the service worker keeps the files for offline use
+        });
+        const { data } = await worker.recognize(new Blob([bytes], { type: 'image/jpeg' }), {}, { text: false, blocks: true });
+        const out = [];
+        // Tesseract can run one line across two columns (facing pages, or ingredients beside the steps):
+        // a line is cut where the space between two words is much wider than the text is high.
+        // Every piece goes back as its own block; the app puts them in columns and paragraphs again.
+        for (const block of data.blocks || []) {
+          for (const p of block.paragraphs || []) {
+            for (const line of p.lines || []) {
+              const words = (line.words || []).filter((w) => (w.text || '').trim());
+              const height = Math.max(8, line.bbox.y1 - line.bbox.y0);
+              let piece = [];
+              const flush = () => {
+                if (!piece.length) return;
+                const l = piece[0].bbox.x0, r = piece[piece.length - 1].bbox.x1;
+                const text = piece.map((w) => w.text.trim()).join(' ');
+                out.push({ l, t: line.bbox.y0, r, b: line.bbox.y1, lines: [{ text, l, r }] });
+                piece = [];
+              };
+              for (const w of words) {
+                if (piece.length && w.bbox.x0 - piece[piece.length - 1].bbox.x1 > height * 2.5) flush();
+                piece.push(w);
+              }
+              flush();
+            }
+          }
+        }
+        return JSON.stringify(out);
+      } catch (e) {
+        return fail(e);
+      } finally {
+        // Frees its memory right away (iPhone/iPad close pages that use too much).
+        if (worker) worker.terminate().catch(() => {});
+      }
     },
     /** The photo as a JPEG (base64) of at most maxSide px and maxBytes, or null. */
     photoJpeg: async (name, maxSide, maxBytes) => {

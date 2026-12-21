@@ -59,6 +59,9 @@ import io.github.stableboy1.cookbook.ui.edit.EditViewModel
 import io.github.stableboy1.cookbook.ui.home.HomeScreen
 import io.github.stableboy1.cookbook.ui.home.HomeViewModel
 import io.github.stableboy1.cookbook.ui.importer.rememberWebImport
+import io.github.stableboy1.cookbook.ui.scan.AddRecipeSheet
+import io.github.stableboy1.cookbook.ui.scan.ScanScreen
+import io.github.stableboy1.cookbook.ui.scan.ScanViewModel
 import io.github.stableboy1.cookbook.ui.plan.PlanScreen
 import io.github.stableboy1.cookbook.ui.plan.PlanViewModel
 import io.github.stableboy1.cookbook.ui.report.LocalReportProblem
@@ -103,6 +106,9 @@ data class EditRoute(val id: Long = 0L, val step: Int = 0)
 
 @Serializable
 object SettingsRoute
+
+@Serializable
+object ScanRoute
 
 @Serializable
 object FriendsRoute
@@ -195,6 +201,16 @@ private fun AppContent(
         }
         // A page shared from the browser: offer to import it (the link dialog shows it first).
         val webImport = rememberWebImport(container.backup, onVideo = { startVideoRecipe(it, "") })
+        // "Add recipe": type it, import a link, or scan a cookbook page.
+        var showAddMenu by remember { mutableStateOf(false) }
+        if (showAddMenu) {
+            AddRecipeSheet(
+                onType = { showAddMenu = false; nav.navigate(EditRoute()) },
+                onLink = { showAddMenu = false; webImport.askLink() },
+                onScan = { showAddMenu = false; nav.navigate(ScanRoute) },
+                onDismiss = { showAddMenu = false },
+            )
+        }
 
         LaunchedEffect(Unit) { container.recipeSharing.run() }
         // Photo names instead of full paths, and photos no recipe uses anymore are removed.
@@ -296,7 +312,7 @@ private fun AppContent(
                 }
                 HomeScreen(
                     viewModel = viewModel { HomeViewModel(container.repository) },
-                    onAddRecipe = { if (entry.isActive()) nav.navigate(EditRoute()) },
+                    onAddRecipe = { if (entry.isActive()) showAddMenu = true },
                     onOpenRecipe = { id -> if (entry.isActive()) nav.navigate(DetailRoute(id)) },
                     onSettings = { if (entry.isActive()) nav.navigate(SettingsRoute) },
                     hasFriendRequests = friends.incoming.isNotEmpty() || newPosts || notifications.any { !it.read },
@@ -433,6 +449,18 @@ private fun AppContent(
                     onOpenShopping = { if (entry.isActive()) nav.navigate(PlanRoute(tab = 1)) },
                 )
               }
+            }
+            composable<ScanRoute> { entry ->
+                ScanScreen(
+                    viewModel = viewModel { ScanViewModel(container.repository) },
+                    onBack = { nav.popIfActive(entry) },
+                    onDone = { text, photo ->
+                        if (entry.isActive()) {
+                            EditViewModel.prefill = EditViewModel.Prefill("", "", text, photo)
+                            nav.navigate(EditRoute()) { popUpTo<ScanRoute> { inclusive = true } }
+                        }
+                    },
+                )
             }
             composable<EditRoute> { entry ->
                 val route = entry.toRoute<EditRoute>()
