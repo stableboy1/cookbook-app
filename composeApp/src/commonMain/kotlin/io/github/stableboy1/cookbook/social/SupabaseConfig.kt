@@ -11,8 +11,8 @@ private const val PROD_SUPABASE_URL = "https://mffybfrcbfotryaeprvm.supabase.co"
 private const val PROD_SUPABASE_KEY = "sb_publishable_QjioTuTwHXJavUkqpxyEog_ASSdGTZu"
 
 /** Yummi Beta's own server (a second Supabase project), so beta tests never touch real data. */
-private const val BETA_SUPABASE_URL = "https://BETA_REF.supabase.co"
-private const val BETA_SUPABASE_KEY = "BETA_KEY"
+private const val BETA_SUPABASE_URL = "https://qikjrlomkxblustvobyz.supabase.co"
+private const val BETA_SUPABASE_KEY = "sb_publishable_qPT5S-NtxoGR2_RUVAYK-Q_thYDjGbF"
 
 val SUPABASE_URL = if (BuildChannel.BETA) BETA_SUPABASE_URL else PROD_SUPABASE_URL
 val SUPABASE_KEY = if (BuildChannel.BETA) BETA_SUPABASE_KEY else PROD_SUPABASE_KEY

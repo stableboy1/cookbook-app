@@ -35,7 +35,7 @@ concurrency:
 env:
   # Project ids are public (they're in the apps' server addresses).
   PROD_REF: mffybfrcbfotryaeprvm
-  BETA_REF: BETA_REF
+  BETA_REF: qikjrlomkxblustvobyz
 
 jobs:
   migrate:
