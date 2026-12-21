@@ -1,5 +1,6 @@
 package io.github.stableboy1.cookbook.ui.social
 
+import io.github.stableboy1.cookbook.ui.report.showError
 import androidx.compose.foundation.layout.Arrangement
 import io.github.stableboy1.cookbook.ui.components.readableWidth
 import androidx.compose.foundation.layout.Column
@@ -70,8 +71,14 @@ import org.jetbrains.compose.resources.stringResource
 fun ProfileScreen(viewModel: SocialViewModel, onBack: () -> Unit) {
     val account by viewModel.account.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
+    val reportProblem = io.github.stableboy1.cookbook.ui.report.LocalReportProblem.current
     LaunchedEffect(Unit) {
-        viewModel.messages.collect { m -> snackbar.showSnackbar(getString(m.text) + (m.detail?.let { "\n($it)" } ?: "")) }
+        viewModel.messages.collect { m ->
+            val text = getString(m.text) + (m.detail?.let { "\n($it)" } ?: "")
+            // An error (it has a technical reason): offer "Report".
+            if (m.detail != null) snackbar.showError(text, reportProblem)
+            else snackbar.showSnackbar(text)
+        }
     }
     // Signed out or deleted: nothing to show here any more.
     val me = (account as? Account.SignedIn)?.profile

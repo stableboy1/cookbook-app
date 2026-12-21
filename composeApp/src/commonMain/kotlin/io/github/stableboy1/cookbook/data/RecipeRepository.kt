@@ -474,6 +474,14 @@ class RecipeRepository(
 
     suspend fun setWelcomeSeen() = dao.putSetting(SettingEntity(KEY_WELCOME_SEEN, "true"))
 
+    /** The newest "What's new" note this cookbook has seen (0 = none yet); null while new (welcome tour pending). */
+    fun observeWhatsNewSeen(): Flow<Int?> =
+        combine(dao.observeSetting(KEY_WHATS_NEW), observeShowWelcome()) { seen, welcome ->
+            if (welcome) null else seen?.toIntOrNull() ?: 0
+        }
+
+    suspend fun setWhatsNewSeen(id: Int) = dao.putSetting(SettingEntity(KEY_WHATS_NEW, id.toString()))
+
     /** How often a recipe was cooked to the end in cooking mode (kept with the settings, no schema change). */
     fun observeTimesCooked(recipeId: Long): Flow<Int> =
         dao.observeSetting(KEY_COOKED_PREFIX + recipeId).map { it?.toIntOrNull() ?: 0 }
@@ -543,6 +551,7 @@ class RecipeRepository(
         private const val KEY_LANGUAGE = "language"
         private const val KEY_FEED_SEEN = "feed_seen"
         private const val KEY_WELCOME_SEEN = "welcome_seen"
+        private const val KEY_WHATS_NEW = "whats_new_seen"
         private const val KEY_COOKED_PREFIX = "cooked_"
         private const val KEY_CONTINUE_CLOSED = "continue_closed"
         private const val KEY_BACKUP_MARK = "backup_mark"

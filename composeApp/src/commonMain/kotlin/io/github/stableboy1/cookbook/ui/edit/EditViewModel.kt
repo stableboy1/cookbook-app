@@ -11,6 +11,7 @@ import io.github.stableboy1.cookbook.data.Ingredient
 import io.github.stableboy1.cookbook.data.IngredientParser
 import io.github.stableboy1.cookbook.data.RecipeDraft
 import io.github.stableboy1.cookbook.data.RecipeRepository
+import io.github.stableboy1.cookbook.data.TagSuggester
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -84,6 +85,13 @@ class EditViewModel(
     val knownTags: StateFlow<List<String>> =
         repository.observeAllTagNames().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    /** Your other recipes' words and tags, for tag suggestions (read once). */
+    private var cookbookForTags by mutableStateOf<List<TagSuggester.Known>>(emptyList())
+
+    /** Tags that fit this recipe, from your own cookbook (see [TagSuggester]). */
+    val suggestedTags: List<String>
+        get() = TagSuggester.suggest(title, ingredients.map { it.name }, tags, cookbookForTags)
+
     private var nextKey = 1L
     private var originalPhoto: String? = null
     private val newPhotos = mutableListOf<String>()
@@ -94,9 +102,23 @@ class EditViewModel(
         private set
 
     init {
+        viewModelScope.launch {
+            cookbookForTags = runCatching {
+                repository.getAllRecipes().filter { it.id != recipeId && it.tags.isNotEmpty() }.map(TagSuggester::known)
+            }.getOrDefault(emptyList())
+        }
         if (isNew) {
             addEmptyRows()
-            viewModelScope.launch { restoreDraft() }
+            val start = prefill
+            prefill = null
+            viewModelScope.launch {
+                restoreDraft()
+                // A video shared from TikTok/Instagram: its caption and link.
+                start?.let { (t, n) ->
+                    if (title.isBlank()) title = t
+                    notes = if (notes.isBlank()) n else notes + "\n\n" + n
+                }
+            }
         } else {
             viewModelScope.launch {
                 val recipe = repository.getRecipe(recipeId)
@@ -469,6 +491,9 @@ class EditViewModel(
     }
 
     companion object {
+        /** Title and extra info for the next new recipe (e.g. from a shared video link). */
+        var prefill: Pair<String, String>? = null
+
         const val SAVED_TICK_MS = 550L
         const val LAST_STEP = 4
 

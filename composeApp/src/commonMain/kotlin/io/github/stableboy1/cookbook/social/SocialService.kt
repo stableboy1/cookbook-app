@@ -781,6 +781,64 @@ class SocialService {
     }
 
     /** Runs a server call and turns its errors into [SocialException]s. */
+    // ---- Report a problem ----
+
+    private val _isAdmin = MutableStateFlow(false)
+
+    /** True for the app's admins (Seppe): they see the Reports list. */
+    val isAdmin: StateFlow<Boolean> = _isAdmin.asStateFlow()
+
+    suspend fun refreshAdmin() {
+        _isAdmin.value = client.auth.currentUserOrNull() != null && runCatching {
+            client.postgrest.rpc("is_admin").decodeAs<Boolean>()
+        }.onFailure { log(it) }.getOrDefault(false)
+    }
+
+    /** Sends a report, with or without an account. The screenshot goes first, in a private folder. */
+    @OptIn(ExperimentalUuidApi::class)
+    suspend fun sendProblemReport(
+        message: String,
+        details: String?,
+        screenshotJpeg: ByteArray?,
+        appVersion: String,
+        platform: String,
+    ) = call {
+        val path = screenshotJpeg?.let { jpeg ->
+            "${Uuid.random()}.jpg".also { client.storage.from(REPORTS).upload(it, jpeg) { upsert = false } }
+        }
+        client.from("problem_reports").insert(
+            NewProblemReport(message.trim().take(4000), details?.take(20000), path, appVersion.take(40), platform.take(200)),
+        )
+    }
+
+    /** Newest first (admins only). */
+    suspend fun problemReports(): List<ProblemReport> = call {
+        val rows = client.from("problem_reports").select {
+            order("created_at", Order.DESCENDING)
+            limit(100)
+        }.decodeList<ProblemReportRow>()
+        val people = runCatching { profiles(rows.mapNotNull { it.reporter }) }.getOrDefault(emptyMap())
+        val urls = signedUrls(REPORTS, rows.mapNotNull { it.screenshotPath })
+        rows.map { r ->
+            ProblemReport(
+                id = r.id, message = r.message, details = r.details, appVersion = r.appVersion, platform = r.platform,
+                createdAt = r.createdAt, done = r.doneAt != null, reporter = r.reporter?.let { people[it] },
+                screenshotUrl = r.screenshotPath?.let { urls[it] }, screenshotPath = r.screenshotPath,
+            )
+        }
+    }
+
+    suspend fun setProblemReportDone(id: String, done: Boolean) = call {
+        client.from("problem_reports").update({
+            set<String?>("done_at", if (done) kotlin.time.Clock.System.now().toString() else null)
+        }) { filter { eq("id", id) } }
+    }
+
+    suspend fun deleteProblemReport(report: ProblemReport) = call {
+        report.screenshotPath?.let { runCatching { client.storage.from(REPORTS).delete(it) } }
+        client.from("problem_reports").delete { filter { eq("id", report.id) } }
+    }
+
     private suspend fun <T> call(block: suspend () -> T): T = try {
         block()
     } catch (e: SocialException) {
@@ -819,8 +877,9 @@ class SocialService {
         throw SocialException(if (isNetworkError(e)) SocialProblem.NO_CONNECTION else SocialProblem.FAILED, e)
     }
 
-    /** Shows up in the phone's log (logcat, tag System.out); never includes passwords. */
+    /** Shows up in the phone's log (logcat, tag System.out) and in problem reports; never includes passwords. */
     private fun log(e: Throwable) {
+        AppLog.add("social: ${(e as? SocialException)?.problem ?: ""} ${e::class.simpleName}: ${e.message?.lineSequence()?.firstOrNull()?.take(200)}")
         println("CookbookSocial: ${(e as? SocialException)?.let { "${it.problem} ${it.detail} / " }.orEmpty()}${e::class.simpleName}: ${e.message?.take(500)} / cause: ${e.cause?.let { "${it::class.simpleName}: ${it.message?.take(300)}" }}")
     }
 
@@ -838,6 +897,7 @@ class SocialService {
         private const val AVATARS = "avatars"
         private const val POST_PHOTOS = "post-photos"
         private const val RECIPE_PHOTOS = "recipe-photos"
+        private const val REPORTS = "problem-reports"
         private const val FEED_SIZE = 60
         private const val MESSAGES_SIZE = 300
         private const val NOTIFICATIONS_SIZE = 60

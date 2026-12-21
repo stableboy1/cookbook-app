@@ -100,6 +100,12 @@ skip_tour() {
     adb shell input tap $(find_node "Skip") 2>/dev/null || true
     sleep 1.5
   fi
+  # "What's new" after the update test.
+  pos="$(find_node "Got it")"
+  if [ -n "$pos" ]; then
+    adb shell input tap $pos 2>/dev/null || true
+    sleep 1.5
+  fi
 }
 
 wait_for() {

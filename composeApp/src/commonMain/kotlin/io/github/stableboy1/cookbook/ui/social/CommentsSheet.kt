@@ -1,5 +1,6 @@
 package io.github.stableboy1.cookbook.ui.social
 
+import io.github.stableboy1.cookbook.ui.components.TappablePhoto
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -230,7 +231,7 @@ private fun CommentRow(
                 Text("  · " + timeAgo(comment.createdAt), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (comment.photoUrl != null) {
-                ShimmerImage(
+                TappablePhoto(
                     model = comment.photoUrl,
                     contentDescription = null,
                     modifier = Modifier.fillMaxWidth().aspectRatio(4f / 3f).clip(MaterialTheme.shapes.medium),

@@ -36,6 +36,7 @@ import io.github.stableboy1.cookbook.platform.ProvideAppLanguage
 import io.github.stableboy1.cookbook.platform.TimerTexts
 import io.github.stableboy1.cookbook.platform.dispatchPlatformBack
 import io.github.stableboy1.cookbook.platform.findRecipeLink
+import io.github.stableboy1.cookbook.platform.findVideoLink
 import io.github.stableboy1.cookbook.platform.hasPlatformBackHandler
 import io.github.stableboy1.cookbook.platform.isWebApp
 import io.github.stableboy1.cookbook.resources.Res
@@ -57,6 +58,9 @@ import io.github.stableboy1.cookbook.ui.home.HomeViewModel
 import io.github.stableboy1.cookbook.ui.importer.rememberWebImport
 import io.github.stableboy1.cookbook.ui.plan.PlanScreen
 import io.github.stableboy1.cookbook.ui.plan.PlanViewModel
+import io.github.stableboy1.cookbook.ui.report.LocalReportProblem
+import io.github.stableboy1.cookbook.ui.report.ReportProblemSheet
+import io.github.stableboy1.cookbook.ui.report.ReportsScreen
 import io.github.stableboy1.cookbook.ui.settings.SettingsScreen
 import io.github.stableboy1.cookbook.ui.settings.SettingsViewModel
 import io.github.stableboy1.cookbook.ui.share.IncomingFileDialog
@@ -72,6 +76,9 @@ import io.github.stableboy1.cookbook.ui.tags.TagsViewModel
 import io.github.stableboy1.cookbook.ui.theme.CookbookTheme
 import io.github.stableboy1.cookbook.ui.timer.TimerDoneGlow
 import io.github.stableboy1.cookbook.ui.welcome.WelcomeTour
+import io.github.stableboy1.cookbook.ui.whatsnew.LATEST_WHATS_NEW
+import io.github.stableboy1.cookbook.ui.whatsnew.WhatsNewSheet
+import io.github.stableboy1.cookbook.ui.whatsnew.whatsNewSince
 import io.github.stableboy1.cookbook.ui.wheel.WheelScreen
 import io.github.stableboy1.cookbook.ui.wheel.WheelViewModel
 import kotlinx.coroutines.launch
@@ -112,6 +119,9 @@ data class PlanRoute(val day: Int = Int.MIN_VALUE, val tab: Int = 0)
 
 @Serializable
 object WheelRoute
+
+@Serializable
+object ReportsRoute
 
 /**
  * [onDarkTheme] lets the platform match its status/navigation bar icons.
@@ -173,12 +183,7 @@ private fun AppContent(
         IncomingFileDialog(container.backup, incomingFile, onIncomingFileHandled)
         // A page shared from the browser: offer to import it (the link dialog shows it first).
         val webImport = rememberWebImport(container.backup)
-        LaunchedEffect(incomingText) {
-            incomingText?.let { text ->
-                webImport.askLink(findRecipeLink(text) ?: text.trim())
-                onIncomingTextHandled()
-            }
-        }
+
         LaunchedEffect(Unit) { container.recipeSharing.run() }
         // Photo names instead of full paths, and photos no recipe uses anymore are removed.
         LaunchedEffect(Unit) {
@@ -192,6 +197,22 @@ private fun AppContent(
         }
         val nav = rememberNavController()
         val appScope = rememberCoroutineScope()
+        LaunchedEffect(incomingText) {
+            incomingText?.let { text ->
+                val video = findVideoLink(text)
+                if (video != null) {
+                    // A TikTok/Instagram video: a new recipe with the caption as title and the link kept.
+                    val caption = text.replace(video, "").lines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("http") }
+                    val title = caption.firstOrNull()?.take(80).orEmpty()
+                    val notes = (listOf(video) + caption.drop(1)).joinToString("\n")
+                    EditViewModel.prefill = title to notes
+                    nav.navigate(EditRoute())
+                } else {
+                    webImport.askLink(findRecipeLink(text) ?: text.trim())
+                }
+                onIncomingTextHandled()
+            }
+        }
         // Push notifications: keep this device's registration current (signed in, language).
         val account by container.social.account.collectAsState()
         val signedIn = account is Account.SignedIn
@@ -205,8 +226,11 @@ private fun AppContent(
         LaunchedEffect(pushOpened) {
             val target = pushOpened ?: return@LaunchedEffect
             container.push.opened.value = null
-            if (target == "friends") nav.navigate(FriendsRoute) { launchSingleTop = true }
-            else nav.navigate(FeedRoute) { launchSingleTop = true }
+            when (target) {
+                "friends" -> nav.navigate(FriendsRoute) { launchSingleTop = true }
+                "reports" -> nav.navigate(ReportsRoute) { launchSingleTop = true }
+                else -> nav.navigate(FeedRoute) { launchSingleTop = true }
+            }
         }
         val friends by container.social.friends.collectAsState()
         val feed by container.social.feed.collectAsState()
@@ -223,6 +247,11 @@ private fun AppContent(
         var welcomeAgain by remember { mutableStateOf(false) }
         val settled by nav.currentBackStackEntryAsState()
         LaunchedEffect(settled) { kotlinx.coroutines.delay(Motion.MEDIUM.toLong() + 50); swipePop = false }
+        // "Report a problem", from Settings or an error message's Report button.
+        var reportError by remember { mutableStateOf<String?>(null) }
+        var reporting by remember { mutableStateOf(false) }
+        val openReport: (String?) -> Unit = { error -> reportError = error; reporting = true }
+        CompositionLocalProvider(LocalReportProblem provides openReport) {
         // Screens glide in from the side a little and fade, instead of jumping.
         SharedTransitionLayout {
         CompositionLocalProvider(LocalSharedTransition provides this) {
@@ -320,7 +349,12 @@ private fun AppContent(
                     onFriends = { if (entry.isActive()) nav.navigate(FriendsRoute) },
                     onWelcome = { welcomeAgain = true },
                     push = container.pushNotifications,
+                    social = container.social,
+                    onReports = { if (entry.isActive()) nav.navigate(ReportsRoute) },
                 )
+            }
+            composable<ReportsRoute> { entry ->
+                ReportsScreen(social = container.social, onBack = { nav.popIfActive(entry) })
             }
             composable<FeedRoute> { entry ->
                 FeedScreen(
@@ -407,12 +441,37 @@ private fun AppContent(
         }
         }
         }
+        }
+        if (reporting) {
+            val screen = settled?.destination?.route.orEmpty().substringAfterLast('.').substringBefore('/').substringBefore('?')
+            ReportProblemSheet(
+                social = container.social,
+                photoStorage = container.photoStorage,
+                error = reportError,
+                screen = screen,
+                onDismiss = { reporting = false; reportError = null },
+            )
+        }
         TimerDoneGlow(container.timers)
         if (firstWelcome || welcomeAgain) {
             WelcomeTour(onDone = {
                 welcomeAgain = false
-                appScope.launch { container.repository.setWelcomeSeen() }
+                appScope.launch {
+                    // A new cookbook needn't hear what changed in earlier versions.
+                    if (firstWelcome) container.repository.setWhatsNewSeen(LATEST_WHATS_NEW)
+                    container.repository.setWelcomeSeen()
+                }
             })
+        } else {
+            // After an update: a short "What's new" once.
+            val whatsNewFlow = remember { container.repository.observeWhatsNewSeen() }
+            val whatsNewSeen by whatsNewFlow.collectAsState(initial = null)
+            val seen = whatsNewSeen
+            if (seen != null && seen < LATEST_WHATS_NEW) {
+                WhatsNewSheet(whatsNewSince(seen)) {
+                    appScope.launch { container.repository.setWhatsNewSeen(LATEST_WHATS_NEW) }
+                }
+            }
         }
     }
 }

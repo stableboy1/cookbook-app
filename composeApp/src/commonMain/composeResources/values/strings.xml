@@ -572,4 +572,41 @@
         <item quantity="other">This removes all %1$d items, also the ones in your basket. It can’t be undone.</item>
     </plurals>
     <string name="continue_close">Hide “Continue with”</string>
+    <!-- Report a problem -->
+    <string name="report_action">Report</string>
+    <string name="report_row">Report a problem</string>
+    <string name="report_row_hint">Something not working? Tell Seppe in a few words.</string>
+    <string name="report_title">Report a problem</string>
+    <string name="report_hint">What happened, and what did you expect? A few words is enough.</string>
+    <string name="report_placeholder">E.g. I tapped Share and nothing happened</string>
+    <string name="report_add_screenshot">Add screenshot</string>
+    <string name="report_remove_screenshot">Remove screenshot</string>
+    <string name="report_details">Include app details</string>
+    <string name="report_details_hint">App version, phone model and recent errors. No recipes, passwords or photos.</string>
+    <string name="report_show_details">See what is sent</string>
+    <string name="report_without_account">You’re not signed in, so the report is sent without your name.</string>
+    <string name="report_send">Send report</string>
+    <string name="report_failed">Couldn’t send the report. Check your internet and try again.</string>
+    <string name="report_thanks">Thanks!</string>
+    <string name="report_thanks_body">Seppe will look at it.</string>
+    <string name="report_done">Done</string>
+    <string name="report_list_row">Problem reports</string>
+    <string name="report_list_row_hint">Reports your friends sent (only you see this)</string>
+    <string name="report_list_title">Problem reports</string>
+    <string name="report_list_empty">No reports yet.</string>
+    <string name="report_mark_done">Done</string>
+    <string name="report_mark_open">Open again</string>
+    <string name="report_delete">Delete</string>
+    <string name="settings_help">Help</string>
+    <string name="photo_close">Close photo</string>
+    <string name="whats_new_title">What’s new in Yummi</string>
+    <string name="whats_new_ok">Got it</string>
+    <string-array name="whats_new_1">
+        <item>Something not working? Settings → Report a problem, or tap Report on an error message.</item>
+        <item>Double-tap a photo on the Feed to like it.</item>
+        <item>Tap a photo to see it full screen. Pinch to zoom.</item>
+        <item>Tag suggestions while you add a recipe, based on the title and ingredients.</item>
+        <item>Android: share a TikTok or Instagram video to Yummi to start a recipe from it.</item>
+    </string-array>
+    <string name="tags_fitting">Fits this recipe</string>
 </resources>

@@ -1,5 +1,7 @@
 package io.github.stableboy1.cookbook.ui.detail
 
+import io.github.stableboy1.cookbook.ui.components.FullScreenPhoto
+import io.github.stableboy1.cookbook.ui.report.showError
 import io.github.stableboy1.cookbook.ui.timer.trackLastTap
 import io.github.stableboy1.cookbook.ui.timer.FlyingTimer
 import io.github.stableboy1.cookbook.ui.timer.TimerFlight
@@ -24,6 +26,7 @@ import androidx.compose.material.icons.filled.Folder
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import io.github.stableboy1.cookbook.ui.components.Motion
 import androidx.compose.material.icons.filled.People
@@ -229,12 +232,13 @@ fun DetailScreen(
     var deleteTag by rememberSaveable { mutableStateOf<String?>(null) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val reportProblem = io.github.stableboy1.cookbook.ui.report.LocalReportProblem.current
 
     // Someone looking at a recipe is probably cooking: don't let the screen dim or lock.
     if (keepScreenOn) KeepScreenOn()
     var sharing by rememberSaveable { mutableStateOf(false) }
     val shareRecipe = rememberShareRecipe(backup, onFailed = {
-        scope.launch { snackbar.showSnackbar(getString(Res.string.share_failed)) }
+        scope.launch { snackbar.showError(getString(Res.string.share_failed), reportProblem) }
     })
 
     // Recipe gone (deleted): leave the screen.
@@ -502,11 +506,14 @@ private fun RecipeContent(
     val header: LazyListScope.() -> Unit = {
         item {
             Box {
+                var viewer by remember { mutableStateOf(false) }
                 RecipeImage(
                     photoPath = recipe.photoPath,
                     contentDescription = recipe.title,
-                    modifier = Modifier.sharedRecipePhoto(recipe.id).fillMaxWidth().aspectRatio(4f / 3f),
+                    modifier = Modifier.sharedRecipePhoto(recipe.id).fillMaxWidth().aspectRatio(4f / 3f)
+                        .then(if (recipe.photoPath != null) Modifier.clickable { viewer = true } else Modifier),
                 )
+                if (viewer) FullScreenPhoto(recipe.photoPath, recipe.title) { viewer = false }
                 // Quick photo change, without opening the editor.
                 var photoMenu by remember { mutableStateOf(false) }
                 Box(Modifier.align(Alignment.BottomEnd).padding(12.dp)) {

@@ -1,5 +1,6 @@
 // Sends one in-app notification as a push notification to the recipient's devices.
-// Called by the notification_push trigger with {"id": "<notification id>"}; GET returns the
+// Called by the notification_push trigger with {"id": "<notification id>"}, and by the
+// problem_report_push trigger with {"report": "<report id>"} (sent to the admins); GET returns the
 // public Web Push key for the web app. Deployed by .github/workflows/supabase.yml.
 //
 // Secrets (Supabase > Edge Functions > Secrets, set by the workflow):
@@ -63,9 +64,13 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "method" }, 405);
 
   let id = "";
+  let report = "";
   try {
-    id = String((await req.json()).id ?? "");
+    const body = await req.json();
+    id = String(body.id ?? "");
+    report = String(body.report ?? "");
   } catch { /* below */ }
+  if (/^[0-9a-f-]{36}$/.test(report)) return await pushReport(report);
   if (!/^[0-9a-f-]{36}$/.test(id)) return json({ error: "id" }, 400);
 
   // Claim it: only one call ever sends a notification, and only while it's fresh.
@@ -114,6 +119,35 @@ Deno.serve(async (req) => {
   }
   return json({ sent });
 });
+
+/** A new problem report, pushed once to every admin device. */
+async function pushReport(reportId: string): Promise<Response> {
+  const since = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+  const { data: rows, error } = await db.from("problem_reports")
+    .update({ pushed_at: new Date().toISOString() })
+    .eq("id", reportId).is("pushed_at", null).gt("created_at", since)
+    .select("id, message");
+  if (error) return json({ error: error.message }, 500);
+  const r = rows?.[0];
+  if (!r) return json({ sent: 0 });
+  const { data: admins } = await db.from("app_admins").select("user_id");
+  const ids = (admins ?? []).map((a) => a.user_id);
+  if (!ids.length) return json({ sent: 0 });
+  const { data: devices } = await db.from("push_devices").select("token, platform, subscription, lang").in("user_id", ids);
+  let sent = 0;
+  for (const d of devices ?? []) {
+    const title = d.lang === "nl" ? "Nieuw probleem gemeld" : "New problem report";
+    const p = { title, body: String(r.message).slice(0, 140), kind: "report", open: "reports", id: r.id };
+    try {
+      const gone = d.platform === "android" ? await sendFcm(d.token, p) : await sendWeb(d.subscription, p);
+      if (gone) await db.from("push_devices").delete().eq("token", d.token);
+      else sent++;
+    } catch (e) {
+      console.error("report push failed", d.platform, String(e));
+    }
+  }
+  return json({ sent });
+}
 
 type Payload = { title: string; body: string; kind: string; open: string; id: string };
 

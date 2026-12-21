@@ -5,7 +5,7 @@ Roadmap and decisions: see the review doc linked in the project (Dec 21).
 
 ## Next
 1. Beta and production channels (Yummi Beta app, beta web address, second Supabase project, promote/rollback)
-2. Quick wins: double-tap to like, full-screen photo viewer, suggested tags, What's New, Report an issue, TikTok/Instagram link → new recipe (Android)
+2. Quick wins: done in beta (Report a problem, double-tap like, photo viewer, suggested tags, What's new, video links). Add a `whats_new_N` note for each beta friends should hear about.
 3. Social: profile page (recipes, friends), Friends pane instead of Shared recipes, showcase gallery (3 dishes), photos in messages
 4. Shopping list: categories, duplicates, combine quantities, manual corrections
 5. Recipe card image to share on Instagram/TikTok, iPhone clipboard link import, animation pass, bug/UX sweep

@@ -1,5 +1,6 @@
 package io.github.stableboy1.cookbook.ui.social
 
+import io.github.stableboy1.cookbook.ui.report.showError
 import io.github.stableboy1.cookbook.social.UpdateCheck
 import androidx.compose.foundation.clickable
 import io.github.stableboy1.cookbook.ui.components.readableWidth
@@ -116,8 +117,14 @@ fun FriendsScreen(
 ) {
     val account by viewModel.account.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
+    val reportProblem = io.github.stableboy1.cookbook.ui.report.LocalReportProblem.current
     LaunchedEffect(Unit) {
-        viewModel.messages.collect { m -> snackbar.showSnackbar(getString(m.text) + (m.detail?.let { "\n($it)" } ?: "")) }
+        viewModel.messages.collect { m ->
+            val text = getString(m.text) + (m.detail?.let { "\n($it)" } ?: "")
+            // An error (it has a technical reason): offer "Report".
+            if (m.detail != null) snackbar.showError(text, reportProblem)
+            else snackbar.showSnackbar(text)
+        }
     }
     LaunchedEffect(account is Account.SignedIn) {
         if (account is Account.SignedIn) viewModel.refresh()

@@ -33,6 +33,18 @@ fun findRecipeLink(text: String): String? {
     return link.takeIf { isAllowedLink(it) }
 }
 
+/**
+ * A TikTok, Instagram or YouTube Shorts link in shared text: such pages hold a video, not a
+ * written recipe, so Yummi starts a new recipe with the link (and the caption) instead.
+ */
+fun findVideoLink(text: String): String? {
+    val link = findRecipeLink(text) ?: return null
+    val host = link.removePrefix("https://").substringBefore('/').substringBefore('?').lowercase()
+    val video = listOf("tiktok.com", "instagram.com", "youtu.be").any { host == it || host.endsWith(".$it") } ||
+        (host == "youtube.com" || host.endsWith(".youtube.com")) && "/shorts/" in link
+    return link.takeIf { video }
+}
+
 /** https only, a real host name, no "user:password@" and no unusual port. */
 fun isAllowedLink(link: String): Boolean {
     val m = Regex("""^https://([^/?#]+)(?:[/?#].*)?$""", RegexOption.IGNORE_CASE).matchEntire(link) ?: return false

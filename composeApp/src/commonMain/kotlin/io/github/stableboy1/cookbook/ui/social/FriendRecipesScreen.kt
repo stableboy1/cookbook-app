@@ -1,5 +1,7 @@
 package io.github.stableboy1.cookbook.ui.social
 
+import io.github.stableboy1.cookbook.ui.components.TappablePhoto
+import io.github.stableboy1.cookbook.ui.report.showError
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -71,8 +73,14 @@ fun FriendRecipesScreen(viewModel: FeedViewModel, friendId: String, onBack: () -
     var problem by remember { mutableStateOf<SocialProblem?>(null) }
     var attempt by remember { mutableStateOf(0) }
     val snackbar = remember { SnackbarHostState() }
+    val reportProblem = io.github.stableboy1.cookbook.ui.report.LocalReportProblem.current
     LaunchedEffect(Unit) {
-        viewModel.messages.collect { m -> snackbar.showSnackbar(getString(m.text) + (m.detail?.let { "\n($it)" } ?: "")) }
+        viewModel.messages.collect { m ->
+            val text = getString(m.text) + (m.detail?.let { "\n($it)" } ?: "")
+            // An error (it has a technical reason): offer "Report".
+            if (m.detail != null) snackbar.showError(text, reportProblem)
+            else snackbar.showSnackbar(text)
+        }
     }
     LaunchedEffect(friend?.id, attempt) {
         if (friend == null) {
@@ -141,7 +149,7 @@ private fun FriendRecipeCard(recipe: FriendRecipe, saving: Boolean, saved: Boole
     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLowest, modifier = Modifier.fillMaxWidth()) {
         Column {
             if (recipe.photoUrl != null) {
-                ShimmerImage(
+                TappablePhoto(
                     model = recipe.photoUrl,
                     contentDescription = recipe.title,
                     modifier = Modifier.fillMaxWidth().aspectRatio(4f / 3f),

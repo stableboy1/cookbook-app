@@ -66,6 +66,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -117,6 +118,13 @@ import io.github.stableboy1.cookbook.resources.settings_friends
 import io.github.stableboy1.cookbook.resources.settings_language
 import io.github.stableboy1.cookbook.resources.settings_recipes
 import io.github.stableboy1.cookbook.resources.settings_title
+import io.github.stableboy1.cookbook.resources.settings_help
+import io.github.stableboy1.cookbook.resources.report_row
+import io.github.stableboy1.cookbook.resources.report_row_hint
+import io.github.stableboy1.cookbook.resources.report_list_row
+import io.github.stableboy1.cookbook.resources.report_list_row_hint
+import androidx.compose.material.icons.filled.BugReport
+import androidx.compose.material.icons.filled.Inbox
 import io.github.stableboy1.cookbook.resources.share_backup
 import io.github.stableboy1.cookbook.resources.share_backup_hint
 import io.github.stableboy1.cookbook.resources.share_chooser_backup
@@ -170,6 +178,8 @@ fun SettingsScreen(
     onFriends: () -> Unit,
     onWelcome: () -> Unit = {},
     push: PushNotifications? = null,
+    social: io.github.stableboy1.cookbook.social.SocialService? = null,
+    onReports: () -> Unit = {},
 ) {
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val keepScreenOn by viewModel.keepScreenOn.collectAsStateWithLifecycle()
@@ -329,6 +339,24 @@ fun SettingsScreen(
                     LinkRow(Icons.Filled.Link, Res.string.web_import_link_title, Res.string.web_import_link_row_hint) { webImport.askLink() }
                     RowDivider()
                     LinkRow(Icons.Filled.Description, Res.string.web_import_files, Res.string.web_import_files_hint, webImport::chooseFiles)
+                }
+            }
+
+            SectionTitle(stringResource(Res.string.settings_help))
+            val report = io.github.stableboy1.cookbook.ui.report.LocalReportProblem.current
+            val isAdmin by (social?.isAdmin ?: kotlinx.coroutines.flow.MutableStateFlow(false)).collectAsStateWithLifecycle()
+            LaunchedEffect(social) { social?.let { runCatching { it.refreshAdmin() } } }
+            Surface(
+                shape = MaterialTheme.shapes.large,
+                color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth(),
+            ) {
+                Column {
+                    LinkRow(Icons.Filled.BugReport, Res.string.report_row, Res.string.report_row_hint) { report(null) }
+                    if (isAdmin) {
+                        RowDivider()
+                        LinkRow(Icons.Filled.Inbox, Res.string.report_list_row, Res.string.report_list_row_hint, onReports)
+                    }
                 }
             }
 

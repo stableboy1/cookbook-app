@@ -8,3 +8,6 @@ expect fun webRedirectUrl(): String?
 
 /** Set by the web app: colours the browser around the app (iPhone status bar, overscroll) to match the theme. */
 var themeBackgroundHook: ((argb: Int) -> Unit)? = null
+
+/** Phone or browser, system version and screen, for problem reports (no personal data). */
+expect fun deviceDescription(): String

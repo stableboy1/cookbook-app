@@ -1,5 +1,6 @@
 package io.github.stableboy1.cookbook.ui.edit
 
+import io.github.stableboy1.cookbook.ui.report.showError
 import io.github.stableboy1.cookbook.ui.components.popIn
 import androidx.compose.runtime.key
 import androidx.compose.animation.animateContentSize
@@ -19,6 +20,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import io.github.stableboy1.cookbook.ui.components.readableWidth
 import androidx.compose.material.icons.filled.People
@@ -177,6 +179,7 @@ import io.github.stableboy1.cookbook.resources.step_placeholder
 import io.github.stableboy1.cookbook.resources.tag_input_label
 import io.github.stableboy1.cookbook.resources.tags_hint
 import io.github.stableboy1.cookbook.resources.tags_suggestions
+import io.github.stableboy1.cookbook.resources.tags_fitting
 import io.github.stableboy1.cookbook.resources.title
 import io.github.stableboy1.cookbook.resources.title_required
 import io.github.stableboy1.cookbook.ui.components.RecipeImage
@@ -202,6 +205,7 @@ fun EditScreen(
     onSaved: (Long) -> Unit,
 ) {
     val snackbar = remember { SnackbarHostState() }
+    val reportProblem = io.github.stableboy1.cookbook.ui.report.LocalReportProblem.current
     LaunchedEffect(viewModel.restoredDraft) {
         if (viewModel.restoredDraft) {
             viewModel.draftNoticeShown()
@@ -220,7 +224,7 @@ fun EditScreen(
         focusManager.clearFocus()
         viewModel.save(
             onSaved = onSaved,
-            onError = { scope.launch { snackbar.showSnackbar(getString(Res.string.save_error)) } },
+            onError = { scope.launch { snackbar.showError(getString(Res.string.save_error), reportProblem) } },
         )
     }
 
@@ -232,7 +236,7 @@ fun EditScreen(
 
     val picker = rememberPhotoPicker(
         onPhoto = viewModel::onPhotoPicked,
-        onError = { scope.launch { snackbar.showSnackbar(getString(Res.string.photo_error)) } },
+        onError = { scope.launch { snackbar.showError(getString(Res.string.photo_error), reportProblem) } },
     )
 
     viewModel.adjustingPhoto?.let { path ->
@@ -961,8 +965,11 @@ private fun StepsStep(viewModel: EditViewModel) {
 private fun TagsStep(viewModel: EditViewModel) {
     val knownTags by viewModel.knownTags.collectAsStateWithLifecycle()
     val input = viewModel.tagInput.trim()
+    // "Fits this recipe" (from your own cookbook) first; the rest of your tags below.
+    val fitting = if (input.isEmpty()) viewModel.suggestedTags else emptyList()
     val suggestions = knownTags.filter { known ->
         viewModel.tags.none { it.equals(known, ignoreCase = true) } &&
+            fitting.none { it.equals(known, ignoreCase = true) } &&
             (input.isEmpty() || known.contains(input, ignoreCase = true))
     }
     Column(
@@ -1018,6 +1025,31 @@ private fun TagsStep(viewModel: EditViewModel) {
             shape = MaterialTheme.shapes.medium,
             modifier = Modifier.fillMaxWidth(),
         )
+        if (fitting.isNotEmpty()) {
+            Text(
+                stringResource(Res.string.tags_fitting),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                fitting.forEach { tag ->
+                    key("fit-$tag") {
+                        AssistChip(
+                            onClick = { viewModel.addTag(tag) },
+                            label = { Text(tag) },
+                            leadingIcon = {
+                                Icon(Icons.Filled.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp), tint = LocalAccent.current)
+                            },
+                            border = BorderStroke(1.dp, LocalAccent.current),
+                            modifier = Modifier.popIn(true).height(40.dp),
+                        )
+                    }
+                }
+            }
+        }
         if (suggestions.isNotEmpty()) {
             Text(
                 stringResource(Res.string.tags_suggestions),
