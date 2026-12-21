@@ -16,7 +16,6 @@ import io.github.stableboy1.cookbook.ui.plan.PlanDayDialog
 import io.github.stableboy1.cookbook.ui.plan.formatDay
 import io.github.stableboy1.cookbook.resources.plan_added
 import io.github.stableboy1.cookbook.resources.plan_button
-import io.github.stableboy1.cookbook.resources.rating_hint
 import io.github.stableboy1.cookbook.resources.collection_add
 import androidx.compose.material3.AssistChip
 import androidx.compose.material.icons.filled.BarChart
@@ -124,6 +123,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import io.github.stableboy1.cookbook.resources.delete_recipe
+import io.github.stableboy1.cookbook.resources.more_options
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material.icons.filled.Straighten
 import androidx.compose.material.icons.filled.Calculate
@@ -286,8 +288,19 @@ fun DetailScreen(
                             IconButton(onClick = onEdit) {
                                 Icon(Icons.Filled.Edit, contentDescription = stringResource(Res.string.edit))
                             }
-                            IconButton(onClick = { confirmDelete = true }) {
-                                Icon(Icons.Filled.Delete, contentDescription = stringResource(Res.string.delete))
+                            // Delete sits behind ⋮, away from Edit, so one slip can't remove a recipe.
+                            Box {
+                                var moreMenu by remember { mutableStateOf(false) }
+                                IconButton(onClick = { moreMenu = true }) {
+                                    Icon(Icons.Filled.MoreVert, contentDescription = stringResource(Res.string.more_options))
+                                }
+                                DropdownMenu(expanded = moreMenu, onDismissRequest = { moreMenu = false }) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(Res.string.delete_recipe)) },
+                                        leadingIcon = { Icon(Icons.Filled.Delete, contentDescription = null) },
+                                        onClick = { moreMenu = false; confirmDelete = true },
+                                    )
+                                }
                             }
                         }
                     },
@@ -572,27 +585,15 @@ private fun RecipeContent(
                 }
             }
         }
-        item {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(start = 12.dp, end = 20.dp, top = 4.dp),
-            ) {
-                StarRating(recipe.myRating, onRate = onRate, size = 26.dp)
-                if (recipe.myRating == null) {
-                    Text(
-                        stringResource(Res.string.rating_hint),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-        }
+        // Rating, collections and Plan in one compact row, so the ingredients come sooner.
         item {
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
-                modifier = Modifier.padding(horizontal = 20.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(start = 12.dp, end = 20.dp, top = 4.dp),
             ) {
+                StarRating(recipe.myRating, onRate = onRate, size = 24.dp)
                 recipe.collections.forEach { c ->
                     AssistChip(
                         onClick = onCollections,
@@ -600,11 +601,13 @@ private fun RecipeContent(
                         leadingIcon = { Icon(Icons.Filled.Folder, contentDescription = null, modifier = Modifier.size(18.dp)) },
                     )
                 }
-                AssistChip(
-                    onClick = onCollections,
-                    label = { Text(stringResource(Res.string.collection_add)) },
-                    leadingIcon = { Icon(Icons.Filled.CreateNewFolder, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                )
+                if (recipe.collections.isEmpty()) {
+                    AssistChip(
+                        onClick = onCollections,
+                        label = { Text(stringResource(Res.string.collection_add)) },
+                        leadingIcon = { Icon(Icons.Filled.CreateNewFolder, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                    )
+                }
                 AssistChip(
                     onClick = onPlan,
                     label = { Text(stringResource(Res.string.plan_button)) },
@@ -617,7 +620,7 @@ private fun RecipeContent(
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
                 ) {
                     recipe.tags.forEach { tag ->
                         TagChip(tag, onRemove = { onRemoveTag(tag) }, onDeleteEverywhere = { onDeleteTag(tag) })

@@ -16,6 +16,9 @@
     <string name="add_recipe">Add recipe</string>
     <string name="show_as_list">Show as list</string>
     <string name="show_as_grid">Show as grid</string>
+    <string name="show_3_per_row">Show 3 per row</string>
+    <string name="more_options">More options</string>
+    <string name="delete_recipe">Delete recipe</string>
     <string name="search_placeholder">Search recipes or ingredients</string>
     <string name="search_clear">Clear search</string>
     <string name="filter_favorites">Favorites</string>
@@ -320,7 +323,18 @@
     <string name="share_friends_caption">Add a message (optional)</string>
     <string name="share_friends_button">Share</string>
     <string name="share_friends_done">Shared with your friends</string>
-    <string name="social_title">Shared recipes</string>
+    <string name="person_showcase">Showcase</string>
+    <string name="person_recipes_tab">Recipes · %1$d</string>
+    <string name="person_friends_tab">Friends · %1$d</string>
+    <string name="person_message">Message</string>
+    <string name="person_is_friend">Friends</string>
+    <string name="person_edit">Edit profile</string>
+    <string name="person_not_friends">Become friends to see %1$s’s recipes and friends.</string>
+    <string name="person_no_friends">No friends to show yet.</string>
+    <string name="person_open_photo">Open profile photo</string>
+    <string name="profile_bio">About you</string>
+    <string name="profile_bio_hint">For example: weeknight pasta and too many cakes.</string>
+    <string name="social_title">Feed</string>
     <string name="feed_tab">Feed</string>
     <string name="chats_tab">Chats</string>
     <string name="chats_you">You:</string>
@@ -617,6 +631,8 @@
         <item>Double-tap a photo on the Feed to like it.</item>
         <item>Tap a photo to see it full screen. Pinch to zoom.</item>
         <item>Tag suggestions while you add a recipe, based on the title and ingredients.</item>
+        <item>Profile pages: tap a friend (or a name on the Feed) to see their showcase, recipes and friends. Add a line about yourself in Edit profile.</item>
+        <item>Home: the button at the bottom right switches between 2 per row, 3 per row and a list.</item>
         <item>Share a TikTok, Instagram or YouTube Shorts video to Yummi (or paste its link in Import from a link): it fills in the recipe from the caption.</item>
     </string-array>
     <string name="tags_fitting">Fits this recipe</string>

@@ -61,6 +61,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -142,7 +144,11 @@ internal fun CollectionRow(
     onRename: (RecipeCollection) -> Unit,
     onDelete: (RecipeCollection) -> Unit,
 ) {
+    val rowState = androidx.compose.foundation.lazy.rememberLazyListState()
     LazyRow(
+        state = rowState,
+        // A soft fade at the right edge shows that more chips are hidden there.
+        modifier = Modifier.fadeEnd(rowState.canScrollForward),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -575,3 +581,22 @@ internal fun ChipTick(visible: Boolean) {
         }
     }
 }
+
+
+/** Fades the last 32 dp out, to hint that a row scrolls further. */
+private fun Modifier.fadeEnd(show: Boolean): Modifier = if (!show) this else this
+    .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        val width = 32.dp.toPx()
+        drawRect(
+            brush = androidx.compose.ui.graphics.Brush.horizontalGradient(
+                colors = listOf(androidx.compose.ui.graphics.Color.Black, androidx.compose.ui.graphics.Color.Transparent),
+                startX = size.width - width,
+                endX = size.width,
+            ),
+            topLeft = androidx.compose.ui.geometry.Offset(size.width - width, 0f),
+            size = androidx.compose.ui.geometry.Size(width, size.height),
+            blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+        )
+    }

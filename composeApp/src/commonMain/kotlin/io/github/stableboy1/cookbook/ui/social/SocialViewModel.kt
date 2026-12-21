@@ -142,8 +142,8 @@ class SocialViewModel(val social: SocialService, private val photos: PhotoStorag
 
     fun createProfile(username: String, displayName: String) = launchCall { social.createProfile(username, displayName) }
 
-    fun saveProfile(username: String, displayName: String) = launchCall {
-        social.updateProfile(username, displayName)
+    fun saveProfile(username: String, displayName: String, bio: String? = null) = launchCall {
+        social.updateProfile(username, displayName, bio)
         _messages.send(Message(Res.string.profile_saved))
     }
 

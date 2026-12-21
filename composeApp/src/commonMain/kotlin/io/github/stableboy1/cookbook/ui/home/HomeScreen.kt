@@ -52,6 +52,10 @@ import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.GridView
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.filled.Apps
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Search
@@ -116,6 +120,7 @@ import io.github.stableboy1.cookbook.resources.settings_title
 import io.github.stableboy1.cookbook.resources.shopping_title
 import io.github.stableboy1.cookbook.resources.show_as_grid
 import io.github.stableboy1.cookbook.resources.show_as_list
+import io.github.stableboy1.cookbook.resources.show_3_per_row
 import io.github.stableboy1.cookbook.timer.TimerManager
 import io.github.stableboy1.cookbook.ui.components.RecipeImage
 import io.github.stableboy1.cookbook.ui.components.TimePill
@@ -166,6 +171,7 @@ fun HomeScreen(
     // Coming back from a recipe is not a new filter: the list stays where it was.
     val listState = rememberLazyListState()
     val gridState = rememberLazyGridState()
+    val compactState = rememberLazyGridState()
     var scrollToTop by remember { mutableStateOf(false) }
     val filterKey = filter.copy(query = "") to sort
     LaunchedEffect(filterKey) { if (viewModel.filterChanged(filterKey)) scrollToTop = true }
@@ -173,6 +179,7 @@ fun HomeScreen(
         if (scrollToTop && recipes != null) {
             listState.scrollToItem(0)
             gridState.scrollToItem(0)
+            compactState.scrollToItem(0)
             scrollToTop = false
         }
     }
@@ -201,18 +208,6 @@ fun HomeScreen(
                     )
                 },
                 actions = {
-                    if (viewMode != null) {
-                        val isGrid = viewMode == ViewMode.GRID
-                        IconButton(onClick = viewModel::toggleViewMode) {
-                            Icon(
-                                imageVector = if (isGrid) Icons.AutoMirrored.Filled.ViewList else Icons.Filled.GridView,
-                                contentDescription = stringResource(if (isGrid) Res.string.show_as_list else Res.string.show_as_grid),
-                            )
-                        }
-                    }
-                    IconButton(onClick = onPlan) {
-                        Icon(Icons.Filled.CalendarMonth, contentDescription = stringResource(Res.string.plan_title))
-                    }
                     IconButton(onClick = onFriends) {
                         BadgedBox(badge = {
                             // The dot pops in with a little bounce when something new arrives.
@@ -229,6 +224,9 @@ fun HomeScreen(
                                 ),
                             )
                         }
+                    }
+                    IconButton(onClick = onPlan) {
+                        Icon(Icons.Filled.CalendarMonth, contentDescription = stringResource(Res.string.plan_title))
                     }
                     IconButton(onClick = onSettings) {
                         Icon(Icons.Filled.Settings, contentDescription = stringResource(Res.string.settings_title))
@@ -267,6 +265,30 @@ fun HomeScreen(
                         Icon(Icons.Filled.Add, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
                         Text(stringResource(Res.string.add_recipe), style = MaterialTheme.typography.titleSmall)
+                    }
+                    // Layout: each tap goes 2 per row -> 3 per row -> list -> 2 per row (remembered).
+                    if (viewMode != null) {
+                        FilledTonalButton(
+                            onClick = viewModel::toggleViewMode,
+                            shape = MaterialTheme.shapes.large,
+                            contentPadding = PaddingValues(0.dp),
+                            modifier = Modifier.size(60.dp),
+                        ) {
+                            Icon(
+                                imageVector = when (viewMode) {
+                                    ViewMode.GRID -> Icons.Filled.GridView
+                                    ViewMode.GRID3 -> Icons.Filled.Apps
+                                    else -> Icons.AutoMirrored.Filled.ViewList
+                                },
+                                contentDescription = stringResource(
+                                    when (viewMode) {
+                                        ViewMode.GRID -> Res.string.show_3_per_row
+                                        ViewMode.GRID3 -> Res.string.show_as_list
+                                        else -> Res.string.show_as_grid
+                                    },
+                                ),
+                            )
+                        }
                     }
                 }
               }
@@ -350,7 +372,11 @@ fun HomeScreen(
                 ) { mode ->
                     val navAnimation = LocalNavAnimation.current
                     CompositionLocalProvider(LocalNavAnimation provides if (transition.isRunning) this else navAnimation) {
-                        if (mode == ViewMode.GRID) RecipeGrid(list, gridState, onOpenRecipe) else RecipeList(list, listState, onOpenRecipe)
+                        when (mode) {
+                            ViewMode.GRID -> RecipeGrid(list, gridState, onOpenRecipe)
+                            ViewMode.GRID3 -> CompactGrid(list, compactState, onOpenRecipe)
+                            else -> RecipeList(list, listState, onOpenRecipe)
+                        }
                     }
                 }
             }
@@ -497,6 +523,46 @@ private fun RecipeGrid(recipes: List<RecipeSummary>, state: LazyGridState, onOpe
                         )
                     }
                 }
+            }
+        }
+    }
+}
+
+/** 3 per row: square photos with the title under them, to see many recipes at once. */
+@Composable
+private fun CompactGrid(recipes: List<RecipeSummary>, state: LazyGridState, onOpen: (Long) -> Unit) {
+    LazyVerticalGrid(
+        state = state,
+        columns = GridCells.Adaptive(minSize = 100.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = Modifier.fillMaxSize(),
+    ) {
+        items(recipes, key = { it.id }) { recipe ->
+            val press = remember { MutableInteractionSource() }
+            Column(
+                Modifier
+                    .animateItem()
+                    .clip(MaterialTheme.shapes.medium)
+                    .clickable(interactionSource = press, indication = null) { onOpen(recipe.id) }
+                    .pressFeedback(press),
+            ) {
+                Box(Modifier.justSavedGlow(recipe.id, MaterialTheme.shapes.medium).clip(MaterialTheme.shapes.medium)) {
+                    RecipeImage(
+                        photoPath = recipe.photoPath,
+                        contentDescription = null,
+                        modifier = Modifier.sharedRecipePhoto(recipe.id).fillMaxWidth().aspectRatio(1f),
+                    )
+                    if (recipe.isFavorite) FavoriteBadge(Modifier.align(Alignment.TopEnd).padding(4.dp))
+                }
+                Text(
+                    recipe.title,
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 4.dp, start = 2.dp, end = 2.dp).sharedElement("home-title-${recipe.id}"),
+                )
             }
         }
     }

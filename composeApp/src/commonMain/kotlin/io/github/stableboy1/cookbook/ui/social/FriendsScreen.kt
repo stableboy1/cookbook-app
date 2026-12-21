@@ -58,6 +58,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -206,7 +207,12 @@ private fun FriendsContent(
             modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth(),
         ) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                // Tap your name to see your page as friends see it.
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    modifier = Modifier.clip(MaterialTheme.shapes.medium).clickable { onOpenFriend(me) },
+                ) {
                     Avatar(me.name, me.avatarUrl, size = 56.dp)
                     Column(Modifier.weight(1f)) {
                         Text(me.name, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -239,6 +245,21 @@ private fun FriendsContent(
             }
         }
 
+        if (friends.incoming.isNotEmpty()) {
+            SectionTitle(stringResource(Res.string.friends_incoming))
+            friends.incoming.forEach { person ->
+                PersonRow(person, onClick = { onOpenFriend(person) }) {
+                    IconButton(onClick = { viewModel.remove(person) }, enabled = !viewModel.busy) {
+                        Icon(Icons.Filled.Close, contentDescription = stringResource(Res.string.friend_decline))
+                    }
+                    Button(onClick = { viewModel.accept(person) }, enabled = !viewModel.busy, shape = MaterialTheme.shapes.large) {
+                        Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Text(stringResource(Res.string.friend_accept), modifier = Modifier.padding(start = 6.dp))
+                    }
+                }
+            }
+        }
+
         // Search by username.
         OutlinedTextField(
             value = viewModel.query,
@@ -267,7 +288,7 @@ private fun FriendsContent(
             viewModel.results.forEach { person ->
                 val isFriend = friends.friends.any { it.id == person.id }
                 val requested = friends.outgoing.any { it.id == person.id }
-                PersonRow(person) {
+                PersonRow(person, onClick = { onOpenFriend(person) }) {
                     when {
                         isFriend -> Text(stringResource(Res.string.friend_is_friend), color = MaterialTheme.colorScheme.onSurfaceVariant)
                         requested -> Text(stringResource(Res.string.friend_requested), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -280,26 +301,11 @@ private fun FriendsContent(
             }
         }
 
-        if (friends.incoming.isNotEmpty()) {
-            SectionTitle(stringResource(Res.string.friends_incoming))
-            friends.incoming.forEach { person ->
-                PersonRow(person) {
-                    IconButton(onClick = { viewModel.remove(person) }, enabled = !viewModel.busy) {
-                        Icon(Icons.Filled.Close, contentDescription = stringResource(Res.string.friend_decline))
-                    }
-                    Button(onClick = { viewModel.accept(person) }, enabled = !viewModel.busy, shape = MaterialTheme.shapes.large) {
-                        Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Text(stringResource(Res.string.friend_accept), modifier = Modifier.padding(start = 6.dp))
-                    }
-                }
-            }
-        }
-
         if (friends.suggestions.isNotEmpty()) {
             SectionTitle(stringResource(Res.string.friends_suggested))
             Hint(stringResource(Res.string.friends_suggested_hint))
             friends.suggestions.forEach { person ->
-                PersonRow(person) {
+                PersonRow(person, onClick = { onOpenFriend(person) }) {
                     Button(onClick = { viewModel.add(person) }, enabled = !viewModel.busy, shape = MaterialTheme.shapes.large) {
                         Icon(Icons.Filled.PersonAdd, contentDescription = null, modifier = Modifier.size(18.dp))
                         Text(stringResource(Res.string.friend_add), modifier = Modifier.padding(start = 6.dp))

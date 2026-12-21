@@ -570,6 +570,10 @@ wait_for "Test pancakes"
 check_alive
 shot home-after-restart
 
+# The layout button cycles: 2 per row -> 3 per row -> list -> 2 per row.
+tap "Show 3 per row"
+wait_for "Show as list"
+shot home-grid3
 tap "Show as list"
 wait_for "Show as grid"
 shot home-list

@@ -70,7 +70,6 @@ import io.github.stableboy1.cookbook.resources.plan_add
 import io.github.stableboy1.cookbook.resources.plan_add_to
 import io.github.stableboy1.cookbook.resources.plan_hint
 import io.github.stableboy1.cookbook.resources.plan_next_week
-import io.github.stableboy1.cookbook.resources.plan_nothing
 import io.github.stableboy1.cookbook.resources.plan_pick_day
 import io.github.stableboy1.cookbook.resources.plan_previous_week
 import io.github.stableboy1.cookbook.resources.plan_remove
@@ -323,14 +322,7 @@ private fun DayCard(
                     Text(stringResource(Res.string.plan_add), modifier = Modifier.padding(start = 4.dp))
                 }
             }
-            if (meals.isEmpty()) {
-                Text(
-                    stringResource(Res.string.plan_nothing),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(bottom = 8.dp),
-                )
-            }
+            // An empty day is one slim line (day + Add), so a whole week fits on screen.
             meals.forEach { meal ->
                 val isMoving = moving?.id == meal.id
                 Row(

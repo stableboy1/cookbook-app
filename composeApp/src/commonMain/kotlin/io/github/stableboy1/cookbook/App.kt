@@ -67,7 +67,7 @@ import io.github.stableboy1.cookbook.ui.share.IncomingFileDialog
 import io.github.stableboy1.cookbook.ui.shopping.ShoppingViewModel
 import io.github.stableboy1.cookbook.ui.social.FeedScreen
 import io.github.stableboy1.cookbook.ui.social.FeedViewModel
-import io.github.stableboy1.cookbook.ui.social.FriendRecipesScreen
+import io.github.stableboy1.cookbook.ui.social.PersonScreen
 import io.github.stableboy1.cookbook.ui.social.FriendsScreen
 import io.github.stableboy1.cookbook.ui.social.ProfileScreen
 import io.github.stableboy1.cookbook.ui.social.SocialViewModel
@@ -111,7 +111,10 @@ object ProfileRoute
 object FeedRoute
 
 @Serializable
-data class FriendRecipesRoute(val friendId: String)
+data class PersonRoute(val personId: String)
+
+@Serializable
+data class ChatRoute(val friendId: String)
 
 /** [day]: a day in the week to show first (Int.MIN_VALUE = this week). */
 @Serializable
@@ -363,6 +366,7 @@ private fun AppContent(
                     viewModel = viewModel { FeedViewModel(container.social, container.backup, container.repository) },
                     onBack = { nav.popIfActive(entry) },
                     onFriends = { if (entry.isActive()) nav.navigate(FriendsRoute) },
+                    onOpenPerson = { p -> if (entry.isActive()) nav.navigate(PersonRoute(p.id)) },
                 )
             }
             composable<FriendsRoute> { entry ->
@@ -371,15 +375,28 @@ private fun AppContent(
                     backup = container.backup,
                     onBack = { nav.popIfActive(entry) },
                     onProfile = { if (entry.isActive()) nav.navigate(ProfileRoute) },
-                    onOpenFriend = { friend -> if (entry.isActive()) nav.navigate(FriendRecipesRoute(friend.id)) },
+                    onOpenFriend = { friend -> if (entry.isActive()) nav.navigate(PersonRoute(friend.id)) },
                 )
             }
-            composable<FriendRecipesRoute> { entry ->
-                val route = entry.toRoute<FriendRecipesRoute>()
-                FriendRecipesScreen(
+            composable<PersonRoute> { entry ->
+                val route = entry.toRoute<PersonRoute>()
+                PersonScreen(
                     viewModel = viewModel { FeedViewModel(container.social, container.backup, container.repository) },
-                    friendId = route.friendId,
+                    personId = route.personId,
                     onBack = { nav.popIfActive(entry) },
+                    onMessage = { friend -> if (entry.isActive()) nav.navigate(ChatRoute(friend.id)) },
+                    onOpenPerson = { p -> if (entry.isActive()) nav.navigate(PersonRoute(p.id)) },
+                    onEditProfile = { if (entry.isActive()) nav.navigate(ProfileRoute) },
+                )
+            }
+            composable<ChatRoute> { entry ->
+                val route = entry.toRoute<ChatRoute>()
+                FeedScreen(
+                    viewModel = viewModel { FeedViewModel(container.social, container.backup, container.repository) },
+                    onBack = { nav.popIfActive(entry) },
+                    onFriends = { if (entry.isActive()) nav.navigate(FriendsRoute) },
+                    onOpenPerson = { p -> if (entry.isActive()) nav.navigate(PersonRoute(p.id)) },
+                    initialChat = route.friendId,
                 )
             }
             composable<ProfileRoute> { entry ->

@@ -1,0 +1,395 @@
+package io.github.stableboy1.cookbook.ui.social
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Chat
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.PersonAdd
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Tab
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.stableboy1.cookbook.resources.Res
+import io.github.stableboy1.cookbook.resources.back
+import io.github.stableboy1.cookbook.resources.cancel
+import io.github.stableboy1.cookbook.resources.friend_accept
+import io.github.stableboy1.cookbook.resources.friend_add
+import io.github.stableboy1.cookbook.resources.friend_recipes_empty
+import io.github.stableboy1.cookbook.resources.friend_recipes_not_shared
+import io.github.stableboy1.cookbook.resources.friend_remove
+import io.github.stableboy1.cookbook.resources.friend_remove_body
+import io.github.stableboy1.cookbook.resources.friend_remove_title
+import io.github.stableboy1.cookbook.resources.person_edit
+import io.github.stableboy1.cookbook.resources.person_friends_tab
+import io.github.stableboy1.cookbook.resources.person_is_friend
+import io.github.stableboy1.cookbook.resources.person_message
+import io.github.stableboy1.cookbook.resources.person_no_friends
+import io.github.stableboy1.cookbook.resources.person_not_friends
+import io.github.stableboy1.cookbook.resources.person_open_photo
+import io.github.stableboy1.cookbook.resources.person_recipes_tab
+import io.github.stableboy1.cookbook.resources.person_requested
+import io.github.stableboy1.cookbook.resources.person_showcase
+import io.github.stableboy1.cookbook.resources.try_again
+import io.github.stableboy1.cookbook.social.Account
+import io.github.stableboy1.cookbook.social.FriendRecipe
+import io.github.stableboy1.cookbook.social.Profile
+import io.github.stableboy1.cookbook.social.SocialException
+import io.github.stableboy1.cookbook.ui.components.Avatar
+import io.github.stableboy1.cookbook.ui.components.FullScreenPhoto
+import io.github.stableboy1.cookbook.ui.components.TappablePhoto
+import io.github.stableboy1.cookbook.ui.components.readableWidth
+import io.github.stableboy1.cookbook.ui.report.showError
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.getString
+import org.jetbrains.compose.resources.stringResource
+
+/**
+ * Someone's profile page: their photo (tap for full screen), name and a line about them,
+ * Message or Add friend, a showcase of their latest Feed photos, and tabs with the recipes
+ * they share and their friends. Also your own page (with Edit profile).
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PersonScreen(
+    viewModel: FeedViewModel,
+    personId: String,
+    onBack: () -> Unit,
+    onMessage: (Profile) -> Unit,
+    onOpenPerson: (Profile) -> Unit,
+    onEditProfile: () -> Unit,
+) {
+    val account by viewModel.account.collectAsStateWithLifecycle()
+    val friends by viewModel.friends.collectAsStateWithLifecycle()
+    val feed by viewModel.feed.collectAsStateWithLifecycle()
+    val me = (account as? Account.SignedIn)?.profile
+    val isMe = me?.id == personId
+    val isFriend = friends.friends.any { it.id == personId }
+    val incoming = friends.incoming.any { it.id == personId }
+    val outgoing = friends.outgoing.any { it.id == personId }
+    val known = if (isMe) me else (friends.friends + friends.incoming + friends.outgoing + friends.suggestions).firstOrNull { it.id == personId }
+    var fetched by remember { mutableStateOf<Profile?>(null) }
+    val person = known ?: fetched
+    var recipes by remember { mutableStateOf<List<FriendRecipe>?>(null) }
+    var theirFriends by remember { mutableStateOf<List<Profile>?>(null) }
+    var failed by remember { mutableStateOf(false) }
+    var attempt by remember { mutableStateOf(0) }
+    var tab by rememberSaveable { mutableStateOf(0) }
+    var removing by remember { mutableStateOf(false) }
+    var photoOpen by remember { mutableStateOf(false) }
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val reportProblem = io.github.stableboy1.cookbook.ui.report.LocalReportProblem.current
+
+    LaunchedEffect(Unit) {
+        viewModel.messages.collect { m ->
+            val text = getString(m.text) + (m.detail?.let { "\n($it)" } ?: "")
+            if (m.detail != null) snackbar.showError(text, reportProblem) else snackbar.showSnackbar(text)
+        }
+    }
+    LaunchedEffect(Unit) { if (feed == null) viewModel.refresh() }
+    LaunchedEffect(personId, attempt) {
+        if (known == null) {
+            fetched = try {
+                viewModel.social.profile(personId)
+            } catch (e: SocialException) {
+                failed = true
+                null
+            }
+        }
+    }
+    // Recipes and friends are only shown to friends (and to yourself).
+    LaunchedEffect(person?.id, isFriend, isMe, attempt) {
+        val p = person ?: return@LaunchedEffect
+        if (!isFriend && !isMe) return@LaunchedEffect
+        failed = false
+        try {
+            theirFriends = viewModel.social.friendsOf(p.id)
+            if (isFriend) recipes = if (p.shareRecipes) viewModel.social.friendRecipes(p) else emptyList()
+        } catch (e: SocialException) {
+            failed = true
+        }
+    }
+
+    // Their latest Feed posts with a photo (what friends can see anyway).
+    val showcase = feed.orEmpty().filter { it.author.id == personId && it.sentTo == null && it.photoUrl != null }.take(3)
+    val showTabs = isMe || isFriend
+
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { SnackbarHost(snackbar) },
+        topBar = {
+            TopAppBar(
+                title = {},
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+            )
+        },
+    ) { padding ->
+        Box(Modifier.padding(padding).fillMaxSize()) {
+            if (person == null) {
+                if (failed) {
+                    Column(Modifier.padding(20.dp)) {
+                        OfflineBanner()
+                        TextButton(onClick = { attempt++ }) { Text(stringResource(Res.string.try_again)) }
+                    }
+                } else {
+                    CircularProgressIndicator(Modifier.align(Alignment.Center))
+                }
+                return@Box
+            }
+            LazyColumn(
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.fillMaxSize().navigationBarsPadding().readableWidth(),
+            ) {
+                item(key = "head") {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        val photo = person.avatarUrl
+                        Avatar(
+                            person.name,
+                            photo,
+                            size = 112.dp,
+                            modifier = if (photo != null) {
+                                Modifier.clip(CircleShape).clickable(onClickLabel = stringResource(Res.string.person_open_photo)) { photoOpen = true }
+                            } else {
+                                Modifier
+                            },
+                        )
+                        Text(
+                            person.name,
+                            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(top = 8.dp),
+                        )
+                        Text("@${person.username}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (person.bio.isNotBlank()) {
+                            Text(
+                                person.bio,
+                                style = MaterialTheme.typography.bodyLarge,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.widthIn(max = 320.dp).padding(top = 2.dp),
+                            )
+                        }
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                        ) {
+                            val wide = Modifier.weight(1f).heightIn(min = 52.dp)
+                            when {
+                                isMe -> OutlinedButton(onClick = onEditProfile, shape = MaterialTheme.shapes.large, modifier = wide) {
+                                    Icon(Icons.Filled.Edit, contentDescription = null)
+                                    Text(stringResource(Res.string.person_edit), modifier = Modifier.padding(start = 8.dp))
+                                }
+                                isFriend -> {
+                                    Button(onClick = { onMessage(person) }, shape = MaterialTheme.shapes.large, modifier = wide) {
+                                        Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = null)
+                                        Text(stringResource(Res.string.person_message), modifier = Modifier.padding(start = 8.dp))
+                                    }
+                                    OutlinedButton(onClick = { removing = true }, shape = MaterialTheme.shapes.large, modifier = wide) {
+                                        Icon(Icons.Filled.Check, contentDescription = null)
+                                        Text(stringResource(Res.string.person_is_friend), modifier = Modifier.padding(start = 8.dp))
+                                    }
+                                }
+                                incoming -> Button(
+                                    onClick = { scope.launch { runCatching { viewModel.social.accept(person) } } },
+                                    shape = MaterialTheme.shapes.large,
+                                    modifier = wide,
+                                ) {
+                                    Icon(Icons.Filled.Check, contentDescription = null)
+                                    Text(stringResource(Res.string.friend_accept), modifier = Modifier.padding(start = 8.dp))
+                                }
+                                outgoing -> OutlinedButton(onClick = {}, enabled = false, shape = MaterialTheme.shapes.large, modifier = wide) {
+                                    Text(stringResource(Res.string.person_requested))
+                                }
+                                else -> Button(onClick = { viewModel.addFriend(person) }, shape = MaterialTheme.shapes.large, modifier = wide) {
+                                    Icon(Icons.Filled.PersonAdd, contentDescription = null)
+                                    Text(stringResource(Res.string.friend_add), modifier = Modifier.padding(start = 8.dp))
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (showcase.isNotEmpty()) {
+                    item(key = "showcase") {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+                            Text(stringResource(Res.string.person_showcase), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold))
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                showcase.forEach { post ->
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        TappablePhoto(
+                                            model = post.photoUrl,
+                                            contentDescription = post.title,
+                                            modifier = Modifier.fillMaxWidth().aspectRatio(1f).clip(MaterialTheme.shapes.medium),
+                                        )
+                                        Text(
+                                            post.title,
+                                            style = MaterialTheme.typography.labelLarge,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                }
+                                // Keeps photos the same size when there are fewer than three.
+                                repeat(3 - showcase.size) { Box(Modifier.weight(1f)) }
+                            }
+                        }
+                    }
+                }
+
+                if (!showTabs) {
+                    item(key = "not-friends") {
+                        Text(
+                            stringResource(Res.string.person_not_friends, person.name),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+                        )
+                    }
+                    return@LazyColumn
+                }
+
+                // Your own page has no Recipes tab: your cookbook is right on Home.
+                val recipeTab = !isMe
+                val shownTab = if (recipeTab) tab else 1
+                item(key = "tabs") {
+                    if (recipeTab) {
+                        PrimaryTabRow(selectedTabIndex = tab, containerColor = MaterialTheme.colorScheme.background) {
+                            Tab(selected = tab == 0, onClick = { tab = 0 }, text = {
+                                Text(stringResource(Res.string.person_recipes_tab, recipes?.size ?: 0))
+                            })
+                            Tab(selected = tab == 1, onClick = { tab = 1 }, text = {
+                                Text(stringResource(Res.string.person_friends_tab, theirFriends?.size ?: 0))
+                            })
+                        }
+                    } else {
+                        SectionTitle(stringResource(Res.string.person_friends_tab, theirFriends?.size ?: 0))
+                    }
+                }
+                if (failed) {
+                    item(key = "failed") {
+                        Column {
+                            OfflineBanner()
+                            TextButton(onClick = { attempt++ }) { Text(stringResource(Res.string.try_again)) }
+                        }
+                    }
+                } else if (shownTab == 0) {
+                    val list = recipes
+                    when {
+                        list == null -> item(key = "loading") { Box(Modifier.fillMaxWidth().padding(24.dp)) { CircularProgressIndicator(Modifier.align(Alignment.Center)) } }
+                        list.isEmpty() -> item(key = "empty") {
+                            Text(
+                                stringResource(if (person.shareRecipes) Res.string.friend_recipes_empty else Res.string.friend_recipes_not_shared, person.name),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(8.dp),
+                            )
+                        }
+                        else -> items(list, key = { "r" + it.localId }) { recipe ->
+                            val key = "${recipe.owner.id}/${recipe.localId}"
+                            FriendRecipeCard(recipe, saving = key in viewModel.saving, saved = key in viewModel.savedKeys, onSave = { viewModel.save(recipe) })
+                        }
+                    }
+                } else {
+                    val list = theirFriends
+                    when {
+                        list == null -> item(key = "loading") { Box(Modifier.fillMaxWidth().padding(24.dp)) { CircularProgressIndicator(Modifier.align(Alignment.Center)) } }
+                        list.isEmpty() -> item(key = "empty") {
+                            Text(stringResource(Res.string.person_no_friends), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(8.dp))
+                        }
+                        else -> items(list, key = { "f" + it.id }) { friend ->
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(MaterialTheme.shapes.medium)
+                                    .clickable { onOpenPerson(friend) }
+                                    .heightIn(min = 56.dp)
+                                    .padding(vertical = 6.dp, horizontal = 4.dp),
+                            ) {
+                                Avatar(friend.name, friend.avatarUrl, size = 48.dp)
+                                Column(Modifier.weight(1f)) {
+                                    Text(friend.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text("@${friend.username}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (photoOpen) {
+        FullScreenPhoto(person?.avatarUrl, person?.name) { photoOpen = false }
+    }
+    if (removing && person != null) {
+        AlertDialog(
+            onDismissRequest = { removing = false },
+            title = { Text(stringResource(Res.string.friend_remove_title, person.name)) },
+            text = { Text(stringResource(Res.string.friend_remove_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    removing = false
+                    scope.launch { runCatching { viewModel.social.remove(person) } }
+                }) { Text(stringResource(Res.string.friend_remove)) }
+            },
+            dismissButton = { TextButton(onClick = { removing = false }) { Text(stringResource(Res.string.cancel)) } },
+        )
+    }
+}

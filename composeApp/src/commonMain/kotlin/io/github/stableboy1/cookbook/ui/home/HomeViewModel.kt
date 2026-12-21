@@ -188,7 +188,12 @@ class HomeViewModel(private val repository: RecipeRepository) : ViewModel() {
     }
 
     fun toggleViewMode() {
-        val next = if (viewMode.value == ViewMode.LIST) ViewMode.GRID else ViewMode.LIST
+        // 2 per row -> 3 per row -> list -> 2 per row.
+        val next = when (viewMode.value) {
+            ViewMode.GRID, null -> ViewMode.GRID3
+            ViewMode.GRID3 -> ViewMode.LIST
+            ViewMode.LIST -> ViewMode.GRID
+        }
         viewModelScope.launch { repository.setViewMode(next) }
     }
 

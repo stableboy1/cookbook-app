@@ -59,6 +59,12 @@ import io.github.stableboy1.cookbook.resources.profile_title
 import io.github.stableboy1.cookbook.resources.save
 import io.github.stableboy1.cookbook.resources.sign_out
 import io.github.stableboy1.cookbook.social.Account
+import io.github.stableboy1.cookbook.social.SocialService
+import io.github.stableboy1.cookbook.resources.profile_bio
+import io.github.stableboy1.cookbook.resources.profile_bio_hint
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import io.github.stableboy1.cookbook.ui.components.Avatar
 import io.github.stableboy1.cookbook.ui.edit.PhotoCropDialog
 import kotlinx.coroutines.launch
@@ -102,6 +108,7 @@ fun ProfileScreen(viewModel: SocialViewModel, onBack: () -> Unit) {
         if (me == null) return@Scaffold
         var username by rememberSaveable(me.id) { mutableStateOf(me.username) }
         var displayName by rememberSaveable(me.id) { mutableStateOf(me.displayName) }
+        var bio by rememberSaveable(me.id) { mutableStateOf(me.bio) }
         var confirmDelete by remember { mutableStateOf(false) }
         val scope = rememberCoroutineScope()
         val picker = rememberPhotoPicker(
@@ -136,8 +143,21 @@ fun ProfileScreen(viewModel: SocialViewModel, onBack: () -> Unit) {
                 }
             }
             DisplayNameField(displayName) { displayName = it }
-            UsernameField(username, imeAction = ImeAction.Done, onDone = { viewModel.saveProfile(username, displayName) }) { username = it }
-            BusyButton(Res.string.save, viewModel.busy) { viewModel.saveProfile(username, displayName) }
+            UsernameField(username, imeAction = ImeAction.Next, onDone = {}) { username = it }
+            // A short line friends see on your profile page.
+            OutlinedTextField(
+                value = bio,
+                onValueChange = { bio = it.replace('\n', ' ').take(SocialService.MAX_BIO) },
+                label = { Text(stringResource(Res.string.profile_bio)) },
+                placeholder = { Text(stringResource(Res.string.profile_bio_hint)) },
+                supportingText = { Text("${bio.length}/${SocialService.MAX_BIO}") },
+                minLines = 2,
+                maxLines = 4,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                shape = MaterialTheme.shapes.medium,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            BusyButton(Res.string.save, viewModel.busy) { viewModel.saveProfile(username, displayName, bio) }
 
             OutlinedButton(
                 onClick = viewModel::signOut,

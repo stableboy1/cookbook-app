@@ -18,6 +18,9 @@
     <string name="add_recipe">Recept toevoegen</string>
     <string name="show_as_list">Toon als lijst</string>
     <string name="show_as_grid">Toon als raster</string>
+    <string name="show_3_per_row">Toon 3 per rij</string>
+    <string name="more_options">Meer opties</string>
+    <string name="delete_recipe">Recept verwijderen</string>
     <string name="search_placeholder">Zoek recepten of ingrediënten</string>
     <string name="search_clear">Zoekopdracht wissen</string>
     <string name="filter_favorites">Favorieten</string>
@@ -318,7 +321,18 @@
     <string name="share_friends_caption">Voeg een bericht toe (optioneel)</string>
     <string name="share_friends_button">Delen</string>
     <string name="share_friends_done">Gedeeld met je vrienden</string>
-    <string name="social_title">Gedeelde recepten</string>
+    <string name="person_showcase">Uitgelicht</string>
+    <string name="person_recipes_tab">Recepten · %1$d</string>
+    <string name="person_friends_tab">Vrienden · %1$d</string>
+    <string name="person_message">Bericht</string>
+    <string name="person_is_friend">Vrienden</string>
+    <string name="person_edit">Profiel bewerken</string>
+    <string name="person_not_friends">Word vrienden om de recepten en vrienden van %1$s te zien.</string>
+    <string name="person_no_friends">Nog geen vrienden om te tonen.</string>
+    <string name="person_open_photo">Profielfoto openen</string>
+    <string name="profile_bio">Over jou</string>
+    <string name="profile_bio_hint">Bijvoorbeeld: snelle pasta’s en veel te veel taart.</string>
+    <string name="social_title">Feed</string>
     <string name="feed_tab">Feed</string>
     <string name="chats_tab">Chats</string>
     <string name="chats_you">Jij:</string>
@@ -615,6 +629,8 @@
         <item>Dubbeltik op een foto in de Feed om hem leuk te vinden.</item>
         <item>Tik op een foto om hem schermvullend te zien. Knijp om te zoomen.</item>
         <item>Tag-suggesties tijdens het toevoegen van een recept, op basis van titel en ingrediënten.</item>
+        <item>Profielpagina’s: tik op een vriend (of een naam in de Feed) om hun uitgelichte gerechten, recepten en vrienden te zien. Zet een regel over jezelf bij Profiel bewerken.</item>
+        <item>Home: de knop rechtsonder wisselt tussen 2 per rij, 3 per rij en een lijst.</item>
         <item>Deel een TikTok-, Instagram- of YouTube Shorts-video met Yummi (of plak de link bij Importeren via een link): het recept wordt ingevuld vanuit het bijschrift.</item>
     </string-array>
     <string name="tags_fitting">Past bij dit recept</string>

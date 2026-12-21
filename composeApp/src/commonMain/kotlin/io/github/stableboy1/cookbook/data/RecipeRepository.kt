@@ -92,7 +92,8 @@ data class RecipeDraft(
     val myRating: Int? = null,
 )
 
-enum class ViewMode { GRID, LIST }
+/** Home layout. GRID3 = 3 small photos per row (older versions read it as GRID). */
+enum class ViewMode { GRID, GRID3, LIST }
 
 /** Light, dark, or follow the phone's setting (the default). */
 enum class ThemeMode { LIGHT, DARK, SYSTEM }

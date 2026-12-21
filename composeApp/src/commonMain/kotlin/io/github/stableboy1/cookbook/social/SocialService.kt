@@ -56,6 +56,8 @@ data class Profile(
     @SerialName("display_name") val displayName: String = "",
     @SerialName("avatar_url") val avatarUrl: String? = null,
     @SerialName("share_recipes") val shareRecipes: Boolean = false,
+    /** A short line about yourself, shown on your profile page. */
+    val bio: String = "",
 ) {
     /** The display name, or the username when there is none. */
     val name: String get() = displayName.ifBlank { username }
@@ -77,6 +79,9 @@ data class FriendsState(
     /** Friends of your friends you aren't connected with yet, most shared friends first. */
     val suggestions: List<Profile> = emptyList(),
 )
+
+@Serializable
+private data class IdRow(val id: String)
 
 @Serializable
 private data class SuggestionRow(val id: String, val mutual: Int = 0)
@@ -254,14 +259,17 @@ class SocialService {
         _account.value = Account.SignedIn(profile)
     }
 
-    suspend fun updateProfile(username: String, displayName: String) = call {
+    suspend fun updateProfile(username: String, displayName: String, bio: String? = null) = call {
         val clean = cleanUsername(username) ?: throw SocialException(SocialProblem.USERNAME_INVALID)
         val current = (account.value as? Account.SignedIn)?.profile ?: throw SocialException(SocialProblem.FAILED)
         if (clean != current.username && isUsernameTaken(clean)) throw SocialException(SocialProblem.USERNAME_TAKEN)
-        val updated = current.copy(username = clean, displayName = displayName.trim().take(40))
+        val newBio = bio?.trim()?.replace(Regex("""\s+"""), " ")?.take(MAX_BIO) ?: current.bio
+        val updated = current.copy(username = clean, displayName = displayName.trim().take(40), bio = newBio)
         client.from("profiles").update({
             set("username", updated.username)
             set("display_name", updated.displayName)
+            // Only sent when it changed, so this also works before the server knows "bio".
+            if (newBio != current.bio) set("bio", newBio)
         }) { filter { eq("id", current.id) } }
         _account.value = Account.SignedIn(updated)
     }
@@ -378,6 +386,22 @@ class SocialService {
             outgoing = rows.filter { it.status == "pending" && it.requester == me }.people { it.addressee },
             suggestions = suggested.mapNotNull { profiles[it.id] },
         )
+    }
+
+    /** One person's profile (anyone signed in can look people up), or null. */
+    suspend fun profile(id: String): Profile? = call {
+        client.from("profiles").select { filter { eq("id", id) } }.decodeList<Profile>().firstOrNull()
+    }
+
+    /** The friends of [person] (only for yourself and your friends), A to Z. */
+    suspend fun friendsOf(person: String): List<Profile> = call {
+        val ids = client.postgrest.rpc("friends_of", buildJsonObject { put("person", person) })
+            .decodeList<IdRow>().map { it.id }
+        if (ids.isEmpty()) {
+            emptyList()
+        } else {
+            client.from("profiles").select { filter { isIn("id", ids) } }.decodeList<Profile>().sortedBy { it.name.lowercase() }
+        }
     }
 
     /** People whose username starts with [query] (not you). */
@@ -894,6 +918,7 @@ class SocialService {
     }
 
     companion object {
+        const val MAX_BIO = 160
         private const val AVATARS = "avatars"
         private const val POST_PHOTOS = "post-photos"
         private const val RECIPE_PHOTOS = "recipe-photos"

@@ -63,88 +63,9 @@ import io.github.stableboy1.cookbook.ui.components.VegetarianMark
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
-/** A friend's cookbook, when they share it ("Friends can see my recipes"). */
-@OptIn(ExperimentalMaterial3Api::class)
+/** One of a friend's shared recipes, on their profile page. */
 @Composable
-fun FriendRecipesScreen(viewModel: FeedViewModel, friendId: String, onBack: () -> Unit) {
-    val friends by viewModel.friends.collectAsStateWithLifecycle()
-    val friend = friends.friends.firstOrNull { it.id == friendId }
-    var recipes by remember { mutableStateOf<List<FriendRecipe>?>(null) }
-    var problem by remember { mutableStateOf<SocialProblem?>(null) }
-    var attempt by remember { mutableStateOf(0) }
-    val snackbar = remember { SnackbarHostState() }
-    val reportProblem = io.github.stableboy1.cookbook.ui.report.LocalReportProblem.current
-    LaunchedEffect(Unit) {
-        viewModel.messages.collect { m ->
-            val text = getString(m.text) + (m.detail?.let { "\n($it)" } ?: "")
-            // An error (it has a technical reason): offer "Report".
-            if (m.detail != null) snackbar.showError(text, reportProblem)
-            else snackbar.showSnackbar(text)
-        }
-    }
-    LaunchedEffect(friend?.id, attempt) {
-        if (friend == null) {
-            if (attempt > 0) viewModel.refresh()
-            return@LaunchedEffect
-        }
-        problem = null
-        recipes = try {
-            viewModel.social.friendRecipes(friend)
-        } catch (e: SocialException) {
-            problem = e.problem
-            null
-        }
-    }
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        snackbarHost = { SnackbarHost(snackbar) },
-        topBar = {
-            TopAppBar(
-                title = { Text(friend?.name.orEmpty()) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
-            )
-        },
-    ) { padding ->
-        Box(Modifier.padding(padding).fillMaxSize()) {
-            val list = recipes
-            when {
-                problem != null || (friend == null && viewModel.offline) -> Column(
-                    Modifier.padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    val p = problem
-                    if (p == null || p == SocialProblem.NO_CONNECTION) OfflineBanner()
-                    else Text(stringResource(p.message()), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    TextButton(onClick = { attempt++ }) { Text(stringResource(Res.string.try_again)) }
-                }
-                friend == null || list == null -> CircularProgressIndicator(Modifier.align(Alignment.Center))
-                list.isEmpty() -> Text(
-                    stringResource(if (friend.shareRecipes) Res.string.friend_recipes_empty else Res.string.friend_recipes_not_shared, friend.name),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(20.dp),
-                )
-                else -> LazyColumn(
-                    contentPadding = PaddingValues(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.fillMaxSize().navigationBarsPadding(),
-                ) {
-                    items(list, key = { it.localId }) { recipe ->
-                        val key = "${recipe.owner.id}/${recipe.localId}"
-                        FriendRecipeCard(recipe, saving = key in viewModel.saving, saved = key in viewModel.savedKeys, onSave = { viewModel.save(recipe) })
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun FriendRecipeCard(recipe: FriendRecipe, saving: Boolean, saved: Boolean, onSave: () -> Unit) {
+internal fun FriendRecipeCard(recipe: FriendRecipe, saving: Boolean, saved: Boolean, onSave: () -> Unit) {
     var expanded by rememberSaveable(recipe.localId) { mutableStateOf(false) }
     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLowest, modifier = Modifier.fillMaxWidth()) {
         Column {

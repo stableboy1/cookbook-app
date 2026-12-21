@@ -72,6 +72,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import io.github.stableboy1.cookbook.resources.search_clear
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material3.SuggestionChipDefaults
+import androidx.compose.material3.SuggestionChip
+import androidx.compose.material3.InputChip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -172,7 +180,14 @@ private fun chats(posts: List<FeedPost>, messages: List<ChatMessage>): List<Chat
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FeedScreen(viewModel: FeedViewModel, onBack: () -> Unit, onFriends: () -> Unit) {
+fun FeedScreen(
+    viewModel: FeedViewModel,
+    onBack: () -> Unit,
+    onFriends: () -> Unit,
+    onOpenPerson: (Profile) -> Unit = {},
+    /** Opened straight into the chat with this friend (from their profile page). */
+    initialChat: String? = null,
+) {
     val account by viewModel.account.collectAsStateWithLifecycle()
     val feed by viewModel.feed.collectAsStateWithLifecycle()
     val friends by viewModel.friends.collectAsStateWithLifecycle()
@@ -190,7 +205,9 @@ fun FeedScreen(viewModel: FeedViewModel, onBack: () -> Unit, onFriends: () -> Un
     val signedIn = account is Account.SignedIn
     LaunchedEffect(signedIn) { if (signedIn) viewModel.refresh() }
     var tab by rememberSaveable { mutableStateOf(0) }
-    var chatWith by rememberSaveable { mutableStateOf<String?>(null) }
+    var chatWith by rememberSaveable { mutableStateOf(initialChat) }
+    // Tapping a #tag shows only posts with that tag.
+    var tagFilter by rememberSaveable { mutableStateOf<String?>(null) }
     val chatMessages by viewModel.chatMessages.collectAsStateWithLifecycle()
     val allChats = remember(feed, chatMessages) { chats(feed.orEmpty(), chatMessages.orEmpty()) }
     val openChat = chatWith?.let { id ->
@@ -199,7 +216,7 @@ fun FeedScreen(viewModel: FeedViewModel, onBack: () -> Unit, onFriends: () -> Un
     var commentsFor by rememberSaveable { mutableStateOf<String?>(null) }
     val notifications by viewModel.notifications.collectAsStateWithLifecycle()
     var showNotifications by rememberSaveable { mutableStateOf(false) }
-    PlatformBackHandler(enabled = openChat != null) { chatWith = null }
+    PlatformBackHandler(enabled = openChat != null && initialChat == null) { chatWith = null }
     // A photo post: take or pick a photo, then add some text in the sheet.
     var newPhoto by rememberSaveable { mutableStateOf<String?>(null) }
     val photoPicker = rememberPhotoPicker(onPhoto = { newPhoto = it }, onError = {})
@@ -219,7 +236,7 @@ fun FeedScreen(viewModel: FeedViewModel, onBack: () -> Unit, onFriends: () -> Un
             TopAppBar(
                 title = { Text(openChat?.with?.name ?: stringResource(Res.string.social_title)) },
                 navigationIcon = {
-                    IconButton(onClick = { if (openChat != null) chatWith = null else onBack() }) {
+                    IconButton(onClick = { if (openChat != null && initialChat == null) chatWith = null else onBack() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))
                     }
                 },
@@ -287,7 +304,11 @@ fun FeedScreen(viewModel: FeedViewModel, onBack: () -> Unit, onFriends: () -> Un
                         )
                         return@PullToRefreshBox
                     }
-                    val posts = if (tab == 0) feed?.filter { it.sentTo == null } else null
+                    val posts = if (tab == 0) {
+                        feed?.filter { it.sentTo == null && (tagFilter == null || it.recipe.tags.any { t -> t.equals(tagFilter, ignoreCase = true) }) }
+                    } else {
+                        null
+                    }
                     LazyColumn(
                         contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -325,6 +346,17 @@ fun FeedScreen(viewModel: FeedViewModel, onBack: () -> Unit, onFriends: () -> Un
                                 }
                             }
                         }
+                        tagFilter?.let { t ->
+                            if (tab == 0) item(key = "tag-filter") {
+                                InputChip(
+                                    selected = true,
+                                    onClick = { tagFilter = null },
+                                    label = { Text("#${hashtag(t)}") },
+                                    trailingIcon = { Icon(Icons.Filled.Close, contentDescription = stringResource(Res.string.search_clear), modifier = Modifier.size(18.dp)) },
+                                    modifier = Modifier.padding(start = 4.dp),
+                                )
+                            }
+                        }
                         if (posts != null && posts.isEmpty()) {
                             item {
                                 Text(
@@ -344,6 +376,8 @@ fun FeedScreen(viewModel: FeedViewModel, onBack: () -> Unit, onFriends: () -> Un
                                 onDelete = { deleting = post },
                                 onLike = { viewModel.toggleLike(post) },
                                 onComments = { commentsFor = post.id },
+                                onAuthor = { onOpenPerson(post.author) },
+                                onTag = { tagFilter = it },
                             )
                         }
                     }
@@ -564,6 +598,8 @@ internal fun PostCard(
     onLike: () -> Unit,
     onComments: () -> Unit,
     modifier: Modifier = Modifier,
+    onAuthor: (() -> Unit)? = null,
+    onTag: ((String) -> Unit)? = null,
 ) {
     var expanded by rememberSaveable(post.id) { mutableStateOf(false) }
     Surface(
@@ -577,8 +613,10 @@ internal fun PostCard(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.padding(start = 14.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
             ) {
-                Avatar(post.author.name, post.author.avatarUrl, size = 40.dp)
-                Column(Modifier.weight(1f)) {
+                // Tap the name or picture to open their profile page.
+                val toAuthor = if (onAuthor != null) Modifier.clip(MaterialTheme.shapes.small).clickable(onClick = onAuthor) else Modifier
+                Avatar(post.author.name, post.author.avatarUrl, size = 40.dp, modifier = toAuthor)
+                Column(Modifier.weight(1f).then(toAuthor)) {
                     Text(post.author.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     val where = when {
                         post.sentTo == null -> stringResource(Res.string.feed_to_feed)
@@ -622,6 +660,22 @@ internal fun PostCard(
                 if (post.caption.isNotBlank()) {
                     Text(post.caption, style = MaterialTheme.typography.bodyLarge, fontStyle = FontStyle.Italic)
                 }
+                }
+                // The recipe's tags as #hashtags; tap one to see only posts with it.
+                if (post.recipe.tags.isNotEmpty() && onTag != null) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        post.recipe.tags.take(6).forEach { tag ->
+                            SuggestionChip(
+                                onClick = { onTag(tag) },
+                                label = { Text("#${hashtag(tag)}") },
+                                colors = SuggestionChipDefaults.suggestionChipColors(
+                                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                    labelColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                ),
+                                border = null,
+                            )
+                        }
+                    }
                 }
                 if (expanded) HideRecipeButton { expanded = false }
                 if (expanded) RecipeDetails(post.recipe)
@@ -669,6 +723,9 @@ internal fun PostCard(
         }
     }
 }
+
+/** "Quick dinner" -> "quickdinner", like a hashtag. */
+internal fun hashtag(tag: String): String = tag.lowercase().filter { it.isLetterOrDigit() || it == '_' }.ifEmpty { tag }
 
 @Composable
 internal fun RecipeDetails(recipe: PostRecipe) {
