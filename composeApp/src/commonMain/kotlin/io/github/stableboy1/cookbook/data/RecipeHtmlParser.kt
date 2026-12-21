@@ -315,7 +315,7 @@ object RecipeHtmlParser {
         "rdquo" to "”", "ldquo" to "“", "hellip" to "…", "times" to "×",
     )
 
-    private fun decode(text: String): String = entity.replace(text) { m ->
+    internal fun decode(text: String): String = entity.replace(text) { m ->
         val code = m.groupValues[1]
         when {
             code.startsWith("#x") -> code.drop(2).toIntOrNull(16)?.let(::codePoint)

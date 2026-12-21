@@ -180,6 +180,7 @@ fun SettingsScreen(
     push: PushNotifications? = null,
     social: io.github.stableboy1.cookbook.social.SocialService? = null,
     onReports: () -> Unit = {},
+    onVideo: (String) -> Unit = {},
 ) {
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val keepScreenOn by viewModel.keepScreenOn.collectAsStateWithLifecycle()
@@ -202,7 +203,7 @@ fun SettingsScreen(
             snackbar.showSnackbar(message)
         }
     }
-    val webImport = rememberWebImport(backup)
+    val webImport = rememberWebImport(backup, onVideo)
     val backupSubject = stringResource(Res.string.backup_share_subject)
     val backupChooser = stringResource(Res.string.share_chooser_backup)
 

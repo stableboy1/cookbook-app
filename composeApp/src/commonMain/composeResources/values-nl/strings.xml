@@ -168,6 +168,17 @@
     <string name="ingredients_mode_structured">Hoeveelheid + eenheid</string>
     <string name="ingredients_mode_free">Vrije tekst</string>
     <string name="ingredients_free_hint">Eén ingrediënt per regel, geschreven zoals je wilt.</string>
+    <string name="video_reading">Het bijschrift van de video lezen…</string>
+    <string name="video_filled">Ingevuld vanuit het bijschrift van de video. Kijk de ingrediënten en stappen even na.</string>
+    <string name="video_caption_only">Het bijschrift van de video staat bij Extra info. Er stond geen ingrediëntenlijst in.</string>
+    <string name="video_not_found">Kon het bijschrift van deze video niet lezen (Instagram vraagt vaak om in te loggen). Kopieer het bijschrift in de app en plak het hier.</string>
+    <string name="video_paste">Tekst plakken</string>
+    <string name="video_paste_title">Plak het bijschrift</string>
+    <string name="video_paste_hint">Plak de tekst onder de video. Yummi haalt er de titel, ingrediënten en stappen uit en vult alleen lege velden in.</string>
+    <string name="video_paste_field">Bijschrift</string>
+    <string name="video_paste_fill">Invullen</string>
+    <string name="video_cover">Videocover als foto gebruiken</string>
+    <string name="video_cover_failed">Kon de videocover niet ophalen</string>
     <string name="paste_list">Lijst plakken</string>
     <string name="paste_title">Ingrediënten plakken</string>
     <string name="paste_hint">Eén ingrediënt per regel. Hoeveelheden zoals “200 gr” worden herkend.</string>
@@ -604,7 +615,7 @@
         <item>Dubbeltik op een foto in de Feed om hem leuk te vinden.</item>
         <item>Tik op een foto om hem schermvullend te zien. Knijp om te zoomen.</item>
         <item>Tag-suggesties tijdens het toevoegen van een recept, op basis van titel en ingrediënten.</item>
-        <item>Android: deel een TikTok- of Instagramvideo met Yummi om er een recept mee te beginnen.</item>
+        <item>Deel een TikTok-, Instagram- of YouTube Shorts-video met Yummi (of plak de link bij Importeren via een link): het recept wordt ingevuld vanuit het bijschrift.</item>
     </string-array>
     <string name="tags_fitting">Past bij dit recept</string>
 </resources>

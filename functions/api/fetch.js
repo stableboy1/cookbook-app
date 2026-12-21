@@ -5,7 +5,7 @@
 
 const MAX_PAGE = 3 * 1024 * 1024;
 const MAX_PHOTO = 8 * 1024 * 1024;
-const PAGE_TYPES = ['text/html', 'application/xhtml+xml', 'text/plain'];
+const PAGE_TYPES = ['text/html', 'application/xhtml+xml', 'text/plain', 'application/json']; // json: TikTok's oEmbed caption
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 function problem(code, status = 400) {
@@ -65,7 +65,7 @@ export async function onRequestGet({ request }) {
         redirect: 'manual',
         headers: {
           'User-Agent': 'Mozilla/5.0 (compatible; SeppesCookbook/1.0; recipe import)',
-          'Accept': photo ? 'image/jpeg,image/png,image/webp' : 'text/html,application/xhtml+xml',
+          'Accept': photo ? 'image/jpeg,image/png,image/webp' : 'text/html,application/xhtml+xml,application/json',
         },
         cf: { cacheTtl: 0 },
       });

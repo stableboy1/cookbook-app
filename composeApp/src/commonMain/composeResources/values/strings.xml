@@ -170,6 +170,17 @@
     <string name="ingredients_mode_structured">Amount + unit</string>
     <string name="ingredients_mode_free">Free text</string>
     <string name="ingredients_free_hint">One ingredient per line, written any way you like.</string>
+    <string name="video_reading">Reading the video’s caption…</string>
+    <string name="video_filled">Filled in from the video’s caption. Check the ingredients and steps.</string>
+    <string name="video_caption_only">The video’s caption is in Extra info. It had no ingredient list to pick out.</string>
+    <string name="video_not_found">Couldn’t read this video’s caption (Instagram often asks to log in). Copy the caption in the app and paste it here.</string>
+    <string name="video_paste">Paste text</string>
+    <string name="video_paste_title">Paste the caption</string>
+    <string name="video_paste_hint">Paste the text under the video. Yummi picks out the title, ingredients and steps, and only fills in empty fields.</string>
+    <string name="video_paste_field">Caption</string>
+    <string name="video_paste_fill">Fill in</string>
+    <string name="video_cover">Use video cover as photo</string>
+    <string name="video_cover_failed">Couldn’t get the video cover</string>
     <string name="paste_list">Paste a list</string>
     <string name="paste_title">Paste ingredients</string>
     <string name="paste_hint">One ingredient per line. Amounts like “200 gr” are recognised.</string>
@@ -606,7 +617,7 @@
         <item>Double-tap a photo on the Feed to like it.</item>
         <item>Tap a photo to see it full screen. Pinch to zoom.</item>
         <item>Tag suggestions while you add a recipe, based on the title and ingredients.</item>
-        <item>Android: share a TikTok or Instagram video to Yummi to start a recipe from it.</item>
+        <item>Share a TikTok, Instagram or YouTube Shorts video to Yummi (or paste its link in Import from a link): it fills in the recipe from the caption.</item>
     </string-array>
     <string name="tags_fitting">Fits this recipe</string>
 </resources>

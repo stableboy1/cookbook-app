@@ -12,6 +12,9 @@ import io.github.stableboy1.cookbook.data.IngredientParser
 import io.github.stableboy1.cookbook.data.RecipeDraft
 import io.github.stableboy1.cookbook.data.RecipeRepository
 import io.github.stableboy1.cookbook.data.TagSuggester
+import io.github.stableboy1.cookbook.data.CaptionParser
+import io.github.stableboy1.cookbook.platform.downloadPhoto
+import io.github.stableboy1.cookbook.platform.fetchVideoCaption
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -27,6 +30,8 @@ import kotlinx.coroutines.launch
 data class IngredientRow(val key: Long, val quantity: String = "", val unit: String = "", val name: String = "")
 
 data class StepRow(val key: Long, val text: String = "")
+
+enum class VideoStatus { NONE, READING, FILLED, CAPTION_ONLY, NOT_FOUND }
 
 class EditViewModel(
     private val repository: RecipeRepository,
@@ -113,11 +118,8 @@ class EditViewModel(
             prefill = null
             viewModelScope.launch {
                 restoreDraft()
-                // A video shared from TikTok/Instagram: its caption and link.
-                start?.let { (t, n) ->
-                    if (title.isBlank()) title = t
-                    notes = if (notes.isBlank()) n else notes + "\n\n" + n
-                }
+                // A video shared from TikTok/Instagram/YouTube: keep the link, fill in from its caption.
+                start?.let { startFromVideo(it) }
             }
         } else {
             viewModelScope.launch {
@@ -347,6 +349,92 @@ class EditViewModel(
         changed()
     }
 
+    /** The video this new recipe comes from, or null. */
+    var videoLink by mutableStateOf<String?>(null)
+        private set
+    var videoStatus by mutableStateOf(VideoStatus.NONE)
+        private set
+
+    /** The video's cover picture (a link): downloaded only when the user taps "Use video cover". */
+    var videoCover by mutableStateOf<String?>(null)
+        private set
+    var coverLoading by mutableStateOf(false)
+        private set
+    var coverFailed by mutableStateOf(false)
+        private set
+
+    private suspend fun startFromVideo(start: Prefill) {
+        videoLink = start.link
+        if (start.link !in notes) notes = if (notes.isBlank()) start.link else notes + "\n\n" + start.link
+        if (start.sharedText.isNotBlank()) applyCaption(start.sharedText)
+        videoStatus = VideoStatus.READING
+        val info = fetchVideoCaption(start.link)
+        if (info != null && info.caption.isNotBlank()) applyCaption(info.caption)
+        videoCover = info?.coverUrl
+        videoStatus = when {
+            ingredients.any { it.name.isNotBlank() } || steps.any { it.text.isNotBlank() } -> VideoStatus.FILLED
+            info != null && info.caption.isNotBlank() -> VideoStatus.CAPTION_ONLY
+            else -> VideoStatus.NOT_FOUND
+        }
+        changed()
+    }
+
+    /**
+     * Fills in the recipe from a video caption (read from the video, or pasted). Only empty
+     * fields are filled, so nothing typed is overwritten; the rest of the text goes to extra info.
+     */
+    fun applyCaption(text: String) {
+        val parsed = CaptionParser.parse(text)
+        if (title.isBlank() && parsed.title.isNotBlank()) title = parsed.title
+        if (parsed.ingredients.isNotEmpty() && ingredients.all { it.quantity.isBlank() && it.name.isBlank() }) {
+            ingredients.clear()
+            ingredients.addAll(
+                parsed.ingredients.map {
+                    if (freeTextIngredients) {
+                        IngredientRow(newKey(), name = listOf(it.quantity, it.unit, it.name).filter(String::isNotBlank).joinToString(" "))
+                    } else {
+                        IngredientRow(newKey(), it.quantity, it.unit, it.name)
+                    }
+                },
+            )
+        }
+        if (parsed.steps.isNotEmpty() && steps.all { it.text.isBlank() }) {
+            steps.clear()
+            steps.addAll(parsed.steps.map { StepRow(newKey(), it) })
+        }
+        if (parsed.notes.isNotBlank() && parsed.notes !in notes) {
+            notes = if (notes.isBlank()) parsed.notes else notes + "\n\n" + parsed.notes
+        }
+        if (videoStatus == VideoStatus.NOT_FOUND || videoStatus == VideoStatus.CAPTION_ONLY) {
+            if (ingredients.any { it.name.isNotBlank() } || steps.any { it.text.isNotBlank() }) videoStatus = VideoStatus.FILLED
+        }
+        changed()
+    }
+
+    /** Downloads the video's cover and uses it as the photo (only on tap). */
+    fun useVideoCover() {
+        val url = videoCover ?: return
+        if (coverLoading) return
+        coverLoading = true
+        coverFailed = false
+        viewModelScope.launch {
+            val path = try {
+                downloadPhoto(url)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                null
+            }
+            coverLoading = false
+            if (path != null) {
+                videoCover = null
+                setPhoto(path)
+            } else {
+                coverFailed = true
+            }
+        }
+    }
+
     /** Moves a row one place up ([delta] -1) or down (+1). */
     fun moveIngredient(key: Long, delta: Int) {
         val from = ingredients.indexOfFirst { it.key == key }
@@ -490,9 +578,11 @@ class EditViewModel(
         }
     }
 
+    data class Prefill(val link: String, val sharedText: String)
+
     companion object {
-        /** Title and extra info for the next new recipe (e.g. from a shared video link). */
-        var prefill: Pair<String, String>? = null
+        /** A video for the next new recipe: its link and any text shared with it. */
+        var prefill: Prefill? = null
 
         const val SAVED_TICK_MS = 550L
         const val LAST_STEP = 4

@@ -181,8 +181,14 @@ private fun AppContent(
 ) {
     CookbookTheme(darkTheme = dark) {
         IncomingFileDialog(container.backup, incomingFile, onIncomingFileHandled)
+        val nav = rememberNavController()
+        /** A TikTok/Instagram/YouTube Shorts video: a new recipe, filled in from its caption. */
+        fun startVideoRecipe(link: String, sharedText: String) {
+            EditViewModel.prefill = EditViewModel.Prefill(link, sharedText)
+            nav.navigate(EditRoute())
+        }
         // A page shared from the browser: offer to import it (the link dialog shows it first).
-        val webImport = rememberWebImport(container.backup)
+        val webImport = rememberWebImport(container.backup, onVideo = { startVideoRecipe(it, "") })
 
         LaunchedEffect(Unit) { container.recipeSharing.run() }
         // Photo names instead of full paths, and photos no recipe uses anymore are removed.
@@ -195,18 +201,13 @@ private fun AppContent(
                 println("Cookbook: tidyPhotos failed: ${e.message}")
             }
         }
-        val nav = rememberNavController()
         val appScope = rememberCoroutineScope()
         LaunchedEffect(incomingText) {
             incomingText?.let { text ->
                 val video = findVideoLink(text)
                 if (video != null) {
-                    // A TikTok/Instagram video: a new recipe with the caption as title and the link kept.
-                    val caption = text.replace(video, "").lines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("http") }
-                    val title = caption.firstOrNull()?.take(80).orEmpty()
-                    val notes = (listOf(video) + caption.drop(1)).joinToString("\n")
-                    EditViewModel.prefill = title to notes
-                    nav.navigate(EditRoute())
+                    // Any text shared along with the link is usually the caption.
+                    startVideoRecipe(video, text.lines().filterNot { "http" in it }.joinToString("\n"))
                 } else {
                     webImport.askLink(findRecipeLink(text) ?: text.trim())
                 }
@@ -351,6 +352,7 @@ private fun AppContent(
                     push = container.pushNotifications,
                     social = container.social,
                     onReports = { if (entry.isActive()) nav.navigate(ReportsRoute) },
+                    onVideo = { if (entry.isActive()) startVideoRecipe(it, "") },
                 )
             }
             composable<ReportsRoute> { entry ->

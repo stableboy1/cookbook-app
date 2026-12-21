@@ -99,6 +99,20 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.Movie
+import io.github.stableboy1.cookbook.resources.video_cover
+import io.github.stableboy1.cookbook.resources.video_cover_failed
+import io.github.stableboy1.cookbook.resources.video_reading
+import io.github.stableboy1.cookbook.resources.video_filled
+import io.github.stableboy1.cookbook.resources.video_caption_only
+import io.github.stableboy1.cookbook.resources.video_not_found
+import io.github.stableboy1.cookbook.resources.video_paste
+import io.github.stableboy1.cookbook.resources.video_paste_title
+import io.github.stableboy1.cookbook.resources.video_paste_hint
+import io.github.stableboy1.cookbook.resources.video_paste_field
+import io.github.stableboy1.cookbook.resources.video_paste_fill
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -527,7 +541,7 @@ private fun BasicsStep(viewModel: EditViewModel, onTakePicture: () -> Unit, onPi
         verticalArrangement = Arrangement.spacedBy(16.dp),
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
     ) {
-        StepHint(stringResource(Res.string.basics_hint))
+        if (viewModel.videoLink != null) VideoCard(viewModel) else StepHint(stringResource(Res.string.basics_hint))
         Box(
             Modifier
                 // On a tablet in landscape the photo stays small enough to see the title field too.
@@ -554,6 +568,25 @@ private fun BasicsStep(viewModel: EditViewModel, onTakePicture: () -> Unit, onPi
                         }
                     }
                 }
+            }
+        }
+        if (viewModel.photoPath == null && (viewModel.videoCover != null || viewModel.coverFailed)) {
+            OutlinedButton(
+                onClick = viewModel::useVideoCover,
+                enabled = !viewModel.coverLoading && viewModel.videoCover != null,
+                modifier = Modifier.fillMaxWidth().height(52.dp),
+            ) {
+                if (viewModel.coverLoading) {
+                    CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
+                } else {
+                    Icon(Icons.Filled.Image, contentDescription = null)
+                }
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    stringResource(if (viewModel.coverFailed) Res.string.video_cover_failed else Res.string.video_cover),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -586,6 +619,58 @@ private fun BasicsStep(viewModel: EditViewModel, onTakePicture: () -> Unit, onPi
             shape = MaterialTheme.shapes.medium,
             modifier = Modifier.fillMaxWidth(),
         )
+    }
+}
+
+/** A recipe from a video: what was read from its caption, and "Paste text" when it couldn’t be. */
+@Composable
+private fun VideoCard(viewModel: EditViewModel) {
+    var pasting by rememberSaveable { mutableStateOf(false) }
+    if (pasting) {
+        PasteDialog(
+            onAdd = {
+                viewModel.applyCaption(it)
+                pasting = false
+            },
+            onDismiss = { pasting = false },
+            title = stringResource(Res.string.video_paste_title),
+            hint = stringResource(Res.string.video_paste_hint),
+            placeholder = stringResource(Res.string.video_paste_field),
+            confirm = stringResource(Res.string.video_paste_fill),
+        )
+    }
+    val status = viewModel.videoStatus
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = if (status == VideoStatus.NOT_FOUND) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.secondaryContainer,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (status == VideoStatus.READING) {
+                    CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
+                } else {
+                    Icon(Icons.Filled.Movie, contentDescription = null)
+                }
+                Text(
+                    stringResource(
+                        when (status) {
+                            VideoStatus.READING, VideoStatus.NONE -> Res.string.video_reading
+                            VideoStatus.FILLED -> Res.string.video_filled
+                            VideoStatus.CAPTION_ONLY -> Res.string.video_caption_only
+                            VideoStatus.NOT_FOUND -> Res.string.video_not_found
+                        },
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f).padding(end = 8.dp),
+                )
+            }
+            TextButton(onClick = { pasting = true }, enabled = status != VideoStatus.READING, modifier = Modifier.align(Alignment.End)) {
+                Icon(Icons.Filled.ContentPaste, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(Res.string.video_paste))
+            }
+        }
     }
 }
 
@@ -1101,18 +1186,25 @@ private fun ModeChip(label: String, selected: Boolean, onClick: () -> Unit) {
 
 /** Paste a whole ingredient list at once; each line becomes a row. */
 @Composable
-private fun PasteDialog(onAdd: (String) -> Unit, onDismiss: () -> Unit) {
+private fun PasteDialog(
+    onAdd: (String) -> Unit,
+    onDismiss: () -> Unit,
+    title: String = stringResource(Res.string.paste_title),
+    hint: String = stringResource(Res.string.paste_hint),
+    placeholder: String = stringResource(Res.string.paste_field),
+    confirm: String = stringResource(Res.string.paste_add),
+) {
     var text by rememberSaveable { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(Res.string.paste_title)) },
+        title = { Text(title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                StepHint(stringResource(Res.string.paste_hint))
+                StepHint(hint)
                 OutlinedTextField(
                     value = text,
                     onValueChange = { text = it },
-                    placeholder = { Text(stringResource(Res.string.paste_field)) },
+                    placeholder = { Text(placeholder) },
                     minLines = 6,
                     maxLines = 12,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
@@ -1124,7 +1216,7 @@ private fun PasteDialog(onAdd: (String) -> Unit, onDismiss: () -> Unit) {
         },
         confirmButton = {
             TextButton(onClick = { onAdd(text) }, enabled = text.isNotBlank()) {
-                Text(stringResource(Res.string.paste_add))
+                Text(confirm)
             }
         },
         dismissButton = {

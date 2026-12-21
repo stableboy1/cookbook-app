@@ -65,6 +65,7 @@ import io.github.stableboy1.cookbook.platform.FetchException
 import io.github.stableboy1.cookbook.platform.FetchProblem
 import io.github.stableboy1.cookbook.platform.HtmlFile
 import io.github.stableboy1.cookbook.platform.fetchWebPage
+import io.github.stableboy1.cookbook.platform.findVideoLink
 import io.github.stableboy1.cookbook.platform.findRecipeLink
 import io.github.stableboy1.cookbook.platform.rememberHtmlFilePicker
 import io.github.stableboy1.cookbook.resources.Res
@@ -119,7 +120,7 @@ class WebImport internal constructor() {
 }
 
 @Composable
-fun rememberWebImport(backup: BackupService): WebImport {
+fun rememberWebImport(backup: BackupService, onVideo: (String) -> Unit): WebImport {
     val import = remember { WebImport() }
     val scope = rememberCoroutineScope()
     var job by remember { mutableStateOf<Job?>(null) }
@@ -140,6 +141,13 @@ fun rememberWebImport(backup: BackupService): WebImport {
     WebImportDialogs(
         import = import,
         onReadLink = { link ->
+            // A video has no written recipe page: start a recipe from its caption instead.
+            val video = findVideoLink(link)
+            if (video != null) {
+                import.stage = WebImport.Stage.Idle
+                onVideo(video)
+                return@WebImportDialogs
+            }
             import.stage = WebImport.Stage.Reading
             job = scope.launch {
                 try {

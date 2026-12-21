@@ -27,8 +27,8 @@ private const val MAX_REDIRECTS = 5
 private const val TIMEOUT_MS = 15_000
 
 actual suspend fun fetchWebPage(url: String): String {
-    val (bytes, type) = fetchChecked(url, accept = "text/html,application/xhtml+xml", maxBytes = MAX_PAGE_BYTES) { type ->
-        type.isEmpty() || "html" in type
+    val (bytes, type) = fetchChecked(url, accept = "text/html,application/xhtml+xml,application/json", maxBytes = MAX_PAGE_BYTES) { type ->
+        type.isEmpty() || "html" in type || "json" in type
     }
     val charset = Regex("""charset=([\w-]+)""").find(type)?.groupValues?.get(1)
         ?.let { runCatching { Charset.forName(it) }.getOrNull() } ?: Charsets.UTF_8
