@@ -1,5 +1,22 @@
 package io.github.stableboy1.cookbook.ui.social
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextOverflow
+import io.github.stableboy1.cookbook.data.RecipeSummary
+import io.github.stableboy1.cookbook.resources.new_post_recipe
+import io.github.stableboy1.cookbook.resources.new_post_recipe_hint
+import io.github.stableboy1.cookbook.resources.new_post_title
+import io.github.stableboy1.cookbook.resources.search_recipes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
@@ -20,7 +37,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import io.github.stableboy1.cookbook.ui.components.OutlinedButton
 import io.github.stableboy1.cookbook.ui.components.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -59,20 +75,87 @@ internal fun NewPostButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
-/** After "New post": take a new picture or pick one from the gallery. */
+/**
+ * After "New post": take a new picture, pick one from the gallery, or post one of your own recipes
+ * ([onRecipe]; not offered in a chat).
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun NewPostSourceSheet(onCamera: () -> Unit, onGallery: () -> Unit, onDismiss: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+internal fun NewPostSourceSheet(onCamera: () -> Unit, onGallery: () -> Unit, onDismiss: () -> Unit, onRecipe: (() -> Unit)? = null) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(stringResource(Res.string.feed_photo_title), style = MaterialTheme.typography.titleLarge, color = LocalAccent.current)
-            OutlinedButton(onClick = onCamera, shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-                Icon(Icons.Filled.PhotoCamera, contentDescription = null)
-                Text(stringResource(Res.string.photo_take), modifier = Modifier.padding(start = 8.dp))
+            Text(
+                stringResource(if (onRecipe != null) Res.string.new_post_title else Res.string.feed_photo_title),
+                style = MaterialTheme.typography.titleLarge,
+                color = LocalAccent.current,
+            )
+            SourceRow(Icons.Filled.PhotoCamera, stringResource(Res.string.photo_take), onClick = onCamera)
+            SourceRow(Icons.Filled.PhotoLibrary, stringResource(Res.string.photo_from_gallery), onClick = onGallery)
+            if (onRecipe != null) {
+                SourceRow(
+                    Icons.AutoMirrored.Filled.MenuBook,
+                    stringResource(Res.string.new_post_recipe),
+                    hint = stringResource(Res.string.new_post_recipe_hint),
+                    onClick = onRecipe,
+                )
             }
-            OutlinedButton(onClick = onGallery, shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-                Icon(Icons.Filled.PhotoLibrary, contentDescription = null)
-                Text(stringResource(Res.string.photo_from_gallery), modifier = Modifier.padding(start = 8.dp))
+        }
+    }
+}
+
+@Composable
+private fun SourceRow(icon: ImageVector, title: String, hint: String? = null, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 10.dp),
+        ) {
+            Icon(icon, contentDescription = null, tint = LocalAccent.current, modifier = Modifier.size(28.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleMedium)
+                if (hint != null) Text(hint, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+/** Pick one of your own recipes to post, with a search field. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun PickRecipeSheet(recipes: List<RecipeSummary>, onPick: (Long) -> Unit, onDismiss: () -> Unit) {
+    var query by rememberSaveable { mutableStateOf("") }
+    val shown = recipes.filter { it.title.contains(query.trim(), ignoreCase = true) }
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        // Always the same height, so the sheet doesn't jump while you search.
+        Column(Modifier.fillMaxHeight(0.9f).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(Res.string.new_post_recipe), style = MaterialTheme.typography.titleLarge, color = LocalAccent.current)
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                placeholder = { Text(stringResource(Res.string.search_recipes), maxLines = 1) },
+                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                singleLine = true,
+                shape = MaterialTheme.shapes.extraLarge,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            LazyColumn(Modifier.fillMaxWidth().weight(1f), contentPadding = PaddingValues(bottom = 24.dp)) {
+                items(shown, key = { it.id }) { recipe ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.fillMaxWidth().clickable { onPick(recipe.id) }.heightIn(min = 60.dp).padding(vertical = 4.dp),
+                    ) {
+                        RecipeImage(recipe.photoPath, contentDescription = null, modifier = Modifier.size(48.dp).clip(MaterialTheme.shapes.small))
+                        Text(recipe.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    }
+                }
             }
         }
     }

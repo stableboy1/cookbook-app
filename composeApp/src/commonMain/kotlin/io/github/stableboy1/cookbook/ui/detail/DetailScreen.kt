@@ -219,6 +219,8 @@ fun DetailScreen(
     onOpenShopping: () -> Unit,
 ) {
     var sharingWithFriends by rememberSaveable { mutableStateOf(false) }
+    // Signed in: friends first, with "Another app" below them. Signed out: straight to the other apps.
+    val signedIn = social.account.collectAsStateWithLifecycle().value is io.github.stableboy1.cookbook.social.Account.SignedIn
     // "Change photo" on the recipe page: pick or take one, frame it, saved right away.
     val photoPicker = rememberPhotoPicker(onPhoto = viewModel::onPhotoPicked, onError = {})
     viewModel.adjustingPhoto?.let { path ->
@@ -256,6 +258,7 @@ fun DetailScreen(
     // Someone looking at a recipe is probably cooking: don't let the screen dim or lock.
     if (keepScreenOn) KeepScreenOn()
     var sharing by rememberSaveable { mutableStateOf(false) }
+    val onShare = { if (signedIn) sharingWithFriends = true else sharing = true }
     val shareRecipe = rememberShareRecipe(backup, onFailed = {
         scope.launch { snackbar.showError(getString(Res.string.share_failed), reportProblem) }
     })
@@ -315,7 +318,7 @@ fun DetailScreen(
                         if (recipe != null && !cooking) {
                             val favoriteLabel = stringResource(if (recipe.isFavorite) Res.string.favorite_remove else Res.string.favorite_add)
                             if (!scrolled) {
-                                IconButton(onClick = { sharing = true }) {
+                                IconButton(onClick = onShare) {
                                     Icon(Icons.Filled.Share, contentDescription = stringResource(Res.string.share))
                                 }
                                 IconButton(onClick = viewModel::toggleFavorite) {
@@ -340,7 +343,7 @@ fun DetailScreen(
                                     )
                                     // Scrolled down, the name takes the place of these buttons.
                                     if (scrolled) {
-                                        Item(stringResource(Res.string.share), Icons.Filled.Share) { sharing = true }
+                                        Item(stringResource(Res.string.share), Icons.Filled.Share, onShare)
                                         Item(
                                             favoriteLabel,
                                             if (recipe.isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
@@ -495,10 +498,10 @@ fun DetailScreen(
                 sharing = false
                 shareRecipe(recipe, options)
             },
-            onShareWithFriends = {
+            onShareWithFriends = if (signedIn) null else ({
                 sharing = false
                 sharingWithFriends = true
-            },
+            }),
             onDismiss = { sharing = false },
         )
     }
@@ -524,6 +527,10 @@ fun DetailScreen(
                 }
             },
             onDismiss = { sharingWithFriends = false },
+            onOtherApp = {
+                sharingWithFriends = false
+                sharing = true
+            },
         )
     }
 

@@ -93,7 +93,7 @@ fun rememberShareRecipe(backup: BackupService, onFailed: () -> Unit): (Recipe, S
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ShareSheet(recipe: Recipe, onShare: (ShareOptions) -> Unit, onShareWithFriends: () -> Unit, onDismiss: () -> Unit) {
+fun ShareSheet(recipe: Recipe, onShare: (ShareOptions) -> Unit, onShareWithFriends: (() -> Unit)?, onDismiss: () -> Unit) {
     var includePhoto by rememberSaveable { mutableStateOf(true) }
     var includeExtra by rememberSaveable { mutableStateOf(true) }
     var includeFile by rememberSaveable { mutableStateOf(false) }
@@ -156,14 +156,17 @@ fun ShareSheet(recipe: Recipe, onShare: (ShareOptions) -> Unit, onShareWithFrien
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(Res.string.share_button), style = MaterialTheme.typography.titleSmall)
             }
-            OutlinedButton(
-                onClick = onShareWithFriends,
-                shape = MaterialTheme.shapes.large,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp).fillMaxWidth().height(56.dp),
-            ) {
-                Icon(Icons.Filled.People, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(Res.string.share_friends_open), style = MaterialTheme.typography.titleSmall)
+            // Signed in, friends come first and this sheet is only for other apps.
+            if (onShareWithFriends != null) {
+                OutlinedButton(
+                    onClick = onShareWithFriends,
+                    shape = MaterialTheme.shapes.large,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp).fillMaxWidth().height(56.dp),
+                ) {
+                    Icon(Icons.Filled.People, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(Res.string.share_friends_open), style = MaterialTheme.typography.titleSmall)
+                }
             }
         }
     }

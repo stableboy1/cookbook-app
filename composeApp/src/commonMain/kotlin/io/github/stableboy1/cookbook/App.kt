@@ -375,6 +375,7 @@ private fun AppContent(
                     onBack = { nav.popIfActive(entry) },
                     onProfile = { if (entry.isActive()) nav.navigate(ProfileRoute) },
                     onOpenFriend = { friend -> if (entry.isActive()) nav.navigate(PersonRoute(friend.id)) },
+                    onMessage = { friend -> if (entry.isActive()) nav.navigate(ChatRoute(friend.id)) },
                 )
             }
             composable<PersonRoute> { entry ->

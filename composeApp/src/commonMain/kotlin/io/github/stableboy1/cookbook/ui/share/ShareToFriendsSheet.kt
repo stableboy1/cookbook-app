@@ -1,6 +1,31 @@
 package io.github.stableboy1.cookbook.ui.share
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import io.github.stableboy1.cookbook.resources.feed_photo_post
+import io.github.stableboy1.cookbook.resources.share_friends_all
+import io.github.stableboy1.cookbook.resources.share_friends_hint
+import io.github.stableboy1.cookbook.resources.share_friends_send_to
+import io.github.stableboy1.cookbook.resources.share_other_app
+import io.github.stableboy1.cookbook.resources.share_other_app_hint
+import io.github.stableboy1.cookbook.resources.share_title
+import io.github.stableboy1.cookbook.ui.theme.LocalAccent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,7 +41,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DynamicFeed
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -45,12 +69,8 @@ import io.github.stableboy1.cookbook.resources.Res
 import io.github.stableboy1.cookbook.resources.feed_sign_in
 import io.github.stableboy1.cookbook.resources.share_friends_button
 import io.github.stableboy1.cookbook.resources.share_friends_caption
-import io.github.stableboy1.cookbook.resources.share_friends_feed
-import io.github.stableboy1.cookbook.resources.share_friends_feed_hint
 import io.github.stableboy1.cookbook.resources.share_friends_none
 import io.github.stableboy1.cookbook.resources.share_friends_signed_out
-import io.github.stableboy1.cookbook.resources.share_friends_title
-import io.github.stableboy1.cookbook.resources.share_friends_to
 import io.github.stableboy1.cookbook.resources.share_include_photo
 import io.github.stableboy1.cookbook.social.Account
 import io.github.stableboy1.cookbook.social.toPostRecipe
@@ -62,8 +82,10 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Share a recipe inside the app: on your Feed (all friends) and/or straight to some friends.
- * [onDone] gets null when it worked, or the exception.
+ * Share a recipe: tap who gets it, all friends (your Feed) and/or some friends (in a chat).
+ * Nobody is chosen beforehand, so a recipe for one friend never ends up on the Feed by accident;
+ * only "New post" on the Feed starts with all friends ([startWithFeed]).
+ * [onOtherApp] leads to WhatsApp, mail and the like. [onDone] gets null when it worked, or the exception.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -73,10 +95,12 @@ fun ShareToFriendsSheet(
     onSignIn: () -> Unit,
     onDone: (SocialException?) -> Unit,
     onDismiss: () -> Unit,
+    startWithFeed: Boolean = false,
+    onOtherApp: (() -> Unit)? = null,
 ) {
     val account by social.account.collectAsState()
     val friends by social.friends.collectAsState()
-    var toFeed by rememberSaveable { mutableStateOf(true) }
+    var toFeed by rememberSaveable { mutableStateOf(startWithFeed) }
     var includePhoto by rememberSaveable { mutableStateOf(true) }
     var caption by rememberSaveable { mutableStateOf("") }
     val chosen = remember { mutableStateListOf<String>() }
@@ -93,7 +117,7 @@ fun ShareToFriendsSheet(
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text(
-                stringResource(Res.string.share_friends_title, recipe.title),
+                stringResource(Res.string.share_title, recipe.title),
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.padding(horizontal = 20.dp),
             )
@@ -110,12 +134,33 @@ fun ShareToFriendsSheet(
                 ) { Text(stringResource(Res.string.feed_sign_in)) }
                 return@Column
             }
-            SwitchRow(
-                title = stringResource(Res.string.share_friends_feed),
-                subtitle = stringResource(Res.string.share_friends_feed_hint),
-                checked = toFeed,
-                onCheckedChange = { toFeed = it },
-                icon = Icons.Filled.DynamicFeed,
+            Text(
+                stringResource(if (friends.friends.isEmpty()) Res.string.share_friends_none else Res.string.share_friends_hint),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 20.dp),
+            )
+            LazyRow(contentPadding = PaddingValues(horizontal = 12.dp), modifier = Modifier.padding(vertical = 8.dp)) {
+                item {
+                    Receiver(stringResource(Res.string.share_friends_all), toFeed, onClick = { toFeed = !toFeed }) {
+                        Box(
+                            Modifier.size(60.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer),
+                            contentAlignment = Alignment.Center,
+                        ) { Icon(Icons.Filled.DynamicFeed, contentDescription = null, tint = LocalAccent.current, modifier = Modifier.size(28.dp)) }
+                    }
+                }
+                items(friends.friends, key = { it.id }) { friend ->
+                    val checked = friend.id in chosen
+                    Receiver(friend.name, checked, onClick = { if (checked) chosen.remove(friend.id) else chosen.add(friend.id) }) {
+                        Avatar(friend.name, friend.avatarUrl, size = 60.dp)
+                    }
+                }
+            }
+            OutlinedTextField(
+                value = caption,
+                onValueChange = { caption = it.take(500) },
+                label = { Text(stringResource(Res.string.share_friends_caption)) },
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth(),
             )
             if (recipe.photoPath != null) {
                 SwitchRow(
@@ -126,40 +171,7 @@ fun ShareToFriendsSheet(
                     icon = Icons.Filled.Image,
                 )
             }
-            Text(
-                stringResource(Res.string.share_friends_to),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp),
-            )
-            if (friends.friends.isEmpty()) {
-                Text(
-                    stringResource(Res.string.share_friends_none),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 20.dp),
-                )
-            }
-            friends.friends.forEach { friend ->
-                val checked = friend.id in chosen
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { if (checked) chosen.remove(friend.id) else chosen.add(friend.id) }
-                        .padding(horizontal = 16.dp, vertical = 4.dp),
-                ) {
-                    Avatar(friend.name, friend.avatarUrl, size = 36.dp)
-                    Text(friend.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                    Checkbox(checked = checked, onCheckedChange = { if (it) chosen.add(friend.id) else chosen.remove(friend.id) })
-                }
-            }
-            OutlinedTextField(
-                value = caption,
-                onValueChange = { caption = it.take(500) },
-                label = { Text(stringResource(Res.string.share_friends_caption)) },
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth(),
-            )
+            val receivers = friends.friends.filter { it.id in chosen }
             Button(
                 onClick = {
                     busy = true
@@ -172,7 +184,7 @@ fun ShareToFriendsSheet(
                                 photoJpeg = photo,
                                 caption = caption,
                                 toFeed = toFeed,
-                                to = friends.friends.filter { it.id in chosen },
+                                to = receivers,
                             )
                             null
                         } catch (e: SocialException) {
@@ -182,16 +194,79 @@ fun ShareToFriendsSheet(
                         onDone(error)
                     }
                 },
-                enabled = !busy && (toFeed || chosen.isNotEmpty()),
+                enabled = !busy && (toFeed || receivers.isNotEmpty()),
                 shape = MaterialTheme.shapes.large,
                 modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth().heightIn(min = 56.dp),
             ) {
                 if (busy) {
                     CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
                 } else {
-                    Text(stringResource(Res.string.share_friends_button), style = MaterialTheme.typography.titleMedium)
+                    // The button says who gets it.
+                    Text(
+                        when {
+                            toFeed && receivers.isEmpty() -> stringResource(Res.string.feed_photo_post)
+                            !toFeed && receivers.size == 1 -> stringResource(Res.string.share_friends_send_to, receivers.first().name)
+                            else -> stringResource(Res.string.share_friends_button)
+                        },
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
+            if (onOtherApp != null) OtherAppRow(onOtherApp)
         }
+    }
+}
+
+/** A round picture with a name; a ring and a tick when chosen. */
+@Composable
+private fun Receiver(name: String, chosen: Boolean, onClick: () -> Unit, picture: @Composable () -> Unit) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .width(88.dp)
+            .clip(MaterialTheme.shapes.medium)
+            .toggleable(value = chosen, role = Role.Checkbox, onValueChange = { onClick() })
+            .padding(vertical = 8.dp),
+    ) {
+        Box {
+            Box(
+                Modifier
+                    .border(3.dp, if (chosen) MaterialTheme.colorScheme.primary else Color.Transparent, CircleShape)
+                    .padding(6.dp),
+            ) { picture() }
+            if (chosen) {
+                Box(
+                    Modifier.align(Alignment.BottomEnd).size(26.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(Icons.Filled.Check, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(18.dp)) }
+            }
+        }
+        Text(
+            name,
+            style = MaterialTheme.typography.titleSmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 4.dp, start = 4.dp, end = 4.dp),
+        )
+    }
+}
+
+/** "Another app": the recipe as text, picture or file for WhatsApp, mail and so on. */
+@Composable
+private fun OtherAppRow(onClick: () -> Unit) {
+    HorizontalDivider(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp))
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 64.dp).padding(horizontal = 20.dp, vertical = 10.dp),
+    ) {
+        Icon(Icons.Filled.Share, contentDescription = null, tint = LocalAccent.current)
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(Res.string.share_other_app), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(Res.string.share_other_app_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

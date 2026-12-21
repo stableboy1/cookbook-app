@@ -2,7 +2,15 @@ package io.github.stableboy1.cookbook.ui.social
 
 import io.github.stableboy1.cookbook.ui.report.showError
 import io.github.stableboy1.cookbook.social.UpdateCheck
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material.icons.automirrored.filled.Chat
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.IconButtonDefaults
+import io.github.stableboy1.cookbook.resources.friends_invite_short
+import io.github.stableboy1.cookbook.resources.friends_wants
+import io.github.stableboy1.cookbook.resources.person_message
 import io.github.stableboy1.cookbook.ui.components.readableWidth
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material.icons.automirrored.filled.MenuBook
@@ -29,10 +37,8 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.PersonAdd
-import androidx.compose.material.icons.filled.PersonRemove
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -75,12 +81,8 @@ import io.github.stableboy1.cookbook.resources.friend_accept
 import io.github.stableboy1.cookbook.resources.friend_add
 import io.github.stableboy1.cookbook.resources.friend_decline
 import io.github.stableboy1.cookbook.resources.friend_is_friend
-import io.github.stableboy1.cookbook.resources.friend_remove
-import io.github.stableboy1.cookbook.resources.friend_remove_body
-import io.github.stableboy1.cookbook.resources.friend_remove_title
 import io.github.stableboy1.cookbook.resources.friend_requested
 import io.github.stableboy1.cookbook.resources.friends_empty
-import io.github.stableboy1.cookbook.resources.friends_incoming
 import io.github.stableboy1.cookbook.resources.friends_invite
 import io.github.stableboy1.cookbook.resources.friends_invite_text
 import io.github.stableboy1.cookbook.resources.friends_list
@@ -104,8 +106,8 @@ import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Friends: signed out it shows Sign in / Create account; signed in it shows your card,
- * search by username, requests and your friends.
+ * Friends: signed out it shows Sign in / Create account; signed in it shows search by username,
+ * requests, your friends, people you may know and your own card.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -115,6 +117,7 @@ fun FriendsScreen(
     onBack: () -> Unit,
     onProfile: () -> Unit,
     onOpenFriend: (Profile) -> Unit,
+    onMessage: (Profile) -> Unit,
 ) {
     val account by viewModel.account.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
@@ -142,6 +145,9 @@ fun FriendsScreen(
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))
                     }
                 },
+                actions = {
+                    (account as? Account.SignedIn)?.let { InviteButton(it.profile, backup) }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
         },
@@ -155,7 +161,7 @@ fun FriendsScreen(
                     if (viewModel.offline) {
                         OfflineBanner(Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp).clickable { viewModel.refresh() })
                     }
-                    FriendsContent(viewModel, a.profile, backup, onProfile, onOpenFriend)
+                    FriendsContent(viewModel, a.profile, onProfile, onOpenFriend, onMessage)
                 }
             }
         }
@@ -185,81 +191,16 @@ private fun FinishProfile(viewModel: SocialViewModel) {
 private fun FriendsContent(
     viewModel: SocialViewModel,
     me: Profile,
-    backup: BackupService,
     onProfile: () -> Unit,
     onOpenFriend: (Profile) -> Unit,
+    onMessage: (Profile) -> Unit,
 ) {
     val friends by viewModel.friends.collectAsStateWithLifecycle()
-    var removing by remember { mutableStateOf<Profile?>(null) }
-    val sharer = rememberRecipeSharer(backup)
-    val inviteText = stringResource(Res.string.friends_invite_text, me.username, UpdateCheck.SITE)
-    val inviteTitle = stringResource(Res.string.friends_invite)
-    val chooser = stringResource(Res.string.share_chooser)
     val focus = LocalFocusManager.current
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 24.dp),
     ) {
-        // Your own card.
-        Surface(
-            shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.surfaceContainerLowest,
-            modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth(),
-        ) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                // Tap your name to see your page as friends see it.
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    modifier = Modifier.clip(MaterialTheme.shapes.medium).clickable { onOpenFriend(me) },
-                ) {
-                    Avatar(me.name, me.avatarUrl, size = 56.dp)
-                    Column(Modifier.weight(1f)) {
-                        Text(me.name, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text("@${me.username}", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    IconButton(onClick = onProfile) {
-                        Icon(Icons.Filled.Edit, contentDescription = stringResource(Res.string.profile_edit), tint = LocalAccent.current)
-                    }
-                }
-                SwitchRow(
-                    title = stringResource(Res.string.share_recipes_title),
-                    subtitle = stringResource(Res.string.share_recipes_hint),
-                    checked = me.shareRecipes,
-                    onCheckedChange = viewModel::setShareRecipes,
-                    icon = Icons.AutoMirrored.Filled.MenuBook,
-                )
-                OutlinedButton(
-                    onClick = {
-                        sharer.share(
-                            ShareRequest(0L, inviteTitle, inviteText, photoPath = null, includeRecipeFile = false, chooserTitle = chooser),
-                            onFailed = {},
-                        )
-                    },
-                    shape = MaterialTheme.shapes.large,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                ) {
-                    Icon(Icons.Filled.Share, contentDescription = null)
-                    Text(stringResource(Res.string.friends_invite), modifier = Modifier.padding(start = 8.dp))
-                }
-            }
-        }
-
-        if (friends.incoming.isNotEmpty()) {
-            SectionTitle(stringResource(Res.string.friends_incoming))
-            friends.incoming.forEach { person ->
-                PersonRow(person, onClick = { onOpenFriend(person) }) {
-                    IconButton(onClick = { viewModel.remove(person) }, enabled = !viewModel.busy) {
-                        Icon(Icons.Filled.Close, contentDescription = stringResource(Res.string.friend_decline))
-                    }
-                    Button(onClick = { viewModel.accept(person) }, enabled = !viewModel.busy, shape = MaterialTheme.shapes.large) {
-                        Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Text(stringResource(Res.string.friend_accept), modifier = Modifier.padding(start = 6.dp))
-                    }
-                }
-            }
-        }
-
         // Search by username.
         OutlinedTextField(
             value = viewModel.query,
@@ -279,7 +220,7 @@ private fun FriendsContent(
             shape = MaterialTheme.shapes.extraLarge,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp).fillMaxWidth(),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth(),
         )
         if (viewModel.query.trim().length >= 2) {
             val problem = viewModel.searchProblem
@@ -304,14 +245,21 @@ private fun FriendsContent(
             }
         }
 
-        if (friends.suggestions.isNotEmpty()) {
-            SectionTitle(stringResource(Res.string.friends_suggested))
-            Hint(stringResource(Res.string.friends_suggested_hint))
-            friends.suggestions.forEach { person ->
-                PersonRow(person, onClick = { onOpenFriend(person) }) {
-                    Button(onClick = { viewModel.add(person) }, enabled = !viewModel.busy, shape = MaterialTheme.shapes.large) {
-                        Icon(Icons.Filled.PersonAdd, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Text(stringResource(Res.string.friend_add), modifier = Modifier.padding(start = 6.dp))
+        if (friends.incoming.isNotEmpty()) {
+            friends.incoming.forEach { person ->
+                PersonRow(
+                    person,
+                    onClick = { onOpenFriend(person) },
+                    subtitle = stringResource(Res.string.friends_wants),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp).clip(MaterialTheme.shapes.large)
+                        .background(MaterialTheme.colorScheme.primaryContainer),
+                ) {
+                    IconButton(onClick = { viewModel.remove(person) }, enabled = !viewModel.busy) {
+                        Icon(Icons.Filled.Close, contentDescription = stringResource(Res.string.friend_decline))
+                    }
+                    Button(onClick = { viewModel.accept(person) }, enabled = !viewModel.busy, shape = MaterialTheme.shapes.large) {
+                        Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Text(stringResource(Res.string.friend_accept), modifier = Modifier.padding(start = 6.dp))
                     }
                 }
             }
@@ -323,8 +271,29 @@ private fun FriendsContent(
         }
         friends.friends.forEach { person ->
             PersonRow(person, onClick = { onOpenFriend(person) }) {
-                IconButton(onClick = { removing = person }) {
-                    Icon(Icons.Filled.PersonRemove, contentDescription = stringResource(Res.string.friend_remove))
+                // Removing a friend is on their page.
+                FilledTonalIconButton(
+                    onClick = { onMessage(person) },
+                    colors = IconButtonDefaults.filledTonalIconButtonColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = LocalAccent.current,
+                    ),
+                    modifier = Modifier.size(48.dp),
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = stringResource(Res.string.person_message), modifier = Modifier.size(22.dp))
+                }
+            }
+        }
+
+        if (friends.suggestions.isNotEmpty()) {
+            SectionTitle(stringResource(Res.string.friends_suggested))
+            Hint(stringResource(Res.string.friends_suggested_hint))
+            friends.suggestions.forEach { person ->
+                PersonRow(person, onClick = { onOpenFriend(person) }) {
+                    Button(onClick = { viewModel.add(person) }, enabled = !viewModel.busy, shape = MaterialTheme.shapes.large) {
+                        Icon(Icons.Filled.PersonAdd, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Text(stringResource(Res.string.friend_add), modifier = Modifier.padding(start = 6.dp))
+                    }
                 }
             }
         }
@@ -339,30 +308,75 @@ private fun FriendsContent(
                 }
             }
         }
-    }
 
-    removing?.let { person ->
-        AlertDialog(
-            onDismissRequest = { removing = null },
-            title = { Text(stringResource(Res.string.friend_remove_title, person.name)) },
-            text = { Text(stringResource(Res.string.friend_remove_body)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    viewModel.remove(person)
-                    removing = null
-                }) { Text(stringResource(Res.string.friend_remove)) }
-            },
-            dismissButton = { TextButton(onClick = { removing = null }) { Text(stringResource(Res.string.cancel)) } },
-        )
+        // Your own card, below everyone else.
+        Surface(
+            shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.surfaceContainerLowest,
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp).fillMaxWidth(),
+        ) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                // Tap your name to see your page as friends see it.
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    modifier = Modifier.clip(MaterialTheme.shapes.medium).clickable { onOpenFriend(me) },
+                ) {
+                    Avatar(me.name, me.avatarUrl, size = 48.dp)
+                    Column(Modifier.weight(1f)) {
+                        Text(me.name, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("@${me.username}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    IconButton(onClick = onProfile) {
+                        Icon(Icons.Filled.Edit, contentDescription = stringResource(Res.string.profile_edit), tint = LocalAccent.current)
+                    }
+                }
+                SwitchRow(
+                    title = stringResource(Res.string.share_recipes_title),
+                    subtitle = stringResource(Res.string.share_recipes_hint),
+                    checked = me.shareRecipes,
+                    onCheckedChange = viewModel::setShareRecipes,
+                    icon = Icons.AutoMirrored.Filled.MenuBook,
+                )
+            }
+        }
+    }
+}
+
+/** "Invite" in the top bar: sends your username and the download page with any app. */
+@Composable
+private fun InviteButton(me: Profile, backup: BackupService) {
+    val sharer = rememberRecipeSharer(backup)
+    val text = stringResource(Res.string.friends_invite_text, me.username, UpdateCheck.SITE)
+    val title = stringResource(Res.string.friends_invite)
+    val chooser = stringResource(Res.string.share_chooser)
+    OutlinedButton(
+        onClick = {
+            sharer.share(
+                ShareRequest(0L, title, text, photoPath = null, includeRecipeFile = false, chooserTitle = chooser),
+                onFailed = {},
+            )
+        },
+        contentPadding = PaddingValues(horizontal = 14.dp),
+        modifier = Modifier.padding(end = 12.dp).heightIn(min = 44.dp),
+    ) {
+        Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+        Text(stringResource(Res.string.friends_invite_short), modifier = Modifier.padding(start = 8.dp))
     }
 }
 
 @Composable
-private fun PersonRow(person: Profile, onClick: (() -> Unit)? = null, actions: @Composable () -> Unit) {
+private fun PersonRow(
+    person: Profile,
+    onClick: (() -> Unit)? = null,
+    subtitle: String = "@${person.username}",
+    modifier: Modifier = Modifier,
+    actions: @Composable () -> Unit,
+) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = Modifier.fillMaxWidth()
+        modifier = modifier.fillMaxWidth()
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .heightIn(min = 64.dp).padding(horizontal = 20.dp, vertical = 6.dp),
     ) {
@@ -370,7 +384,7 @@ private fun PersonRow(person: Profile, onClick: (() -> Unit)? = null, actions: @
         Column(Modifier.weight(1f)) {
             Text(person.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
-                "@${person.username}",
+                subtitle,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,

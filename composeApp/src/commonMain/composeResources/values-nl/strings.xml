@@ -693,4 +693,17 @@
         <item>Home: tik op + naast de filters voor een nieuwe collectie. Open een collectie en tik op ⋮ om ze te hernoemen of te verwijderen.</item>
         <item>iPhone en iPad: een nieuwe versie laadt nu vanzelf, of met één tik op Bijwerken. App geforceerd sluiten hoeft niet meer.</item>
     </string-array>
+    <string name="share_friends_hint">Tik aan wie het krijgt.</string>
+    <string name="share_friends_all">Alle vrienden</string>
+    <string name="share_friends_send_to">Stuur naar %1$s</string>
+    <string name="share_other_app">Een andere app</string>
+    <string name="share_other_app_hint">WhatsApp, mail of een receptbestand</string>
+    <string name="friends_invite_short">Uitnodigen</string>
+    <string name="friends_wants">wil vrienden worden</string>
+    <string name="new_post_title">Wat wil je delen?</string>
+    <string name="new_post_recipe">Een van mijn recepten</string>
+    <string name="new_post_recipe_hint">Vrienden bewaren het met één tik</string>
+    <string name="search_recipes">Zoek recepten</string>
+    <string name="feed_save_short">Bewaar</string>
+    <string name="feed_saved_short">Bewaard</string>
 </resources>
