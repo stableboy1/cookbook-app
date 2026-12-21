@@ -1,29 +1,24 @@
-# Cookbook
+# Yummi
 
-Yummi: a personal, offline recipe app. Android first, iOS later.
-Kotlin Multiplatform + Compose Multiplatform + Material 3, Room (KMP) database.
+A personal recipe app shared with friends: recipes, meal plan, shopping list, Feed, chats.
+Kotlin Multiplatform + Compose Multiplatform + Material 3, Room database, Supabase for the social part.
 
-## Install on your Android phone
+## Install
 
-Every push builds a signed APK in GitHub Actions and publishes it as the **latest** release.
-
-1. On your phone, open the repo's **Releases** page (signed in to GitHub) and tap **Cookbook.apk** under "latest".
-2. Open the downloaded file. The first time, Android asks to allow installs from your browser: tap **Settings**, turn on **Allow from this source**, go back.
-3. Tap **Install**. If Play Protect warns about an unknown app, tap **More details → Install anyway**.
-4. Updating: repeat the steps. Every build is signed with the same key, so it installs over the old version and keeps your recipes.
-
-## Backup and demo recipes
-
-Settings (⚙) → **Export recipes** saves a `.zip` with all recipes and photos. **Import recipes** reads such a `.zip`, or a `.json` file like `demo/demo-recipes.json` (10 demo recipes, also attached to the latest release). Recipes whose title already exists are skipped. **Share backup** sends the same `.zip` by mail or to Drive.
+- **Android:** download from https://seppes-cookbook.pages.dev and open the file (allow installs from the browser once; Play Protect: *More details → Install anyway*). Updates install over the old version and keep your recipes.
+- **iPhone/iPad:** open https://seppes-cookbook.pages.dev/app in Safari and add it to the Home Screen.
 
 ## Project layout
 
-- `composeApp/src/commonMain` — shared UI, view models, Room database (used by Android and iOS)
-- `composeApp/src/androidMain` — Android entry point, camera/gallery, photo compression
-- `composeApp/src/iosMain` — iOS entry point (scaffold, milestone 4)
-- `composeApp/schemas` — exported Room schemas (needed for future migrations)
-- `scripts/smoke-test.sh` — emulator check run in CI (update over previous build, add recipe, restart, search, import/export, settings, sharing, Dutch)
-- `demo/demo-recipes.json` — demo recipes for Import (checked by a unit test)
+- `composeApp/src/commonMain` — shared UI, view models, Room database
+- `composeApp/src/androidMain` — Android: camera/gallery, photos, timers, push
+- `composeApp/src/wasmJsMain` — iPhone/iPad web app (Kotlin/Wasm) and its browser helpers
+- `composeApp/schemas` — exported Room schemas (needed for migrations)
+- `supabase/` — server database rules (migrations) and the push Edge Function
+- `functions/` — Cloudflare Pages Function for safe link import on the web
+- `site/` — the website (download page, privacy policy)
+- `scripts/` — CI checks: emulator smoke test, web smoke test, Safari workaround
+- `demo/` — demo files used by tests
 
 See [BACKLOG.md](BACKLOG.md) for what's next.
 
