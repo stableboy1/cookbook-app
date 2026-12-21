@@ -730,9 +730,13 @@ sleep 1
 check_alive
 tap "Back"
 wait_for "Yummi"
+# Collections can sit past the edge of the chip row: slide it, and back afterwards.
+row_y=$(find_node "All recipes" | cut -d' ' -f2)
+if [ -z "$(find_prefix "Weeknight")" ]; then adb shell input swipe 800 "$row_y" 300 "$row_y" 300; sleep 1; fi
 tap_prefix "Weeknight"
 sleep 1
 shot home-collection
+if [ -z "$(find_node "All recipes")" ]; then adb shell input swipe 300 "$row_y" 900 "$row_y" 300; sleep 1; fi
 tap "All recipes"
 sleep 1
 shot home-continue

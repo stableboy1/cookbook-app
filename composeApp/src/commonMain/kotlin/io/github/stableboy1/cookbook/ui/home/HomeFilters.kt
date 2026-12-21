@@ -190,11 +190,22 @@ internal fun CollectionRow(
             )
         }
         item(key = "favorites") {
+            // Just the heart until it's chosen, so your collections come into view sooner.
+            val chosen = filter.favoritesOnly
+            val name = stringResource(Res.string.filter_favorites)
+            val heart = @Composable {
+                Icon(
+                    Icons.Filled.Favorite,
+                    contentDescription = if (chosen) null else name,
+                    tint = if (chosen) MaterialTheme.colorScheme.onPrimary else LocalAccent.current,
+                    modifier = Modifier.size(FilterChipDefaults.IconSize),
+                )
+            }
             FilterChip(
-                selected = filter.favoritesOnly,
+                selected = chosen,
                 onClick = onFavorites,
-                label = { Text(stringResource(Res.string.filter_favorites)) },
-                leadingIcon = { Icon(Icons.Filled.Favorite, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) },
+                label = { if (chosen) Text(name) else heart() },
+                leadingIcon = if (chosen) heart else null,
                 colors = homeChipColors(),
                 modifier = Modifier.height(40.dp),
             )
