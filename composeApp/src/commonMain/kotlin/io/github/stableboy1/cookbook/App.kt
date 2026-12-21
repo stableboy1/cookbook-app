@@ -324,7 +324,7 @@ private fun AppContent(
                 val day = route.day
                 PlanScreen(
                     viewModel = viewModel { PlanViewModel(container.repository, day.takeIf { it != Int.MIN_VALUE }) },
-                    shopping = viewModel { ShoppingViewModel(container.repository) },
+                    shopping = viewModel { ShoppingViewModel(container.repository, container.social) },
                     backup = container.backup,
                     initialTab = route.tab,
                     onBack = { nav.popIfActive(entry) },

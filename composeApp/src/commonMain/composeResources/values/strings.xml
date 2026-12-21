@@ -718,4 +718,7 @@
     </string-array>
     <string name="plan_week_listed">This week is already on your list</string>
     <string name="post_made_it_short">I made this</string>
+    <string name="aisle_move">Move to another aisle</string>
+    <string name="aisle_move_title">Where is %1$s in the shop?</string>
+    <string name="aisle_move_hint">Yummi remembers this for next time.</string>
 </resources>

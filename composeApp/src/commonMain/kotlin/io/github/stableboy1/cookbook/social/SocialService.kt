@@ -95,6 +95,9 @@ data class FriendsState(
 private data class IdRow(val id: String)
 
 @Serializable
+private data class AisleRow(val name: String, val aisle: String)
+
+@Serializable
 private data class SuggestionRow(val id: String, val mutual: Int = 0)
 
 sealed interface Account {
@@ -415,6 +418,16 @@ class SocialService {
     }.getOrNull()
 
     /** Removes your photos, then your account (and with it your profile and friendships). */
+    /** Shopping list: you moved [name] to [aisle]; counts towards the aisle everyone gets. */
+    suspend fun voteAisle(name: String, aisle: String) = call {
+        client.postgrest.rpc("vote_aisle", buildJsonObject { put("item", name.take(60)); put("choice", aisle) })
+    }
+
+    /** Item name → aisle, as agreed by Yummi users. */
+    suspend fun sharedAisles(): Map<String, String> = call {
+        client.postgrest.rpc("shared_aisles").decodeList<AisleRow>().associate { it.name to it.aisle }
+    }
+
     suspend fun deleteAccount() = call {
         val id = myId()
         for (name in listOf(POST_PHOTOS, RECIPE_PHOTOS)) {

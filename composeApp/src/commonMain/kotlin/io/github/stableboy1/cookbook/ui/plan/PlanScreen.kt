@@ -183,7 +183,7 @@ fun PlanScreen(
                         }
                     } else if (!shoppingItems.isNullOrEmpty()) {
                         IconButton(onClick = {
-                            val lines = ShoppingList.combine(shoppingItems.orEmpty()) { labels[it] ?: it }.filter { !it.checked }
+                            val lines = ShoppingList.combine(shoppingItems.orEmpty(), unitLabel = { labels[it] ?: it }).filter { !it.checked }
                             val text = shareTitle + "\n\n" + lines.joinToString("\n") { l ->
                                 "- " + listOf(l.amount, l.name).filter { it.isNotBlank() }.joinToString(" ")
                             }

@@ -59,7 +59,21 @@ class ShoppingListTest {
             "chicken stock" to Aisle.PANTRY, "kippenbouillon" to Aisle.PANTRY, "peanut butter" to Aisle.PANTRY, "coconut milk" to Aisle.PANTRY,
             "frozen peas" to Aisle.FROZEN, "white wine" to Aisle.DRINKS, "steak" to Aisle.MEAT_FISH, "ginger" to Aisle.PRODUCE,
             "dishwasher tablets" to Aisle.OTHER,
+            // Dutch compounds and plurals, without their own entry
+            "geitenkaas" to Aisle.DAIRY, "tomatensaus" to Aisle.PANTRY, "kippenpoten" to Aisle.MEAT_FISH,
+            "varkensgehakt" to Aisle.MEAT_FISH, "rode uien" to Aisle.PRODUCE, "2 teentjes knoflook" to Aisle.PRODUCE,
+            "volle yoghurt" to Aisle.DAIRY, "olijfolie extra vierge" to Aisle.PANTRY, "vanilleijs" to Aisle.FROZEN,
+            "diepvries erwtjes" to Aisle.FROZEN, "aardbeienjam" to Aisle.PANTRY, "sinaasappelsap" to Aisle.DRINKS,
+            "spaghetti" to Aisle.PANTRY, "eggplant" to Aisle.PRODUCE, "ground beef" to Aisle.MEAT_FISH,
+            "cherry tomatoes" to Aisle.PRODUCE, "lemons" to Aisle.PRODUCE, "berries" to Aisle.PRODUCE,
+            "zalmfilet zonder vel" to Aisle.MEAT_FISH, "verse basilicum" to Aisle.PRODUCE, "gemalen kaneel" to Aisle.PANTRY,
+            "pure chocolade (70%)" to Aisle.PANTRY, "bladerdeeg" to Aisle.DAIRY, "stokbrood" to Aisle.BAKERY,
+            "almond milk" to Aisle.DAIRY, "red wine vinegar" to Aisle.PANTRY, "red wine" to Aisle.DRINKS,
+            "1 lemon, zest and juice" to Aisle.PRODUCE, "rundergehakt" to Aisle.MEAT_FISH, "parmezaanse kaas" to Aisle.DAIRY,
+            "witte kool" to Aisle.PRODUCE, "zure room" to Aisle.DAIRY, "honing" to Aisle.PANTRY, "peperkoek" to Aisle.BAKERY,
         )
-        expected.forEach { (name, aisle) -> assertEquals(aisle, ShoppingAisles.of(name), name) }
+        val wrong = expected.filter { (name, aisle) -> ShoppingAisles.of(name) != aisle }
+            .map { (name, aisle) -> "$name: $aisle, got ${ShoppingAisles.of(name)}" }
+        assertEquals(emptyList(), wrong)
     }
 }

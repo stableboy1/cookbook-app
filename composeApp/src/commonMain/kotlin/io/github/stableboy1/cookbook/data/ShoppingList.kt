@@ -22,7 +22,7 @@ object ShoppingList {
      * Same words, any case or accents, plural "s"/"es" ignored, and without notes in brackets or
      * after a comma: "2 onions" and "1 onion, chopped" are one line. "Uien" and "ui" are not merged.
      */
-    internal fun nameKey(name: String): String {
+    fun nameKey(name: String): String {
         val plain = TextSearch.normalize(name).replace(Regex("\\([^)]*\\)"), " ").substringBefore(",")
         return plain.trim().replace(Regex("\\s+"), " ").let { if (it.endsWith("oes")) it.removeSuffix("es") else it.removeSuffix("s") }
     }
@@ -35,7 +35,11 @@ object ShoppingList {
      * 200 gr + 0,5 kg flour = 700 gr. Amounts that aren't plain numbers are listed ("2 + a pinch").
      * [unitLabel] shows a unit in the app language.
      */
-    fun combine(items: List<ShoppingItemEntity>, unitLabel: (String) -> String = { it }): List<ShoppingLine> {
+    fun combine(
+        items: List<ShoppingItemEntity>,
+        unitLabel: (String) -> String = { it },
+        aisleOf: (String) -> Aisle = ShoppingAisles::of,
+    ): List<ShoppingLine> {
         val groups = LinkedHashMap<String, MutableList<ShoppingItemEntity>>()
         for (original in items) {
             // Recipes that write "avocado's 2" count along with "2 avocado's".
@@ -54,7 +58,7 @@ object ShoppingList {
                 ids = rows.map { it.id },
                 checked = rows.all { it.checked },
                 recipes = rows.mapNotNull { it.recipeTitle }.distinct(),
-                aisle = ShoppingAisles.of(rows.first().name),
+                aisle = aisleOf(rows.first().name),
             )
         }.sortedWith(compareBy({ it.checked }, { it.recipes.isNotEmpty() })) // typed-in items on top
     }
