@@ -459,7 +459,7 @@ fun PersonScreen(
 /** Pick up to 3 of your recipe photos and Feed photos for your profile page (none picked = the latest Feed photos). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ShowcasePicker(
+internal fun ShowcasePicker(
     recipes: List<io.github.stableboy1.cookbook.data.RecipeSummary>,
     posts: List<FeedPost>,
     initial: List<String>,

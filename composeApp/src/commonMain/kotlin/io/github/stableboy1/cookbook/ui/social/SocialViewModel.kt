@@ -19,6 +19,7 @@ import io.github.stableboy1.cookbook.resources.social_error_email_not_confirmed
 import io.github.stableboy1.cookbook.resources.confirm_sent_again
 import io.github.stableboy1.cookbook.resources.confirm_email_first
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import io.github.stableboy1.cookbook.resources.social_error_too_many_tries
 import io.github.stableboy1.cookbook.resources.social_error_signed_out
 import io.github.stableboy1.cookbook.resources.social_error_not_allowed
@@ -109,6 +110,24 @@ class SocialViewModel(
     }
 
     // ---- Account ----
+
+    /** Your own recipes that have a photo, newest first: candidates for your showcase. */
+    val photoRecipes: kotlinx.coroutines.flow.Flow<List<io.github.stableboy1.cookbook.data.RecipeSummary>> =
+        repository?.observeRecipes(io.github.stableboy1.cookbook.data.RecipeFilter(), io.github.stableboy1.cookbook.data.RecipeSort.NEWEST_FIRST)
+            ?.map { list -> list.filter { it.photoPath != null } }
+            ?: kotlinx.coroutines.flow.flowOf(emptyList())
+
+    /** Saves the showcase picked in [ShowcasePicker] (keys "r:<recipe id>" and "p:<post id>"). */
+    fun saveShowcase(keys: List<String>) = launchCall {
+        val recipes = photoRecipes.first()
+        val byId = recipes.associateBy { it.id }
+        val chosenRecipes = keys.filter { it.startsWith("r:") }.mapNotNull { k ->
+            k.removePrefix("r:").toLongOrNull()?.let { byId[it] }?.let { it.id to it.title }
+        }
+        social.setShowcase(keys.filter { it.startsWith("p:") }.map { it.removePrefix("p:") }, chosenRecipes) { rid ->
+            byId[rid]?.photoPath?.let { io.github.stableboy1.cookbook.platform.avatarJpeg(it) }
+        }
+    }
 
     /** A new account waiting for its email to be confirmed (the password stays in memory only). */
     data class PendingSignUp(val email: String, val password: String)

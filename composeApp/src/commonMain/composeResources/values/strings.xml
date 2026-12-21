@@ -683,4 +683,5 @@
     <string name="welcome_social_private">Your own cookbook stays on this phone. Only what you share leaves it.</string>
     <string name="welcome_social_create">Create a free account</string>
     <string name="welcome_social_have_account">I already have an account</string>
+    <string name="profile_showcase_hint">Up to 3 dishes friends see first on your page.</string>
 </resources>

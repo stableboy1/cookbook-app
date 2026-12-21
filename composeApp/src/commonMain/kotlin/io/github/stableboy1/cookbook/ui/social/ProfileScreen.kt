@@ -61,6 +61,13 @@ import io.github.stableboy1.cookbook.resources.sign_out
 import io.github.stableboy1.cookbook.social.Account
 import io.github.stableboy1.cookbook.social.SocialService
 import io.github.stableboy1.cookbook.resources.profile_bio
+import io.github.stableboy1.cookbook.resources.person_showcase
+import io.github.stableboy1.cookbook.resources.person_showcase_pick
+import io.github.stableboy1.cookbook.resources.profile_showcase_hint
+import androidx.compose.runtime.collectAsState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.ui.draw.clip
 import io.github.stableboy1.cookbook.resources.profile_bio_hint
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -158,6 +165,47 @@ fun ProfileScreen(viewModel: SocialViewModel, onBack: () -> Unit) {
                 modifier = Modifier.fillMaxWidth(),
             )
             BusyButton(Res.string.save, viewModel.busy) { viewModel.saveProfile(username, displayName, bio) }
+
+            // Showcase: the 3 dishes friends see first on your page (saved right away).
+            val feed by viewModel.social.feed.collectAsState()
+            val photoRecipes by viewModel.photoRecipes.collectAsState(initial = emptyList())
+            val myPhotoPosts = feed.orEmpty().filter { it.author.id == me.id && it.sentTo == null && it.photoUrl != null }
+            val pickedPosts = me.showcase.mapNotNull { id -> myPhotoPosts.firstOrNull { it.id == id } }
+            val shown: List<Pair<String, String?>> =
+                if (me.showcaseRecipes.isEmpty() && pickedPosts.isEmpty()) myPhotoPosts.take(3).map { it.title to it.photoUrl }
+                else (me.showcaseRecipes.map { it.title to it.photo } + pickedPosts.map { it.title to it.photoUrl }).take(3)
+            var pickingShowcase by remember { mutableStateOf(false) }
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 16.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(Res.string.person_showcase), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(Res.string.profile_showcase_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                OutlinedButton(onClick = { pickingShowcase = true }, enabled = !viewModel.busy, shape = MaterialTheme.shapes.large) {
+                    Text(stringResource(Res.string.person_showcase_pick))
+                }
+            }
+            if (shown.isNotEmpty()) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    shown.forEach { (title, photo) ->
+                        coil3.compose.AsyncImage(
+                            model = photo,
+                            contentDescription = title,
+                            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                            modifier = Modifier.weight(1f).aspectRatio(1f).clip(MaterialTheme.shapes.medium),
+                        )
+                    }
+                    repeat(3 - shown.size) { Box(Modifier.weight(1f)) }
+                }
+            }
+            if (pickingShowcase) {
+                ShowcasePicker(
+                    recipes = photoRecipes,
+                    posts = myPhotoPosts,
+                    initial = me.showcaseRecipes.mapNotNull { it.rid?.let { id -> "r:$id" } } + pickedPosts.map { "p:${it.id}" },
+                    onSave = { keys -> pickingShowcase = false; viewModel.saveShowcase(keys) },
+                    onDismiss = { pickingShowcase = false },
+                )
+            }
 
             OutlinedButton(
                 onClick = viewModel::signOut,
