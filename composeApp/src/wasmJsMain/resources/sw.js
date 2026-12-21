@@ -2,7 +2,9 @@
 // fetched first (so updates arrive right away); offline, the cached copy is used.
 const CACHE = 'cookbook-app-v1';
 
-self.addEventListener('install', () => self.skipWaiting());
+// A newer worker waits until the app is closed. Taking over while the app is still loading through the
+// old one breaks off its downloads on iPhone/iPad ("Load failed" on the first start after an update).
+self.addEventListener('install', () => { if (!self.registration.active) self.skipWaiting(); });
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
 
 // From index.html after the first start: files the page loaded before this worker was running.

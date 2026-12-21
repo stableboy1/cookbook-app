@@ -211,8 +211,27 @@
     (function () {
         var shown = false, born = Date.now();
         var early = function () { return !globalThis.cookbookStarted || Date.now() - born < 20000; }; // the first frames too
+        // A download that broke off (each browser words it differently), not a fault in the app.
+        var isNetwork = function (what) {
+            return /Load failed|Failed to fetch|NetworkError|network error|network connection was lost|(Importing a|dynamically imported) module/i.test(String(what));
+        };
+        // Try again by itself, at most once a minute; if that fails too, the message is shown.
+        function retry() {
+            try {
+                var key = 'cookbook-start-retry';
+                if (Date.now() - Number(sessionStorage.getItem(key) || 0) < 60000) return false;
+                sessionStorage.setItem(key, String(Date.now()));
+            } catch (e) { return false; }
+            setTimeout(function () { location.reload(); }, 700);
+            return true;
+        }
         function report(what) {
             if (shown) return;
+            if (isNetwork(what)) {
+                // Once the app is on screen, a lost connection is no reason to cover it.
+                if (globalThis.cookbookStarted) { console.warn('ignored network error', what); return; }
+                if (retry()) { shown = true; return; }
+            }
             shown = true;
             var nl = /^nl/i.test(navigator.language);
             var box = document.createElement('div');
@@ -275,6 +294,7 @@
             var s = document.createElement('script');
             s.src = 'cookbook.js';
             s.type = 'application/javascript';
+            s.onerror = function () { globalThis.cookbookReport('Load failed: cookbook.js'); };
             document.body.appendChild(s); // removes #loading once the app is drawn
             // If it doesn't start (a half-finished update, a bad connection), offer a clean reload.
             setTimeout(function () {
