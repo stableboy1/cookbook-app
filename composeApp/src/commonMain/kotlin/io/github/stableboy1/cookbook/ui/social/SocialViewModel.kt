@@ -17,6 +17,8 @@ import io.github.stableboy1.cookbook.resources.social_error_email_taken
 import io.github.stableboy1.cookbook.resources.social_error_failed
 import io.github.stableboy1.cookbook.resources.social_error_email_not_confirmed
 import io.github.stableboy1.cookbook.resources.confirm_sent_again
+import io.github.stableboy1.cookbook.resources.confirm_email_first
+import kotlinx.coroutines.flow.first
 import io.github.stableboy1.cookbook.resources.social_error_too_many_tries
 import io.github.stableboy1.cookbook.resources.social_error_signed_out
 import io.github.stableboy1.cookbook.resources.social_error_not_allowed
@@ -44,7 +46,11 @@ import org.jetbrains.compose.resources.StringResource
 
 @OptIn(FlowPreview::class)
 /** Shared by the Friends and Profile screens: runs server calls and reports what happened. */
-class SocialViewModel(val social: SocialService, private val photos: PhotoStorage) : ViewModel() {
+class SocialViewModel(
+    val social: SocialService,
+    private val photos: PhotoStorage,
+    private val repository: io.github.stableboy1.cookbook.data.RecipeRepository? = null,
+) : ViewModel() {
     val account = social.account
     val friends = social.friends
 
@@ -74,11 +80,18 @@ class SocialViewModel(val social: SocialService, private val photos: PhotoStorag
         private set
 
     init {
+        // Back after a restart (e.g. the phone closed the app while you read the mail): the code screen again.
+        viewModelScope.launch {
+            val email = repository?.observePendingSignUpEmail()?.first().orEmpty()
+            if (email.isNotEmpty() && pendingSignUp == null && social.account.value !is Account.SignedIn) {
+                pendingSignUp = PendingSignUp(email, "")
+            }
+        }
         // Signed in (also by the mail's link or code): the waiting screen goes, the picture goes up.
         viewModelScope.launch {
             account.collect { state ->
                 if (state is Account.SignedIn) {
-                    pendingSignUp = null
+                    if (pendingSignUp != null) setPending(null)
                     try {
                         uploadNewAccountPhoto()
                     } catch (e: SocialException) {
@@ -121,12 +134,28 @@ class SocialViewModel(val social: SocialService, private val photos: PhotoStorag
     data class PendingSignUp(val email: String, val password: String)
 
     var pendingSignUp by mutableStateOf<PendingSignUp?>(null)
+        private set
+
+    /** Shows or closes the "check your mail" screen; the email is kept on this device until confirmed. */
+    fun setPending(pending: PendingSignUp?) {
+        pendingSignUp = pending
+        viewModelScope.launch { repository?.setPendingSignUpEmail(pending?.email.orEmpty()) }
+    }
+
+    /** Sign in tab: "Got a code from the mail?" */
+    fun enterCode(email: String, password: String) {
+        if (!email.contains('@')) {
+            viewModelScope.launch { _messages.send(Message(Res.string.confirm_email_first)) }
+            return
+        }
+        setPending(PendingSignUp(email.trim(), password))
+    }
 
     fun signUp(email: String, password: String, username: String, displayName: String) = launchCall {
         if (social.signUp(email, password, username, displayName)) {
             uploadNewAccountPhoto()
         } else {
-            pendingSignUp = PendingSignUp(email.trim(), password)
+            setPending(PendingSignUp(email.trim(), password))
         }
     }
 
@@ -137,9 +166,9 @@ class SocialViewModel(val social: SocialService, private val photos: PhotoStorag
     }
 
     /** "I tapped the link": the email is confirmed now, so the password signs in. */
-    fun signInAfterLink() {
+    fun signInAfterLink(password: String) {
         val pending = pendingSignUp ?: return
-        launchCall { social.signIn(pending.email, pending.password) }
+        launchCall { social.signIn(pending.email, password.ifEmpty { pending.password }) }
     }
 
     fun resendConfirmation() {
@@ -174,7 +203,7 @@ class SocialViewModel(val social: SocialService, private val photos: PhotoStorag
         } catch (e: SocialException) {
             // Not confirmed yet: show the "check your mail" screen (code, link, send again).
             if (e.problem != SocialProblem.EMAIL_NOT_CONFIRMED) throw e
-            pendingSignUp = PendingSignUp(email.trim(), password)
+            setPending(PendingSignUp(email.trim(), password))
         }
     }
 

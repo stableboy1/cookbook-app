@@ -288,12 +288,10 @@ fun FeedScreen(
         Box(Modifier.padding(padding).fillMaxSize().readableWidth()) {
             when {
                 account is Account.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
-                !signedIn -> Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Text(stringResource(Res.string.feed_signed_out), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Button(onClick = onFriends, shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-                        Text(stringResource(Res.string.feed_sign_in), style = MaterialTheme.typography.titleMedium)
-                    }
-                }
+                !signedIn -> SocialWelcome(
+                    onCreate = { viewModel.social.signInMode.value = true; onFriends() },
+                    onSignIn = { viewModel.social.signInMode.value = false; onFriends() },
+                )
                 else -> PullToRefreshBox(
                     isRefreshing = viewModel.refreshing,
                     onRefresh = viewModel::refresh,

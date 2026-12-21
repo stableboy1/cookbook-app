@@ -499,6 +499,11 @@ class RecipeRepository(
             if (welcome) null else seen?.toIntOrNull() ?: 0
         }
 
+    /** The email of a new account still waiting for its confirmation mail ("" = none), so the code screen survives a restart. */
+    fun observePendingSignUpEmail(): Flow<String> = dao.observeSetting(KEY_PENDING_SIGN_UP).map { it.orEmpty() }
+
+    suspend fun setPendingSignUpEmail(email: String) = dao.putSetting(SettingEntity(KEY_PENDING_SIGN_UP, email))
+
     suspend fun setWhatsNewSeen(id: Int) = dao.putSetting(SettingEntity(KEY_WHATS_NEW, id.toString()))
 
     /** How often a recipe was cooked to the end in cooking mode (kept with the settings, no schema change). */
@@ -566,6 +571,7 @@ class RecipeRepository(
         private const val KEY_PUSH = "push_notifications"
         private const val KEY_PLAN_PICKER_WEEK = "plan_picker_week"
         private const val KEY_SHOPPING_METRIC = "shopping_metric"
+        private const val KEY_PENDING_SIGN_UP = "pending_sign_up_email"
         private const val KEY_RECIPE_TEXT_SIZE = "recipe_text_size"
         private const val KEY_LANGUAGE = "language"
         private const val KEY_FEED_SEEN = "feed_seen"

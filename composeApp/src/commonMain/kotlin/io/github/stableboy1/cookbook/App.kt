@@ -371,7 +371,7 @@ private fun AppContent(
             }
             composable<FriendsRoute> { entry ->
                 FriendsScreen(
-                    viewModel = viewModel { SocialViewModel(container.social, container.photoStorage) },
+                    viewModel = viewModel { SocialViewModel(container.social, container.photoStorage, container.repository) },
                     backup = container.backup,
                     onBack = { nav.popIfActive(entry) },
                     onProfile = { if (entry.isActive()) nav.navigate(ProfileRoute) },
@@ -401,7 +401,7 @@ private fun AppContent(
             }
             composable<ProfileRoute> { entry ->
                 ProfileScreen(
-                    viewModel = viewModel { SocialViewModel(container.social, container.photoStorage) },
+                    viewModel = viewModel { SocialViewModel(container.social, container.photoStorage, container.repository) },
                     onBack = { nav.popIfActive(entry) },
                 )
             }

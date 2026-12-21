@@ -10,6 +10,9 @@ import io.github.stableboy1.cookbook.resources.person_showcase_pick
 import io.github.stableboy1.cookbook.resources.person_showcase_title
 import io.github.stableboy1.cookbook.resources.person_showcase_hint
 import io.github.stableboy1.cookbook.resources.person_showcase_latest
+import io.github.stableboy1.cookbook.resources.person_showcase_empty
+import io.github.stableboy1.cookbook.resources.person_showcase_my_recipes
+import io.github.stableboy1.cookbook.resources.person_showcase_my_posts
 import io.github.stableboy1.cookbook.resources.save
 import io.github.stableboy1.cookbook.resources.social_error_failed
 import io.github.stableboy1.cookbook.social.FeedPost
@@ -173,7 +176,12 @@ fun PersonScreen(
     // The posts they picked, else their latest Feed posts with a photo (what friends can see anyway).
     val photoPosts = feed.orEmpty().filter { it.author.id == personId && it.sentTo == null && it.photoUrl != null }
     val picked = person?.showcase.orEmpty().mapNotNull { id -> photoPosts.firstOrNull { it.id == id } }
-    val showcase = picked.ifEmpty { photoPosts.take(3) }
+    val pickedRecipes = person?.showcaseRecipes.orEmpty()
+    // Picked recipes first, then picked posts; nothing picked = the latest Feed photos.
+    val showcase: List<Pair<String, String?>> =
+        if (pickedRecipes.isEmpty() && picked.isEmpty()) photoPosts.take(3).map { it.title to it.photoUrl }
+        else (pickedRecipes.map { it.title to it.photo } + picked.map { it.title to it.photoUrl }).take(3)
+    val photoRecipes by viewModel.photoRecipes.collectAsStateWithLifecycle(initialValue = emptyList())
     var pickingShowcase by remember { mutableStateOf(false) }
     val showTabs = isMe || isFriend
 
@@ -281,7 +289,8 @@ fun PersonScreen(
                     }
                 }
 
-                if (showcase.isNotEmpty()) {
+                // Your own page always shows it, so you can pick dishes even before posting on the Feed.
+                if (showcase.isNotEmpty() || isMe) {
                     item(key = "showcase") {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -297,15 +306,18 @@ fun PersonScreen(
                                 }
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                showcase.forEach { post ->
+                                if (showcase.isEmpty()) {
+                                    Text(stringResource(Res.string.person_showcase_empty), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                                }
+                                showcase.forEach { (title, photo) ->
                                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                         TappablePhoto(
-                                            model = post.photoUrl,
-                                            contentDescription = post.title,
+                                            model = photo,
+                                            contentDescription = title,
                                             modifier = Modifier.fillMaxWidth().aspectRatio(1f).clip(MaterialTheme.shapes.medium),
                                         )
                                         Text(
-                                            post.title,
+                                            title,
                                             style = MaterialTheme.typography.labelLarge,
                                             maxLines = 2,
                                             overflow = TextOverflow.Ellipsis,
@@ -313,7 +325,7 @@ fun PersonScreen(
                                     }
                                 }
                                 // Keeps photos the same size when there are fewer than three.
-                                repeat(3 - showcase.size) { Box(Modifier.weight(1f)) }
+                                if (showcase.isNotEmpty()) repeat(3 - showcase.size) { Box(Modifier.weight(1f)) }
                             }
                         }
                     }
@@ -404,13 +416,18 @@ fun PersonScreen(
 
     if (pickingShowcase) {
         ShowcasePicker(
+            recipes = photoRecipes,
             posts = photoPosts,
-            initial = picked.map { it.id },
-            onSave = { ids ->
+            initial = pickedRecipes.mapNotNull { it.rid?.let { id -> "r:$id" } } + picked.map { "p:${it.id}" },
+            onSave = { keys ->
                 pickingShowcase = false
                 scope.launch {
                     try {
-                        viewModel.social.setShowcase(ids)
+                        val recipeTitles = photoRecipes.associate { it.id to it.title }
+                        val chosenRecipes = keys.filter { it.startsWith("r:") }.mapNotNull { k ->
+                            k.removePrefix("r:").toLongOrNull()?.let { id -> recipeTitles[id]?.let { id to it } }
+                        }
+                        viewModel.saveShowcase(keys.filter { it.startsWith("p:") }.map { it.removePrefix("p:") }, chosenRecipes)
                     } catch (e: SocialException) {
                         snackbar.showSnackbar(getString(Res.string.social_error_failed))
                     }
@@ -439,11 +456,53 @@ fun PersonScreen(
 }
 
 
-/** Pick up to 3 of your Feed photos for your profile page (none picked = the latest 3). */
+/** Pick up to 3 of your recipe photos and Feed photos for your profile page (none picked = the latest Feed photos). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ShowcasePicker(posts: List<FeedPost>, initial: List<String>, onSave: (List<String>) -> Unit, onDismiss: () -> Unit) {
+private fun ShowcasePicker(
+    recipes: List<io.github.stableboy1.cookbook.data.RecipeSummary>,
+    posts: List<FeedPost>,
+    initial: List<String>,
+    onSave: (List<String>) -> Unit,
+    onDismiss: () -> Unit,
+) {
     var chosen by remember { mutableStateOf(initial) }
+    @Composable
+    fun Tile(key: String, title: String, content: @Composable () -> Unit) {
+        val index = chosen.indexOf(key)
+        Box(
+            Modifier
+                .aspectRatio(1f)
+                .clip(MaterialTheme.shapes.medium)
+                .clickable {
+                    chosen = when {
+                        index >= 0 -> chosen - key
+                        chosen.size < 3 -> chosen + key
+                        else -> chosen
+                    }
+                },
+        ) {
+            content()
+            Text(
+                title,
+                style = MaterialTheme.typography.labelSmall,
+                color = androidx.compose.ui.graphics.Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth()
+                    .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.45f)).padding(horizontal = 6.dp, vertical = 3.dp),
+            )
+            if (index >= 0) {
+                Box(
+                    Modifier.align(Alignment.TopEnd).padding(6.dp).size(28.dp).clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primary),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text("${index + 1}", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(horizontal = 16.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(Res.string.person_showcase_title), style = MaterialTheme.typography.titleLarge)
@@ -452,31 +511,25 @@ private fun ShowcasePicker(posts: List<FeedPost>, initial: List<String>, onSave:
                 columns = GridCells.Fixed(3),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.heightIn(max = 420.dp),
+                modifier = Modifier.heightIn(max = 460.dp),
             ) {
-                gridItems(posts, key = { it.id }) { post ->
-                    val index = chosen.indexOf(post.id)
-                    Box(
-                        Modifier
-                            .aspectRatio(1f)
-                            .clip(MaterialTheme.shapes.medium)
-                            .clickable {
-                                chosen = when {
-                                    index >= 0 -> chosen - post.id
-                                    chosen.size < 3 -> chosen + post.id
-                                    else -> chosen
-                                }
-                            },
-                    ) {
-                        ShimmerImage(model = post.photoUrl, contentDescription = post.title, modifier = Modifier.fillMaxSize())
-                        if (index >= 0) {
-                            Box(
-                                Modifier.align(Alignment.TopEnd).padding(6.dp).size(28.dp).clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.primary),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text("${index + 1}", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold)
-                            }
+                if (recipes.isNotEmpty()) {
+                    item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(3) }) {
+                        Text(stringResource(Res.string.person_showcase_my_recipes), style = MaterialTheme.typography.titleSmall)
+                    }
+                    gridItems(recipes, key = { "r:${it.id}" }) { recipe ->
+                        Tile("r:${recipe.id}", recipe.title) {
+                            io.github.stableboy1.cookbook.ui.components.RecipeImage(recipe.photoPath, contentDescription = recipe.title, modifier = Modifier.fillMaxSize())
+                        }
+                    }
+                }
+                if (posts.isNotEmpty()) {
+                    item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(3) }) {
+                        Text(stringResource(Res.string.person_showcase_my_posts), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
+                    }
+                    gridItems(posts, key = { "p:${it.id}" }) { post ->
+                        Tile("p:${post.id}", post.title) {
+                            ShimmerImage(model = post.photoUrl, contentDescription = post.title, modifier = Modifier.fillMaxSize())
                         }
                     }
                 }

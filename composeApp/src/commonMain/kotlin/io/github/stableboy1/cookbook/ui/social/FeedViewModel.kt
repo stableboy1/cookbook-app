@@ -24,6 +24,9 @@ import io.github.stableboy1.cookbook.social.SocialProblem
 import io.github.stableboy1.cookbook.social.SocialService
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
+import io.github.stableboy1.cookbook.platform.avatarJpeg
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
@@ -34,6 +37,18 @@ class FeedViewModel(
     private val repository: RecipeRepository,
 ) : ViewModel() {
     val account = social.account
+
+    /** Your own recipes that have a photo, newest first: candidates for your profile showcase. */
+    val photoRecipes: kotlinx.coroutines.flow.Flow<List<io.github.stableboy1.cookbook.data.RecipeSummary>> =
+        repository.observeRecipes(io.github.stableboy1.cookbook.data.RecipeFilter(), io.github.stableboy1.cookbook.data.RecipeSort.NEWEST_FIRST)
+            .map { list -> list.filter { it.photoPath != null } }
+
+    /** Saves the showcase: recipe photos are made square and uploaded. */
+    suspend fun saveShowcase(postIds: List<String>, recipes: List<Pair<Long, String>>) {
+        val paths = repository.observeRecipes(io.github.stableboy1.cookbook.data.RecipeFilter(), io.github.stableboy1.cookbook.data.RecipeSort.NEWEST_FIRST)
+            .first().associate { it.id to it.photoPath }
+        social.setShowcase(postIds, recipes) { rid -> paths[rid]?.let { avatarJpeg(it) } }
+    }
     val feed = social.feed
     val friends = social.friends
     val notifications = social.notifications

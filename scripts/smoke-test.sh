@@ -891,7 +891,7 @@ adb shell am force-stop "$PKG"
 launch
 wait_for "Yummi"
 tap "Feed"
-tap "Sign in or create an account"
+tap "Create a free account"
 wait_for "Create account"
 wait_for "Continue with Google"
 shot friends-signed-out

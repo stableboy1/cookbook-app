@@ -328,7 +328,7 @@
     <string name="person_showcase">Showcase</string>
     <string name="person_showcase_pick">Choose</string>
     <string name="person_showcase_title">Your showcase</string>
-    <string name="person_showcase_hint">Pick up to 3 photos from your Feed posts. Friends see them first on your page.</string>
+    <string name="person_showcase_hint">Pick up to 3 dishes from your recipes or Feed posts. Friends see them first on your page.</string>
     <string name="person_showcase_latest">Use my latest</string>
     <string name="person_recipes_tab">Recipes · %1$d</string>
     <string name="person_friends_tab">Friends · %1$d</string>
@@ -670,4 +670,17 @@
     <string name="confirm_resend">Send the mail again</string>
     <string name="confirm_other_email">Use another email</string>
     <string name="confirm_sent_again">Sent again. Use the newest mail.</string>
+    <string name="confirm_have_code">Got a code from the mail?</string>
+    <string name="confirm_email_first">Type your email first.</string>
+    <string name="person_showcase_empty">Show off your best dishes: tap Choose.</string>
+    <string name="person_showcase_my_recipes">Your recipes</string>
+    <string name="person_showcase_my_posts">Your Feed posts</string>
+    <string name="welcome_social_title">See what your friends are cooking</string>
+    <string name="welcome_social_subtitle">Make a free account and turn Yummi into your kitchen with friends.</string>
+    <string name="welcome_social_photos">Share photos of what you made and get a steaming bowl from friends</string>
+    <string name="welcome_social_swap">Save a friend’s recipe into your cookbook in one tap</string>
+    <string name="welcome_social_chat">Chat about tonight’s dinner and send recipes to each other</string>
+    <string name="welcome_social_private">Your own cookbook stays on this phone. Only what you share leaves it.</string>
+    <string name="welcome_social_create">Create a free account</string>
+    <string name="welcome_social_have_account">I already have an account</string>
 </resources>

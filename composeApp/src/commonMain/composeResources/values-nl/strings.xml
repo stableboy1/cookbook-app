@@ -326,7 +326,7 @@
     <string name="person_showcase">Uitgelicht</string>
     <string name="person_showcase_pick">Kiezen</string>
     <string name="person_showcase_title">Jouw uitgelichte gerechten</string>
-    <string name="person_showcase_hint">Kies tot 3 foto’s uit je Feed-berichten. Vrienden zien ze als eerste op je pagina.</string>
+    <string name="person_showcase_hint">Kies tot 3 gerechten uit je recepten of Feed-berichten. Vrienden zien ze als eerste op je pagina.</string>
     <string name="person_showcase_latest">Mijn nieuwste</string>
     <string name="person_recipes_tab">Recepten · %1$d</string>
     <string name="person_friends_tab">Vrienden · %1$d</string>
@@ -668,4 +668,17 @@
     <string name="confirm_resend">Mail opnieuw sturen</string>
     <string name="confirm_other_email">Ander e-mailadres</string>
     <string name="confirm_sent_again">Opnieuw gestuurd. Gebruik de nieuwste mail.</string>
+    <string name="confirm_have_code">Code uit de mail gekregen?</string>
+    <string name="confirm_email_first">Typ eerst je e-mailadres.</string>
+    <string name="person_showcase_empty">Pronk met je beste gerechten: tik op Kiezen.</string>
+    <string name="person_showcase_my_recipes">Jouw recepten</string>
+    <string name="person_showcase_my_posts">Jouw Feed-berichten</string>
+    <string name="welcome_social_title">Kijk wat je vrienden koken</string>
+    <string name="welcome_social_subtitle">Maak een gratis account en maak van Yummi je keuken met vrienden.</string>
+    <string name="welcome_social_photos">Deel foto’s van wat je maakte en krijg een dampende kom van vrienden</string>
+    <string name="welcome_social_swap">Bewaar het recept van een vriend in één tik in je kookboek</string>
+    <string name="welcome_social_chat">Babbel over het avondeten en stuur elkaar recepten</string>
+    <string name="welcome_social_private">Je eigen kookboek blijft op deze telefoon. Alleen wat je deelt, gaat de deur uit.</string>
+    <string name="welcome_social_create">Maak een gratis account</string>
+    <string name="welcome_social_have_account">Ik heb al een account</string>
 </resources>

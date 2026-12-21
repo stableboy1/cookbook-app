@@ -41,6 +41,7 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import io.github.jan.supabase.postgrest.query.Order
@@ -62,10 +63,16 @@ data class Profile(
     val bio: String = "",
     /** Up to 3 of your Feed posts (ids) picked for your profile page; empty = the latest 3. */
     val showcase: List<String> = emptyList(),
+    /** Up to 3 of your own recipe photos picked for your profile page (shown before the Feed posts). */
+    @SerialName("showcase_recipes") val showcaseRecipes: List<ShowcaseRecipe> = emptyList(),
 ) {
     /** The display name, or the username when there is none. */
     val name: String get() = displayName.ifBlank { username }
 }
+
+/** A recipe on someone's profile page: its title and a square photo. [rid] = the owner's own recipe id. */
+@Serializable
+data class ShowcaseRecipe(val title: String, val photo: String, val rid: Long? = null)
 
 @Serializable
 private data class Friendship(
@@ -257,6 +264,9 @@ class SocialService {
         if ((account.value as? Account.SignedIn) == null) createProfile(clean, displayName)
         true
     }
+
+    /** Signed-out screens: null = the welcome screen, true = Create account form, false = Sign in form (this session only). */
+    val signInMode = MutableStateFlow<Boolean?>(null)
 
     /** Where the confirmation link goes: the Android app, or back to the web app. */
     private fun authRedirectUrl(): String? = webRedirectUrl() ?: "$AUTH_SCHEME://$AUTH_HOST"
@@ -451,11 +461,38 @@ class SocialService {
     }
 
     /** Picks up to 3 of your Feed posts for your profile page (empty = the latest 3). */
-    suspend fun setShowcase(postIds: List<String>) = call {
+    /**
+     * Your showcase: up to 3 in all, recipes first. A recipe already on it keeps its photo; a new one
+     * is uploaded ([jpegOf] makes the square photo). Photos no longer used are deleted.
+     */
+    @OptIn(ExperimentalUuidApi::class)
+    suspend fun setShowcase(
+        postIds: List<String>,
+        recipes: List<Pair<Long, String>> = emptyList(),
+        jpegOf: suspend (Long) -> ByteArray? = { null },
+    ) = call {
         val current = (account.value as? Account.SignedIn)?.profile ?: throw SocialException(SocialProblem.FAILED)
-        val ids = postIds.distinct().take(3)
-        client.from("profiles").update({ set("showcase", ids) }) { filter { eq("id", current.id) } }
-        _account.value = Account.SignedIn(current.copy(showcase = ids))
+        val bucket = client.storage.from(AVATARS)
+        val chosenRecipes = recipes.distinctBy { it.first }.take(3).mapNotNull { (rid, title) ->
+            current.showcaseRecipes.firstOrNull { it.rid == rid }?.copy(title = title.take(80))
+                ?: jpegOf(rid)?.let { jpeg ->
+                    val path = "${current.id}/showcase/${Uuid.random()}.jpg"
+                    bucket.upload(path, jpeg) { upsert = false }
+                    ShowcaseRecipe(title.take(80), bucket.publicUrl(path), rid)
+                }
+        }
+        val ids = postIds.distinct().take(3 - chosenRecipes.size)
+        client.from("profiles").update({
+            set("showcase", ids)
+            set("showcase_recipes", Json.encodeToJsonElement(chosenRecipes))
+        }) { filter { eq("id", current.id) } }
+        _account.value = Account.SignedIn(current.copy(showcase = ids, showcaseRecipes = chosenRecipes))
+        // Clean up photos of recipes taken off the showcase.
+        val keep = chosenRecipes.map { it.photo.substringAfterLast('/') }.toSet()
+        runCatching {
+            val old = bucket.list("${current.id}/showcase").map { it.name }.filter { it.endsWith(".jpg") && it !in keep }
+            if (old.isNotEmpty()) bucket.delete(old.map { "${current.id}/showcase/$it" })
+        }
     }
 
     /** One person's profile (anyone signed in can look people up), or null. */

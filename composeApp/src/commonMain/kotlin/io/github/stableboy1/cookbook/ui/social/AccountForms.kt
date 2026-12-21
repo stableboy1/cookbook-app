@@ -30,6 +30,7 @@ import io.github.stableboy1.cookbook.resources.confirm_tapped_link
 import io.github.stableboy1.cookbook.resources.confirm_spam
 import io.github.stableboy1.cookbook.resources.confirm_resend
 import io.github.stableboy1.cookbook.resources.confirm_other_email
+import io.github.stableboy1.cookbook.resources.confirm_have_code
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
@@ -49,6 +50,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -95,7 +97,12 @@ import org.jetbrains.compose.resources.stringResource
 /** Signed out: one screen with two chips, Create account (default) and Sign in. */
 @Composable
 internal fun SignInForms(viewModel: SocialViewModel) {
-    var creating by rememberSaveable { mutableStateOf(true) }
+    val mode by viewModel.social.signInMode.collectAsState()
+    if (mode == null && viewModel.pendingSignUp == null) {
+        SocialWelcome(onCreate = { viewModel.social.signInMode.value = true }, onSignIn = { viewModel.social.signInMode.value = false })
+        return
+    }
+    var creating by rememberSaveable(mode) { mutableStateOf(mode != false) }
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
     var repeat by rememberSaveable { mutableStateOf("") }
@@ -132,9 +139,10 @@ internal fun SignInForms(viewModel: SocialViewModel) {
             email = pending.email,
             busy = viewModel.busy,
             onCode = viewModel::confirmCode,
+            needsPassword = pending.password.isEmpty(),
             onTappedLink = viewModel::signInAfterLink,
             onResend = viewModel::resendConfirmation,
-            onOtherEmail = { viewModel.pendingSignUp = null },
+            onOtherEmail = { viewModel.setPending(null) },
         )
         return
     }
@@ -223,6 +231,11 @@ internal fun SignInForms(viewModel: SocialViewModel) {
                 enabled = !viewModel.busy,
                 modifier = Modifier.align(Alignment.CenterHorizontally),
             ) { Text(stringResource(Res.string.account_forgot_password)) }
+            TextButton(
+                onClick = { viewModel.enterCode(email, password) },
+                enabled = !viewModel.busy,
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+            ) { Text(stringResource(Res.string.confirm_have_code)) }
         }
     }
     if (askResetEmail) {
@@ -415,12 +428,14 @@ internal const val MIN_PASSWORD_LENGTH = 8
 private fun ConfirmEmailPanel(
     email: String,
     busy: Boolean,
+    needsPassword: Boolean,
     onCode: (String) -> Unit,
-    onTappedLink: () -> Unit,
+    onTappedLink: (String) -> Unit,
     onResend: () -> Unit,
     onOtherEmail: () -> Unit,
 ) {
     var code by rememberSaveable { mutableStateOf("") }
+    var password by rememberSaveable { mutableStateOf("") }
     val ready = code.length >= 6
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).navigationBarsPadding(),
@@ -451,9 +466,13 @@ private fun ConfirmEmailPanel(
                 Text(stringResource(Res.string.confirm_button), style = MaterialTheme.typography.titleMedium)
             }
         }
+        // After a restart the app no longer knows the password: ask for it for "I tapped the link".
+        if (needsPassword) {
+            PasswordField(password, supporting = null, onDone = { if (password.isNotEmpty()) onTappedLink(password) }) { password = it }
+        }
         OutlinedButton(
-            onClick = onTappedLink,
-            enabled = !busy,
+            onClick = { onTappedLink(password) },
+            enabled = !busy && (!needsPassword || password.isNotEmpty()),
             shape = MaterialTheme.shapes.large,
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
         ) { Text(stringResource(Res.string.confirm_tapped_link)) }
