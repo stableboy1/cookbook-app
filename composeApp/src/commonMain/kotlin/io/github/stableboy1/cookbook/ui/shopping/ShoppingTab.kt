@@ -30,6 +30,11 @@ import io.github.stableboy1.cookbook.resources.aisle_other
 import io.github.stableboy1.cookbook.resources.aisle_pantry
 import io.github.stableboy1.cookbook.resources.aisle_produce
 import io.github.stableboy1.cookbook.data.Aisle
+import androidx.compose.material.icons.filled.SwapVert
+import androidx.compose.material.icons.filled.Check
+import io.github.stableboy1.cookbook.resources.aisle_move
+import io.github.stableboy1.cookbook.resources.aisle_move_title
+import io.github.stableboy1.cookbook.resources.aisle_move_hint
 import androidx.compose.material.icons.outlined.Edit
 import org.jetbrains.compose.resources.StringResource
 import io.github.stableboy1.cookbook.resources.shopping_clear_all_body
@@ -141,7 +146,8 @@ fun ShoppingTab(
     val photos by viewModel.photos.collectAsStateWithLifecycle()
     val labels = unitLabels()
     var confirmClearAll by rememberSaveable { mutableStateOf(false) }
-    val lines = remember(items, labels) { ShoppingList.combine(items.orEmpty()) { labels[it] ?: it } }
+    val aisleOf by viewModel.aisleOf.collectAsStateWithLifecycle()
+    val lines = remember(items, labels, aisleOf) { ShoppingList.combine(items.orEmpty(), { labels[it] ?: it }, aisleOf) }
     val recipes = remember(items) {
         items.orEmpty().filter { it.recipeId != null }.distinctBy { it.recipeId }.map { it.recipeId!! to it.recipeTitle.orEmpty() }
     }
@@ -161,6 +167,7 @@ fun ShoppingTab(
         .sortedWith(compareBy({ it.aisle.ordinal }, { it.recipes.isNotEmpty() }, { place[it.ids.first()] }))
     val done = lines.filter { it.checked && it.key !in staying }
     var editing by remember { mutableStateOf<ShoppingLine?>(null) }
+    var moving by remember { mutableStateOf<ShoppingLine?>(null) }
 
     LazyColumn(
         modifier = modifier.fillMaxSize().navigationBarsPadding(),
@@ -235,6 +242,7 @@ fun ShoppingTab(
                     },
                     onDelete = { viewModel.delete(line.ids) },
                     onEdit = { editing = line },
+                    onMoveAisle = { moving = line },
                 )
             }
         }
@@ -254,6 +262,14 @@ fun ShoppingTab(
                 LineRow(line, Modifier.animateItem(), onToggle = { viewModel.setChecked(line.ids, false) }, onDelete = { viewModel.delete(line.ids) })
             }
         }
+    }
+
+    moving?.let { line ->
+        AislePicker(
+            line = line,
+            onPick = { aisle -> viewModel.moveToAisle(line.name, aisle); moving = null },
+            onDismiss = { moving = null },
+        )
     }
 
     editing?.let { line ->
@@ -342,7 +358,14 @@ private fun RecipesOnList(recipes: List<Pair<Long, String>>, photos: Map<Long, S
 private const val PAUSE = 1000L
 
 @Composable
-private fun LineRow(line: ShoppingLine, modifier: Modifier, onToggle: () -> Unit, onDelete: () -> Unit, onEdit: (() -> Unit)? = null) {
+private fun LineRow(
+    line: ShoppingLine,
+    modifier: Modifier,
+    onToggle: () -> Unit,
+    onDelete: () -> Unit,
+    onEdit: (() -> Unit)? = null,
+    onMoveAisle: (() -> Unit)? = null,
+) {
     // Ticking off: the circle fills and a pen line crosses the item out.
     val checked = line.checked
     val color by animateColorAsState(
@@ -405,6 +428,13 @@ private fun LineRow(line: ShoppingLine, modifier: Modifier, onToggle: () -> Unit
                         text = { Text(stringResource(Res.string.edit)) },
                         leadingIcon = { Icon(Icons.Outlined.Edit, contentDescription = null) },
                         onClick = { menu = false; onEdit() },
+                    )
+                }
+                if (onMoveAisle != null) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(Res.string.aisle_move)) },
+                        leadingIcon = { Icon(Icons.Filled.SwapVert, contentDescription = null) },
+                        onClick = { menu = false; onMoveAisle() },
                     )
                 }
                 DropdownMenuItem(
@@ -583,6 +613,38 @@ private fun EditLineDialog(line: ShoppingLine, onSave: (String) -> Unit, onDismi
             }
         },
         confirmButton = { TextButton(onClick = { onSave(text) }, enabled = text.isNotBlank()) { Text(stringResource(Res.string.save)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) } },
+    )
+}
+
+
+/** "Move to another aisle": the aisles as big rows; the current one is ticked. Remembered for this item from now on. */
+@Composable
+private fun AislePicker(line: ShoppingLine, onPick: (Aisle) -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(Res.string.aisle_move_title, line.name)) },
+        text = {
+            Column {
+                Text(
+                    stringResource(Res.string.aisle_move_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 8.dp),
+                )
+                Aisle.entries.forEach { aisle ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp))
+                            .clickable { onPick(aisle) }.padding(horizontal = 8.dp),
+                    ) {
+                        Text(stringResource(aisleLabel(aisle)), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                        if (aisle == line.aisle) Icon(Icons.Filled.Check, contentDescription = null, tint = LocalAccent.current)
+                    }
+                }
+            }
+        },
+        confirmButton = {},
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) } },
     )
 }

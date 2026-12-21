@@ -715,4 +715,7 @@
         <item>Alles beweegt vloeiender: veeg tussen tabs en kookstappen, en trek een foto omlaag om hem te sluiten.</item>
     </string-array>
     <string name="plan_week_listed">Deze week staat al op je lijst</string>
+    <string name="aisle_move">Naar andere afdeling</string>
+    <string name="aisle_move_title">Waar ligt %1$s in de winkel?</string>
+    <string name="aisle_move_hint">Yummi onthoudt dit voor de volgende keer.</string>
 </resources>

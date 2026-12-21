@@ -536,6 +536,35 @@ class RecipeRepository(
 
     suspend fun setUpdateSnooze(build: Int, at: Long) = dao.putSetting(SettingEntity(KEY_UPDATE_SNOOZE, "$build:$at"))
 
+    /** Aisles moved by hand on this device: item name key (see [ShoppingList.nameKey]) → aisle. */
+    fun observeAisleMoves(): Flow<Map<String, Aisle>> = dao.observeSetting(KEY_AISLE_MOVES).map { parseAisles(it) }
+
+    suspend fun setAisleMove(nameKey: String, aisle: Aisle) {
+        val moves = parseAisles(dao.observeSetting(KEY_AISLE_MOVES).first()) + (nameKey to aisle)
+        dao.putSetting(SettingEntity(KEY_AISLE_MOVES, formatAisles(moves)))
+    }
+
+    /** Aisles agreed on by Yummi users (downloaded now and then). */
+    fun observeSharedAisles(): Flow<Map<String, Aisle>> = dao.observeSetting(KEY_AISLE_SHARED).map { parseAisles(it) }
+
+    /** When the shared aisles were last downloaded (millis), 0 = never. */
+    suspend fun sharedAislesAt(): Long = dao.observeSetting(KEY_AISLE_SHARED_AT).first()?.toLongOrNull() ?: 0L
+
+    suspend fun setSharedAisles(aisles: Map<String, Aisle>, at: Long) {
+        dao.putSetting(SettingEntity(KEY_AISLE_SHARED, formatAisles(aisles)))
+        dao.putSetting(SettingEntity(KEY_AISLE_SHARED_AT, at.toString()))
+    }
+
+    private fun parseAisles(text: String?): Map<String, Aisle> =
+        text.orEmpty().lineSequence().mapNotNull { line ->
+            val key = line.substringBefore('\t')
+            val aisle = runCatching { Aisle.valueOf(line.substringAfter('\t', "")) }.getOrNull()
+            if (key.isBlank() || aisle == null) null else key to aisle
+        }.toMap()
+
+    private fun formatAisles(map: Map<String, Aisle>): String =
+        map.entries.joinToString("\n") { (k, a) -> k.replace('\t', ' ').replace('\n', ' ') + "\t" + a.name }
+
     suspend fun setWhatsNewSeen(id: Int) = dao.putSetting(SettingEntity(KEY_WHATS_NEW, id.toString()))
 
     /** How often a recipe was cooked to the end in cooking mode (kept with the settings, no schema change). */
@@ -605,6 +634,9 @@ class RecipeRepository(
         private const val KEY_SHOPPING_METRIC = "shopping_metric"
         private const val KEY_PENDING_SIGN_UP = "pending_sign_up_email"
         private const val KEY_UPDATE_SNOOZE = "update_snooze"
+        private const val KEY_AISLE_MOVES = "aisle_moves"
+        private const val KEY_AISLE_SHARED = "aisle_shared"
+        private const val KEY_AISLE_SHARED_AT = "aisle_shared_at"
         private const val KEY_RECIPE_TEXT_SIZE = "recipe_text_size"
         private const val KEY_LANGUAGE = "language"
         private const val KEY_FEED_SEEN = "feed_seen"

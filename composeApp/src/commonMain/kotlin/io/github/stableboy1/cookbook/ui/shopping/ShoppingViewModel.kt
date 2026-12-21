@@ -15,6 +15,9 @@ import io.github.stableboy1.cookbook.data.RecipeSort
 import io.github.stableboy1.cookbook.data.RecipeSummary
 import io.github.stableboy1.cookbook.data.ShoppingItemEntity
 import io.github.stableboy1.cookbook.data.Tag
+import io.github.stableboy1.cookbook.data.Aisle
+import io.github.stableboy1.cookbook.data.ShoppingAisles
+import io.github.stableboy1.cookbook.data.ShoppingList
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -23,8 +26,42 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /** The shopping list, and the picker that adds whole recipes to it. */
-@OptIn(ExperimentalCoroutinesApi::class)
-class ShoppingViewModel(private val repository: RecipeRepository) : ViewModel() {
+@OptIn(ExperimentalCoroutinesApi::class, kotlin.time.ExperimentalTime::class)
+class ShoppingViewModel(
+    private val repository: RecipeRepository,
+    private val social: io.github.stableboy1.cookbook.social.SocialService? = null,
+) : ViewModel() {
+
+    /** Your own aisle moves win over the shared ones, which win over the word list. */
+    val aisleOf: StateFlow<(String) -> Aisle> =
+        kotlinx.coroutines.flow.combine(repository.observeAisleMoves(), repository.observeSharedAisles()) { mine, shared ->
+            val pick: (String) -> Aisle = { name ->
+                val key = ShoppingList.nameKey(name)
+                mine[key] ?: shared[key] ?: ShoppingAisles.of(name)
+            }
+            pick
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, ShoppingAisles::of)
+
+    /** Puts an item in another aisle from now on (on this phone, and counts towards everyone's). */
+    fun moveToAisle(name: String, aisle: Aisle) {
+        viewModelScope.launch {
+            repository.setAisleMove(ShoppingList.nameKey(name), aisle)
+            val s = social ?: return@launch
+            if (s.isSignedIn) runCatching { s.voteAisle(ShoppingList.nameKey(name), aisle.name) }
+        }
+    }
+
+    init {
+        // The aisles other Yummi users agreed on: downloaded at most once a day (a few KB).
+        viewModelScope.launch {
+            val s = social ?: return@launch
+            val now = kotlin.time.Clock.System.now().toEpochMilliseconds()
+            if (!s.isSignedIn || now - repository.sharedAislesAt() < 24 * 60 * 60 * 1000L) return@launch
+            val shared = runCatching { s.sharedAisles() }.getOrNull() ?: return@launch
+            repository.setSharedAisles(shared.mapNotNull { (k, v) -> runCatching { Aisle.valueOf(v) }.getOrNull()?.let { k to it } }.toMap(), now)
+        }
+    }
+
 
     val items: StateFlow<List<ShoppingItemEntity>?> =
         repository.observeShopping().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
