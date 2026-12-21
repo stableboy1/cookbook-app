@@ -1,12 +1,10 @@
 package io.github.stableboy1.cookbook
 
 import io.github.stableboy1.cookbook.ui.components.JustSaved
-import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -21,6 +19,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
+import androidx.compose.foundation.background
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
@@ -48,7 +49,9 @@ import io.github.stableboy1.cookbook.social.Account
 import io.github.stableboy1.cookbook.ui.components.EdgeSwipeBack
 import io.github.stableboy1.cookbook.ui.components.LocalNavAnimation
 import io.github.stableboy1.cookbook.ui.components.LocalSharedTransition
-import io.github.stableboy1.cookbook.ui.components.Motion
+import io.github.stableboy1.cookbook.ui.components.LocalSwipingBack
+import io.github.stableboy1.cookbook.ui.components.screenArrives
+import io.github.stableboy1.cookbook.ui.components.screenLeaves
 import io.github.stableboy1.cookbook.ui.detail.DetailScreen
 import io.github.stableboy1.cookbook.ui.detail.DetailViewModel
 import io.github.stableboy1.cookbook.ui.edit.EditScreen
@@ -250,39 +253,35 @@ private fun AppContent(
         val firstWelcome by showWelcomeFlow.collectAsState(initial = false)
         var welcomeAgain by remember { mutableStateOf(false) }
         val settled by nav.currentBackStackEntryAsState()
-        LaunchedEffect(settled) { kotlinx.coroutines.delay(Motion.MEDIUM.toLong() + 50); swipePop = false }
         // "Report a problem", from Settings or an error message's Report button.
         var reportError by remember { mutableStateOf<String?>(null) }
         var reporting by remember { mutableStateOf(false) }
         val openReport: (String?) -> Unit = { error -> reportError = error; reporting = true }
         CompositionLocalProvider(LocalReportProblem provides openReport) {
-        // Screens glide in from the side a little and fade, instead of jumping.
+        // One screen leaves before the next arrives, instead of both showing at once.
         SharedTransitionLayout {
-        CompositionLocalProvider(LocalSharedTransition provides this) {
+        CompositionLocalProvider(LocalSharedTransition provides this, LocalSwipingBack provides swipePop) {
         // Web app: slide from the left edge to go back, like an iPhone app.
         val backStack by nav.currentBackStackEntryAsState()
         EdgeSwipeBack(
             enabled = isWebApp && (backStack != null && nav.previousBackStackEntry != null || hasPlatformBackHandler()),
             handledInPlace = ::hasPlatformBackHandler,
             onHandleInPlace = { dispatchPlatformBack() },
-            onBack = {
-                swipePop = true
-                nav.popBackStack()
-            },
+            onSwiping = { swipePop = it },
         ) {
         NavHost(
             navController = nav,
             startDestination = HomeRoute,
-            enterTransition = { fadeIn(tween(Motion.MEDIUM)) + slideInHorizontally(tween(Motion.MEDIUM)) { it / 10 } },
-            exitTransition = { fadeOut(tween(Motion.SHORT)) + slideOutHorizontally(tween(Motion.MEDIUM)) { -it / 20 } },
+            // Seen between two screens: without it the bare (white) window flashes, worst in dark mode.
+            modifier = Modifier.background(MaterialTheme.colorScheme.background),
+            enterTransition = { screenArrives(forward = true) },
+            exitTransition = { screenLeaves(forward = true) },
+            // While a finger swipes back, the page slides along with the previous one underneath.
             popEnterTransition = {
-                // After an edge swipe the old page has already slid away: the previous one eases in from the left.
-                if (swipePop) slideInHorizontally(tween(Motion.MEDIUM)) { -it / 6 } + fadeIn(tween(Motion.SHORT))
-                else fadeIn(tween(Motion.MEDIUM)) + slideInHorizontally(tween(Motion.MEDIUM)) { -it / 20 }
+                if (swipePop) slideInHorizontally(tween(300, easing = LinearEasing)) { -it / 4 } else screenArrives(forward = false)
             },
             popExitTransition = {
-                if (swipePop) ExitTransition.None
-                else fadeOut(tween(Motion.SHORT)) + slideOutHorizontally(tween(Motion.MEDIUM)) { it / 10 }
+                if (swipePop) slideOutHorizontally(tween(300, easing = LinearEasing)) { it } else screenLeaves(forward = false)
             },
         ) {
             composable<HomeRoute> { entry ->

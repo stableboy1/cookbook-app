@@ -1,5 +1,11 @@
 package io.github.stableboy1.cookbook.ui.detail
 
+import io.github.stableboy1.cookbook.ui.components.screenLeaves
+import io.github.stableboy1.cookbook.ui.components.screenArrives
+import io.github.stableboy1.cookbook.ui.components.rememberPhotoOrigin
+import io.github.stableboy1.cookbook.ui.components.photoOrigin
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.AnimatedContent
 import io.github.stableboy1.cookbook.resources.cook_stop
 import io.github.stableboy1.cookbook.resources.cook_continue
 import io.github.stableboy1.cookbook.ui.home.homeChipColors
@@ -361,7 +367,12 @@ fun DetailScreen(
                 }
                 val toggle = { index: Int -> checked = if (index in checked) checked - index else checked + index }
                 CompositionLocalProvider(LocalMetric provides metric) {
-                if (cooking) {
+                // Cooking mode opens and closes like any other screen.
+                AnimatedContent(
+                    targetState = cooking,
+                    transitionSpec = { (screenArrives(targetState) togetherWith screenLeaves(targetState)).using(null) },
+                ) { cookingNow ->
+                if (cookingNow) {
                     CookingMode(
                         recipe = recipe,
                         scale = scale,
@@ -428,6 +439,7 @@ fun DetailScreen(
                     },
                     modifier = Modifier.padding(padding),
                 )
+                }
                 }
             }
         }
@@ -579,13 +591,16 @@ private fun RecipeContent(
         item {
             Box(Modifier.sharedRecipePhoto(recipe.id)) {
                 var viewer by remember { mutableStateOf(false) }
+                val origin = rememberPhotoOrigin()
                 RecipeImage(
                     photoPath = recipe.photoPath,
                     contentDescription = recipe.title,
+                    onPainter = { origin.painter = it },
                     modifier = Modifier.fillMaxWidth().aspectRatio(4f / 3f)
+                        .photoOrigin(origin)
                         .then(if (recipe.photoPath != null) Modifier.clickable { viewer = true } else Modifier),
                 )
-                if (viewer) FullScreenPhoto(recipe.photoPath, recipe.title) { viewer = false }
+                if (viewer) FullScreenPhoto(recipe.photoPath, recipe.title, origin) { viewer = false }
                 // Quick photo change, without opening the editor.
                 var photoMenu by remember { mutableStateOf(false) }
                 Box(Modifier.align(Alignment.BottomEnd).padding(12.dp)) {

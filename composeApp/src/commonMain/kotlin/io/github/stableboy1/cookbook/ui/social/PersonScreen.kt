@@ -1,5 +1,9 @@
 package io.github.stableboy1.cookbook.ui.social
 
+import io.github.stableboy1.cookbook.ui.components.SlidingRow
+import io.github.stableboy1.cookbook.ui.components.rememberTabSlide
+import io.github.stableboy1.cookbook.ui.components.rememberPhotoOrigin
+import io.github.stableboy1.cookbook.ui.components.photoOrigin
 import io.github.stableboy1.cookbook.ui.theme.LocalAccent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
@@ -138,6 +142,8 @@ fun PersonScreen(
     var failed by remember { mutableStateOf(false) }
     var attempt by remember { mutableStateOf(0) }
     var tab by rememberSaveable { mutableStateOf(0) }
+    val slide = rememberTabSlide(tab) { tab = it }
+    val avatarOrigin = rememberPhotoOrigin(corner = 56.dp)
     var removing by remember { mutableStateOf(false) }
     var photoOpen by remember { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
@@ -230,7 +236,7 @@ fun PersonScreen(
                             photo,
                             size = 112.dp,
                             modifier = if (photo != null) {
-                                Modifier.clip(CircleShape).clickable(onClickLabel = stringResource(Res.string.person_open_photo)) { photoOpen = true }
+                                Modifier.photoOrigin(avatarOrigin).clip(CircleShape).clickable(onClickLabel = stringResource(Res.string.person_open_photo)) { photoOpen = true }
                             } else {
                                 Modifier
                             },
@@ -315,6 +321,7 @@ fun PersonScreen(
                                         TappablePhoto(
                                             model = photo,
                                             contentDescription = title,
+                                            corner = 16.dp,
                                             modifier = Modifier.fillMaxWidth().aspectRatio(1f).clip(MaterialTheme.shapes.medium),
                                         )
                                         Text(
@@ -350,10 +357,10 @@ fun PersonScreen(
                 item(key = "tabs") {
                     if (recipeTab) {
                         PrimaryTabRow(contentColor = LocalAccent.current, selectedTabIndex = tab, containerColor = MaterialTheme.colorScheme.background) {
-                            Tab(selected = tab == 0, onClick = { tab = 0 }, text = {
+                            Tab(selected = tab == 0, onClick = { slide.show(0) }, text = {
                                 Text(stringResource(Res.string.person_recipes_tab, recipes?.size ?: 0))
                             })
-                            Tab(selected = tab == 1, onClick = { tab = 1 }, text = {
+                            Tab(selected = tab == 1, onClick = { slide.show(1) }, text = {
                                 Text(stringResource(Res.string.person_friends_tab, theirFriends?.size ?: 0))
                             })
                         }
@@ -373,15 +380,17 @@ fun PersonScreen(
                     when {
                         list == null -> item(key = "loading") { Box(Modifier.fillMaxWidth().padding(24.dp)) { CircularProgressIndicator(Modifier.align(Alignment.Center)) } }
                         list.isEmpty() -> item(key = "empty") {
-                            Text(
+                            SlidingRow(slide) { Text(
                                 stringResource(if (person.shareRecipes) Res.string.friend_recipes_empty else Res.string.friend_recipes_not_shared, person.name),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(8.dp),
-                            )
+                                modifier = Modifier.fillMaxWidth().padding(8.dp),
+                            ) }
                         }
                         else -> items(list, key = { "r" + it.localId }) { recipe ->
                             val key = "${recipe.owner.id}/${recipe.localId}"
-                            FriendRecipeCard(recipe, saving = key in viewModel.saving, saved = key in viewModel.savedKeys, onSave = { viewModel.save(recipe) })
+                            SlidingRow(slide) {
+                                FriendRecipeCard(recipe, saving = key in viewModel.saving, saved = key in viewModel.savedKeys, onSave = { viewModel.save(recipe) })
+                            }
                         }
                     }
                 } else {
@@ -392,22 +401,25 @@ fun PersonScreen(
                             Text(stringResource(Res.string.person_no_friends), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(8.dp))
                         }
                         else -> items(list, key = { "f" + it.id }) { friend ->
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(MaterialTheme.shapes.medium)
-                                    .clickable { onOpenPerson(friend) }
-                                    .heightIn(min = 56.dp)
-                                    .padding(vertical = 6.dp, horizontal = 4.dp),
-                            ) {
-                                Avatar(friend.name, friend.avatarUrl, size = 48.dp)
-                                Column(Modifier.weight(1f)) {
-                                    Text(friend.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text("@${friend.username}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            val row: @Composable () -> Unit = {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(MaterialTheme.shapes.medium)
+                                        .clickable { onOpenPerson(friend) }
+                                        .heightIn(min = 56.dp)
+                                        .padding(vertical = 6.dp, horizontal = 4.dp),
+                                ) {
+                                    Avatar(friend.name, friend.avatarUrl, size = 48.dp)
+                                    Column(Modifier.weight(1f)) {
+                                        Text(friend.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text("@${friend.username}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
                                 }
                             }
+                            if (recipeTab) SlidingRow(slide, row) else row()
                         }
                     }
                 }
@@ -438,7 +450,7 @@ fun PersonScreen(
         )
     }
     if (photoOpen) {
-        FullScreenPhoto(person?.avatarUrl, person?.name) { photoOpen = false }
+        FullScreenPhoto(person?.avatarUrl, person?.name, avatarOrigin) { photoOpen = false }
     }
     if (removing && person != null) {
         AlertDialog(

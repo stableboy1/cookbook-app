@@ -1,5 +1,13 @@
 package io.github.stableboy1.cookbook.ui.components
 
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.Easing
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -39,7 +47,26 @@ object Motion {
     /** Quick and soft: for things appearing, fading and sliding. */
     const val SHORT = 220
     const val MEDIUM = 320
+
+    /** Pages, tabs and cooking steps pushing each other along. */
+    const val PUSH = 360
+
+    /** Quick away, long soft landing. */
+    val Soft: Easing = CubicBezierEasing(0.2f, 0.7f, 0.1f, 1f)
 }
+
+/** A new screen (or a chat, or cooking mode) arrives once the old one has left: see [screenLeaves]. */
+fun screenArrives(forward: Boolean): EnterTransition =
+    fadeIn(tween(170, delayMillis = 80, easing = LinearEasing)) +
+        slideInHorizontally(tween(300, delayMillis = 80, easing = Motion.Soft)) { if (forward) it / 12 else -it / 12 }
+
+/** The old screen is gone before the new one shows, so you never read two at once. */
+fun screenLeaves(forward: Boolean): ExitTransition =
+    fadeOut(tween(90, easing = LinearEasing)) +
+        slideOutHorizontally(tween(90, easing = LinearEasing)) { if (forward) -it / 28 else it / 28 }
+
+/** Slides to [page], for a tapped tab or a Next button. */
+suspend fun PagerState.slideTo(page: Int) = animateScrollToPage(page, animationSpec = tween(Motion.PUSH, easing = Motion.Soft))
 
 /**
  * A heart that pops when you like something: it grows a little past its size and springs

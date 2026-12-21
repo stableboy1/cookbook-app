@@ -1,5 +1,6 @@
 package io.github.stableboy1.cookbook.ui.components
 
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -24,6 +25,7 @@ fun RecipeImage(
     photoPath: String?,
     contentDescription: String?,
     modifier: Modifier = Modifier,
+    onPainter: (Painter) -> Unit = {},
 ) {
     Box(modifier) {
         FoodPlaceholder(Modifier.fillMaxSize())
@@ -32,6 +34,7 @@ fun RecipeImage(
                 model = photoPath,
                 contentDescription = contentDescription,
                 contentScale = ContentScale.Crop,
+                onSuccess = { onPainter(it.painter) },
                 modifier = Modifier.fillMaxSize(),
             )
         }

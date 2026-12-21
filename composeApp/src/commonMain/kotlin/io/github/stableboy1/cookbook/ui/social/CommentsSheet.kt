@@ -255,6 +255,7 @@ private fun CommentRow(
                 TappablePhoto(
                     model = comment.photoUrl,
                     contentDescription = null,
+                    corner = 16.dp,
                     modifier = Modifier.fillMaxWidth().aspectRatio(4f / 3f).clip(MaterialTheme.shapes.medium),
                 )
             }

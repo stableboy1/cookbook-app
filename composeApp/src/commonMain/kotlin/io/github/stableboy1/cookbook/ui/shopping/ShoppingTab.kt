@@ -1,5 +1,6 @@
 package io.github.stableboy1.cookbook.ui.shopping
 
+import androidx.compose.runtime.mutableIntStateOf
 import io.github.stableboy1.cookbook.resources.shopping_remove_item
 import io.github.stableboy1.cookbook.resources.shopping_options
 import io.github.stableboy1.cookbook.resources.edit
@@ -36,9 +37,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.drawWithContent
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.animateFloatAsState
@@ -147,8 +146,18 @@ fun ShoppingTab(
     var picking by rememberSaveable { mutableStateOf(false) }
     var newItem by rememberSaveable { mutableStateOf("") }
     // Open items by shop aisle (typed-in items first within each aisle).
-    val open = lines.filter { !it.checked }.sortedBy { it.aisle.ordinal }
-    val done = lines.filter { it.checked }
+    // Ticked items keep their place while you're still ticking: they go to the basket together
+    // once you pause, so nothing moves under your finger. (They are saved as ticked right away.)
+    var staying by remember { mutableStateOf(emptySet<String>()) }
+    var ticks by remember { mutableIntStateOf(0) }
+    LaunchedEffect(ticks) {
+        delay(PAUSE)
+        staying = emptySet()
+    }
+    val place = remember(items) { items.orEmpty().withIndex().associate { (i, item) -> item.id to i } }
+    val open = lines.filter { !it.checked || it.key in staying }
+        .sortedWith(compareBy({ it.aisle.ordinal }, { it.recipes.isNotEmpty() }, { place[it.ids.first()] }))
+    val done = lines.filter { it.checked && it.key !in staying }
     var editing by remember { mutableStateOf<ShoppingLine?>(null) }
 
     LazyColumn(
@@ -241,7 +250,11 @@ fun ShoppingTab(
             items(group, key = { it.key }) { line ->
                 LineRow(
                     line, Modifier.animateItem(),
-                    onToggle = { viewModel.setChecked(line.ids, true) },
+                    onToggle = {
+                        staying = staying + line.key
+                        ticks++
+                        viewModel.setChecked(line.ids, !line.checked)
+                    },
                     onDelete = { viewModel.delete(line.ids) },
                     onEdit = { editing = line },
                 )
@@ -293,36 +306,24 @@ fun ShoppingTab(
     }
 }
 
+/** How long after the last tick the ticked items go to the basket. */
+private const val PAUSE = 1000L
+
 @Composable
 private fun LineRow(line: ShoppingLine, modifier: Modifier, onToggle: () -> Unit, onDelete: () -> Unit, onEdit: (() -> Unit)? = null) {
-    // Ticking off: the circle fills and a pen line crosses the item out first, then it glides
-    // down to the basket (the list only changes once the line is drawn).
-    var ticking by remember { mutableStateOf(false) }
-    LaunchedEffect(line.checked) { ticking = false }
-    val scope = rememberCoroutineScope()
-    val checked = line.checked || ticking
+    // Ticking off: the circle fills and a pen line crosses the item out.
+    val checked = line.checked
     val color by animateColorAsState(
         if (checked) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f) else MaterialTheme.colorScheme.onSurface,
     )
     val strike by animateFloatAsState(if (checked) 1f else 0f, tween(if (checked) 320 else Motion.SHORT))
-    val tap = {
-        if (line.checked) {
-            onToggle()
-        } else if (!ticking) {
-            ticking = true
-            scope.launch {
-                delay(380)
-                onToggle()
-            }
-        }
-    }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(12.dp))
-            .clickable(onClick = tap)
+            .clickable(onClick = onToggle)
             .padding(start = 4.dp),
     ) {
         Crossfade(checked, animationSpec = tween(Motion.SHORT)) { on ->

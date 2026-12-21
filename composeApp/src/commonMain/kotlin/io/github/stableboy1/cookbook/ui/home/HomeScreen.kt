@@ -1,5 +1,8 @@
 package io.github.stableboy1.cookbook.ui.home
 
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.runtime.State
 import io.github.stableboy1.cookbook.ui.components.LocalSwitchingLayout
 import io.github.stableboy1.cookbook.ui.components.CardCorners
 import androidx.compose.runtime.SideEffect
@@ -38,9 +41,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -359,6 +360,7 @@ fun HomeScreen(
                 BackupReminder(shown, onBackup = onSettings, onLater = viewModel::snoozeBackupReminder)
             }
             val list = recipes
+            val arrival = rememberHomeArrival(ready = list != null && viewMode != null)
             SideEffect {
                 CardCorners.onHome = when (viewMode) {
                     ViewMode.GRID3 -> CardCorners.ALL
@@ -387,9 +389,9 @@ fun HomeScreen(
                         LocalSwitchingLayout provides switching,
                     ) {
                         when (mode) {
-                            ViewMode.GRID -> RecipeGrid(list, gridState, onOpenRecipe)
-                            ViewMode.GRID3 -> CompactGrid(list, compactState, onOpenRecipe)
-                            else -> RecipeList(list, listState, onOpenRecipe)
+                            ViewMode.GRID -> RecipeGrid(list, gridState, arrival, onOpenRecipe)
+                            ViewMode.GRID3 -> CompactGrid(list, compactState, arrival, onOpenRecipe)
+                            else -> RecipeList(list, listState, arrival, onOpenRecipe)
                         }
                     }
                 }
@@ -489,7 +491,7 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
 }
 
 @Composable
-private fun RecipeGrid(recipes: List<RecipeSummary>, state: LazyGridState, onOpen: (Long) -> Unit) {
+private fun RecipeGrid(recipes: List<RecipeSummary>, state: LazyGridState, arrival: State<Float>, onOpen: (Long) -> Unit) {
     LazyVerticalGrid(
         state = state,
         columns = GridCells.Adaptive(minSize = 156.dp),
@@ -498,11 +500,11 @@ private fun RecipeGrid(recipes: List<RecipeSummary>, state: LazyGridState, onOpe
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
-        items(recipes, key = { it.id }) { recipe ->
+        itemsIndexed(recipes, key = { _, it -> it.id }) { index, recipe ->
             val press = remember { MutableInteractionSource() }
             Card(
                 onClick = { onOpen(recipe.id) },
-                modifier = Modifier.animateItem().justSavedGlow(recipe.id, MaterialTheme.shapes.medium).pressFeedback(press),
+                modifier = Modifier.animateItem().arriving(arrival, index).justSavedGlow(recipe.id, MaterialTheme.shapes.medium).pressFeedback(press),
                 interactionSource = press,
                 shape = MaterialTheme.shapes.medium,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
@@ -544,7 +546,7 @@ private fun RecipeGrid(recipes: List<RecipeSummary>, state: LazyGridState, onOpe
 
 /** 3 per row: square photos with the title under them, to see many recipes at once. */
 @Composable
-private fun CompactGrid(recipes: List<RecipeSummary>, state: LazyGridState, onOpen: (Long) -> Unit) {
+private fun CompactGrid(recipes: List<RecipeSummary>, state: LazyGridState, arrival: State<Float>, onOpen: (Long) -> Unit) {
     LazyVerticalGrid(
         state = state,
         columns = GridCells.Adaptive(minSize = 100.dp),
@@ -553,11 +555,12 @@ private fun CompactGrid(recipes: List<RecipeSummary>, state: LazyGridState, onOp
         verticalArrangement = Arrangement.spacedBy(10.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
-        items(recipes, key = { it.id }) { recipe ->
+        itemsIndexed(recipes, key = { _, it -> it.id }) { index, recipe ->
             val press = remember { MutableInteractionSource() }
             Column(
                 Modifier
                     .animateItem()
+                    .arriving(arrival, index)
                     .clickable(interactionSource = press, indication = null) { onOpen(recipe.id) }
                     .pressFeedback(press),
             ) {
@@ -582,18 +585,18 @@ private fun CompactGrid(recipes: List<RecipeSummary>, state: LazyGridState, onOp
 }
 
 @Composable
-private fun RecipeList(recipes: List<RecipeSummary>, state: LazyListState, onOpen: (Long) -> Unit) {
+private fun RecipeList(recipes: List<RecipeSummary>, state: LazyListState, arrival: State<Float>, onOpen: (Long) -> Unit) {
     LazyColumn(
         state = state,
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
         modifier = Modifier.fillMaxSize().readableWidth(840.dp),
     ) {
-        items(recipes, key = { it.id }) { recipe ->
+        itemsIndexed(recipes, key = { _, it -> it.id }) { index, recipe ->
             val press = remember { MutableInteractionSource() }
             Card(
                 onClick = { onOpen(recipe.id) },
-                modifier = Modifier.animateItem().justSavedGlow(recipe.id, MaterialTheme.shapes.medium).pressFeedback(press),
+                modifier = Modifier.animateItem().arriving(arrival, index).justSavedGlow(recipe.id, MaterialTheme.shapes.medium).pressFeedback(press),
                 interactionSource = press,
                 shape = MaterialTheme.shapes.medium,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),

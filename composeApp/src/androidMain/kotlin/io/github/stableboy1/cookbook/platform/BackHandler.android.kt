@@ -11,3 +11,6 @@ actual fun PlatformBackHandler(enabled: Boolean, onBack: () -> Unit) {
 actual fun hasPlatformBackHandler(): Boolean = false
 
 actual fun dispatchPlatformBack(): Boolean = false
+
+@Composable
+actual fun rememberBackGesture(): BackGesture? = null

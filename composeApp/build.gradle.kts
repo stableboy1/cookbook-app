@@ -105,6 +105,7 @@ kotlin {
         }
         wasmJsMain.dependencies {
             implementation(libs.sqlite.web)
+            implementation(libs.navigationevent.compose)   // swipe back
             implementation(libs.ktor.client.js)
             implementation(libs.kotlinx.browser)
         }

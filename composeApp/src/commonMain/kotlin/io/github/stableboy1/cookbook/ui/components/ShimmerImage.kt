@@ -1,5 +1,6 @@
 package io.github.stableboy1.cookbook.ui.components
 
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -34,6 +35,7 @@ fun ShimmerImage(
     contentDescription: String?,
     modifier: Modifier = Modifier,
     contentScale: ContentScale = ContentScale.Crop,
+    onPainter: (Painter) -> Unit = {},
 ) {
     var loaded by remember(model) { mutableStateOf(false) }
     val shown by animateFloatAsState(if (loaded) 1f else 0f, tween(Motion.MEDIUM))
@@ -43,7 +45,10 @@ fun ShimmerImage(
             model = model,
             contentDescription = contentDescription,
             contentScale = contentScale,
-            onState = { state -> loaded = state is AsyncImagePainter.State.Success },
+            onState = { state ->
+                loaded = state is AsyncImagePainter.State.Success
+                if (state is AsyncImagePainter.State.Success) onPainter(state.painter)
+            },
             modifier = Modifier.fillMaxSize().alpha(shown),
         )
     }

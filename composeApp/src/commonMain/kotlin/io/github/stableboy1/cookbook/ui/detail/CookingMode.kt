@@ -1,5 +1,14 @@
 package io.github.stableboy1.cookbook.ui.detail
 
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.drop
+import io.github.stableboy1.cookbook.ui.components.slideTo
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.pager.HorizontalPager
 import io.github.stableboy1.cookbook.ui.theme.LocalAccent
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -12,14 +21,10 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import io.github.stableboy1.cookbook.ui.components.linkified
 import io.github.stableboy1.cookbook.ui.components.Motion
@@ -48,9 +53,6 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -95,86 +97,87 @@ internal fun CookingMode(
     modifier: Modifier = Modifier,
 ) {
     // Continuing halfway opens on the steps, a fresh start on the ingredients.
-    var tab by rememberSaveable { mutableStateOf(if (recipe.ingredients.isEmpty() || step > 0) 1 else 0) }
+    val tabs = rememberPagerState(initialPage = if (recipe.ingredients.isEmpty() || step > 0) 1 else 0) { 2 }
     val last = recipe.steps.lastIndex
-    val current = step.coerceIn(0, last.coerceAtLeast(0))
+    val steps = rememberPagerState(initialPage = step.coerceIn(0, last.coerceAtLeast(0))) { recipe.steps.size }
+    val current = steps.targetPage.coerceIn(0, last.coerceAtLeast(0))
+    val scope = rememberCoroutineScope()
+    val onStepNow by rememberUpdatedState(onStep)
+    // Remembered however you got there: with the buttons or by swiping.
+    LaunchedEffect(steps) { snapshotFlow { steps.targetPage }.drop(1).collect { onStepNow(it) } }
 
     Column(modifier.fillMaxSize()) {
-        PrimaryTabRow(contentColor = LocalAccent.current, selectedTabIndex = tab, containerColor = MaterialTheme.colorScheme.background) {
-            Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text(stringResource(Res.string.section_ingredients)) })
-            Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text(stringResource(Res.string.section_steps)) })
+        PrimaryTabRow(contentColor = LocalAccent.current, selectedTabIndex = tabs.targetPage, containerColor = MaterialTheme.colorScheme.background) {
+            Tab(selected = tabs.targetPage == 0, onClick = { scope.launch { tabs.slideTo(0) } }, text = { Text(stringResource(Res.string.section_ingredients)) })
+            Tab(selected = tabs.targetPage == 1, onClick = { scope.launch { tabs.slideTo(1) } }, text = { Text(stringResource(Res.string.section_steps)) })
         }
-        if (tab == 0) {
-            LazyColumn(Modifier.weight(1f)) {
-                itemsIndexed(recipe.ingredients) { index, ingredient ->
-                    IngredientLine(ingredient, scale, index in checked) { onToggle(index) }
-                }
-            }
-            Button(
-                onClick = { tab = 1 },
-                shape = MaterialTheme.shapes.large,
-                modifier = Modifier.fillMaxWidth().padding(20.dp).heightIn(min = 64.dp),
-            ) {
-                Text(stringResource(Res.string.section_steps), style = MaterialTheme.typography.titleMedium)
-                Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.padding(start = 8.dp))
-            }
-        } else if (last >= 0) {
-            val progress by animateFloatAsState((current + 1f) / (last + 1f), tween(Motion.MEDIUM))
-            LinearProgressIndicator(
-                progress = { progress },
-                drawStopIndicator = {},
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
-            )
-            Text(
-                stringResource(Res.string.cook_step_of, current + 1, last + 1),
-                style = MaterialTheme.typography.labelLarge,
-                color = LocalAccent.current,
-                modifier = Modifier.padding(horizontal = 20.dp),
-            )
-            // The next step slides in from the right (from the left when going back).
-            AnimatedContent(
-                targetState = current,
-                transitionSpec = {
-                    val forward = targetState > initialState
-                    (slideInHorizontally(tween(Motion.MEDIUM)) { if (forward) it / 3 else -it / 3 } + fadeIn(tween(Motion.MEDIUM)))
-                        .togetherWith(slideOutHorizontally(tween(Motion.MEDIUM)) { if (forward) -it / 3 else it / 3 } + fadeOut(tween(Motion.SHORT)))
-                },
-                modifier = Modifier.weight(1f),
-            ) { index ->
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
-                StepText(
-                    recipe.steps[index],
-                    onTime = { seconds -> onStepTime(index + 1, seconds) },
-                    style = MaterialTheme.typography.headlineSmall,
-                )
-                if (index == last && recipe.notes.isNotBlank()) {
-                    Spacer(Modifier.padding(top = 24.dp))
-                    Text(stringResource(Res.string.section_extra_info), style = MaterialTheme.typography.titleMedium, color = LocalAccent.current)
-                    Text(linkified(recipe.notes), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 4.dp))
-                }
-            }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(20.dp)) {
-                OutlinedButton(
-                    onClick = { onStep(current - 1) },
-                    enabled = current > 0,
-                    shape = MaterialTheme.shapes.large,
-                    modifier = Modifier.weight(1f).heightIn(min = 64.dp),
-                ) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
-                    Text(stringResource(Res.string.cook_previous), modifier = Modifier.padding(start = 6.dp))
-                }
-                Button(
-                    onClick = { if (current < last) onStep(current + 1) else onDone() },
-                    shape = MaterialTheme.shapes.large,
-                    modifier = Modifier.weight(1f).heightIn(min = 64.dp),
-                ) {
-                    Text(stringResource(if (current < last) Res.string.cook_next else Res.string.cook_done), style = MaterialTheme.typography.titleMedium)
-                    Icon(
-                        if (current < last) Icons.AutoMirrored.Filled.ArrowForward else Icons.Filled.Check,
-                        contentDescription = null,
-                        modifier = Modifier.padding(start = 6.dp),
+        HorizontalPager(tabs, modifier = Modifier.weight(1f)) { page ->
+            Column(Modifier.fillMaxSize()) {
+                if (page == 0) {
+                    LazyColumn(Modifier.weight(1f)) {
+                        itemsIndexed(recipe.ingredients) { index, ingredient ->
+                            IngredientLine(ingredient, scale, index in checked) { onToggle(index) }
+                        }
+                    }
+                    Button(
+                        onClick = { scope.launch { tabs.slideTo(1) } },
+                        shape = MaterialTheme.shapes.large,
+                        modifier = Modifier.fillMaxWidth().padding(20.dp).heightIn(min = 64.dp),
+                    ) {
+                        Text(stringResource(Res.string.section_steps), style = MaterialTheme.typography.titleMedium)
+                        Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, modifier = Modifier.padding(start = 8.dp))
+                    }
+                } else if (last >= 0) {
+                    val progress by animateFloatAsState((current + 1f) / (last + 1f), tween(Motion.PUSH, easing = Motion.Soft))
+                    LinearProgressIndicator(
+                        progress = { progress },
+                        drawStopIndicator = {},
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
                     )
+                    Text(
+                        stringResource(Res.string.cook_step_of, current + 1, last + 1),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = LocalAccent.current,
+                        modifier = Modifier.padding(horizontal = 20.dp),
+                    )
+                    // One step pushes the other away; swiping works too.
+                    HorizontalPager(steps, modifier = Modifier.weight(1f)) { index ->
+                        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
+                            StepText(
+                                recipe.steps[index],
+                                onTime = { seconds -> onStepTime(index + 1, seconds) },
+                                style = MaterialTheme.typography.headlineSmall,
+                            )
+                            if (index == last && recipe.notes.isNotBlank()) {
+                                Spacer(Modifier.padding(top = 24.dp))
+                                Text(stringResource(Res.string.section_extra_info), style = MaterialTheme.typography.titleMedium, color = LocalAccent.current)
+                                Text(linkified(recipe.notes), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 4.dp))
+                            }
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(20.dp)) {
+                        OutlinedButton(
+                            onClick = { scope.launch { steps.slideTo(current - 1) } },
+                            enabled = current > 0,
+                            shape = MaterialTheme.shapes.large,
+                            modifier = Modifier.weight(1f).heightIn(min = 64.dp),
+                        ) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
+                            Text(stringResource(Res.string.cook_previous), modifier = Modifier.padding(start = 6.dp))
+                        }
+                        Button(
+                            onClick = { if (current < last) scope.launch { steps.slideTo(current + 1) } else onDone() },
+                            shape = MaterialTheme.shapes.large,
+                            modifier = Modifier.weight(1f).heightIn(min = 64.dp),
+                        ) {
+                            Text(stringResource(if (current < last) Res.string.cook_next else Res.string.cook_done), style = MaterialTheme.typography.titleMedium)
+                            Icon(
+                                if (current < last) Icons.AutoMirrored.Filled.ArrowForward else Icons.Filled.Check,
+                                contentDescription = null,
+                                modifier = Modifier.padding(start = 6.dp),
+                            )
+                        }
+                    }
                 }
             }
         }

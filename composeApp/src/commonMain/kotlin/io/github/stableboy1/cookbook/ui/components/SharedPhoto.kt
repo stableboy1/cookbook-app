@@ -32,6 +32,9 @@ val LocalSharedTransition = compositionLocalOf<SharedTransitionScope?> { null }
 /** Set by each screen of the NavHost (its enter/exit animation). */
 val LocalNavAnimation = compositionLocalOf<AnimatedVisibilityScope?> { null }
 
+/** True while the page follows a finger back (web app): then it slides as a whole, photo included. */
+val LocalSwipingBack = compositionLocalOf { false }
+
 /** True while Home switches between its grids and the list. */
 val LocalSwitchingLayout = compositionLocalOf { false }
 
@@ -59,6 +62,7 @@ private val CORNER = 16.dp
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun Modifier.sharedRecipePhoto(recipeId: Long, card: CardCorners? = null): Modifier {
+    if (LocalSwipingBack.current) return this
     val shared = LocalSharedTransition.current ?: return this
     val anim = LocalNavAnimation.current ?: return this
     val switching = LocalSwitchingLayout.current

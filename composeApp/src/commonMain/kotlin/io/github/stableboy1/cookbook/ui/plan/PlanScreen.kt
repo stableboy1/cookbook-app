@@ -1,5 +1,10 @@
 package io.github.stableboy1.cookbook.ui.plan
 
+import kotlinx.coroutines.launch
+import io.github.stableboy1.cookbook.ui.components.slideTo
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.pager.HorizontalPager
 import io.github.stableboy1.cookbook.resources.shopping_removed_more
 import io.github.stableboy1.cookbook.resources.shopping_removed_one
 import io.github.stableboy1.cookbook.resources.undo
@@ -124,7 +129,9 @@ fun PlanScreen(
     onSpin: () -> Unit,
 ) {
     val planned by viewModel.planned.collectAsStateWithLifecycle()
-    var tab by rememberSaveable { mutableStateOf(initialTab.coerceIn(0, 1)) }
+    val pager = rememberPagerState(initialPage = initialTab.coerceIn(0, 1)) { 2 }
+    val tab = pager.targetPage
+    val scope = rememberCoroutineScope()
     val sharer = rememberRecipeSharer(backup)
     val shoppingItems by shopping.items.collectAsStateWithLifecycle()
     val labels = unitLabels()
@@ -178,10 +185,11 @@ fun PlanScreen(
     ) { padding ->
       Column(Modifier.padding(padding).fillMaxSize().readableWidth()) {
         PrimaryTabRow(contentColor = LocalAccent.current, selectedTabIndex = tab, containerColor = MaterialTheme.colorScheme.background) {
-            Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text(stringResource(Res.string.shopping_tab_week)) })
-            Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text(stringResource(Res.string.shopping_title)) })
+            Tab(selected = tab == 0, onClick = { scope.launch { pager.slideTo(0) } }, text = { Text(stringResource(Res.string.shopping_tab_week)) })
+            Tab(selected = tab == 1, onClick = { scope.launch { pager.slideTo(1) } }, text = { Text(stringResource(Res.string.shopping_title)) })
         }
-        if (tab == 1) {
+        HorizontalPager(pager, modifier = Modifier.weight(1f)) { page ->
+        if (page == 1) {
             ShoppingTab(
                 viewModel = shopping,
                 weekRecipeIds = planned.orEmpty().map { it.recipeId }.distinct(),
@@ -269,6 +277,7 @@ fun PlanScreen(
                     modifier = Modifier.animateItem(),
                 )
             }
+        }
         }
       }
     }

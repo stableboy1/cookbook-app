@@ -1,5 +1,17 @@
 package io.github.stableboy1.cookbook.ui.social
 
+import kotlinx.coroutines.launch
+import io.github.stableboy1.cookbook.ui.components.slideTo
+import io.github.stableboy1.cookbook.ui.components.screenLeaves
+import io.github.stableboy1.cookbook.ui.components.screenArrives
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.AnimatedVisibility
 import io.github.stableboy1.cookbook.ui.components.LikeablePhoto
 import io.github.stableboy1.cookbook.ui.report.showError
 import androidx.compose.animation.AnimatedContent
@@ -208,15 +220,20 @@ fun FeedScreen(
     }
     val signedIn = account is Account.SignedIn
     LaunchedEffect(signedIn) { if (signedIn) viewModel.refresh() }
-    var tab by rememberSaveable { mutableStateOf(0) }
+    val pager = rememberPagerState { 2 }
+    val tab = pager.targetPage
+    val scope = rememberCoroutineScope()
     var chatWith by rememberSaveable { mutableStateOf(initialChat) }
     // Tapping a #tag shows only posts with that tag.
     var tagFilter by rememberSaveable { mutableStateOf<String?>(null) }
     val chatMessages by viewModel.chatMessages.collectAsStateWithLifecycle()
     val allChats = remember(feed, chatMessages) { chats(feed.orEmpty(), chatMessages.orEmpty()) }
-    val openChat = chatWith?.let { id ->
+    fun chatOf(id: String?): Chat? = id?.let {
         allChats.firstOrNull { it.with.id == id } ?: friends.friends.firstOrNull { it.id == id }?.let { Chat(it, emptyList()) }
     }
+    val openChat = chatOf(chatWith)
+    // Behind an open chat there's nothing to slide.
+    val showTab = { page: Int -> if (openChat != null) pager.requestScrollToPage(page) else scope.launch { pager.slideTo(page) } }
     var commentsFor by rememberSaveable { mutableStateOf<String?>(null) }
     val notifications by viewModel.notifications.collectAsStateWithLifecycle()
     var showNotifications by rememberSaveable { mutableStateOf(false) }
@@ -275,7 +292,11 @@ fun FeedScreen(
         },
         bottomBar = {
             // One "New post" button under the Feed (not in Chats or an open chat).
-            if (signedIn && tab == 0 && openChat == null) {
+            AnimatedVisibility(
+                signedIn && tab == 0 && openChat == null,
+                enter = fadeIn(tween(Motion.SHORT)) + expandVertically(tween(Motion.SHORT)),
+                exit = fadeOut(tween(Motion.SHORT)) + shrinkVertically(tween(Motion.SHORT)),
+            ) {
                 Surface(color = MaterialTheme.colorScheme.background) {
                     NewPostButton(
                         onClick = { choosingSource = true },
@@ -297,90 +318,97 @@ fun FeedScreen(
                     onRefresh = viewModel::refresh,
                     modifier = Modifier.fillMaxSize(),
                 ) {
-                    if (openChat != null) {
-                        ChatView(
-                            chat = openChat,
-                            viewModel = viewModel,
-                            onDeletePost = { deleting = it },
-                            onComments = { commentsFor = it.id },
-                        )
-                        return@PullToRefreshBox
-                    }
-                    val posts = if (tab == 0) {
-                        feed?.filter { it.sentTo == null && (tagFilter == null || it.recipe.tags.any { t -> t.equals(tagFilter, ignoreCase = true) }) }
-                    } else {
-                        null
-                    }
-                    LazyColumn(
-                        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier = Modifier.fillMaxSize().navigationBarsPadding(),
-                    ) {
-                        if (openChat == null) {
-                            item {
-                                PrimaryTabRow(contentColor = LocalAccent.current, selectedTabIndex = tab, containerColor = MaterialTheme.colorScheme.background) {
-                                    Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text(stringResource(Res.string.feed_tab)) })
-                                    Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text(stringResource(Res.string.chats_tab)) })
-                                }
-                            }
-                        }
-                        if (viewModel.offline) {
-                            item(key = "offline") { OfflineBanner(Modifier.animateItem()) }
-                        }
-                        if (openChat == null && tab == 1) {
-                            if (feed != null && allChats.isEmpty()) {
-                                item {
-                                    Text(
-                                        stringResource(Res.string.chats_empty),
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.padding(8.dp),
-                                    )
-                                }
-                            }
-                            items(allChats, key = { it.with.id }) { chat ->
-                                Box(Modifier.animateItem()) { ChatRow(chat) { chatWith = chat.with.id } }
-                            }
-                            val others = friends.friends.filter { f -> allChats.none { it.with.id == f.id } }
-                            if (others.isNotEmpty()) {
-                                item { SectionTitle(stringResource(Res.string.chats_start)) }
-                                items(others, key = { "friend-" + it.id }) { friend ->
-                                    ChatRow(Chat(friend, emptyList())) { chatWith = friend.id }
-                                }
-                            }
-                        }
-                        tagFilter?.let { t ->
-                            if (tab == 0) item(key = "tag-filter") {
-                                InputChip(
-                                    selected = true,
-                                    onClick = { tagFilter = null },
-                                    label = { Text("#${hashtag(t)}") },
-                                    trailingIcon = { Icon(Icons.Filled.Close, contentDescription = stringResource(Res.string.search_clear), modifier = Modifier.size(18.dp)) },
-                                    modifier = Modifier.padding(start = 4.dp),
-                                )
-                            }
-                        }
-                        if (posts != null && posts.isEmpty()) {
-                            item {
-                                Text(
-                                    stringResource(Res.string.feed_empty),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(8.dp),
-                                )
-                            }
-                        }
-                        items(posts.orEmpty(), key = { it.id }) { post ->
-                            PostCard(
-                                modifier = Modifier.animateItem(),
-                                post = post,
-                                saving = post.id in viewModel.saving,
-                                saved = post.id in viewModel.savedKeys,
-                                onSave = { viewModel.save(post) },
-                                onDelete = { deleting = post },
-                                onLike = { viewModel.toggleLike(post) },
-                                onComments = { commentsFor = post.id },
-                                onAuthor = { onOpenPerson(post.author) },
-                                onTag = { tagFilter = it },
+                    // Opening a chat (and going back) moves like any other screen.
+                    AnimatedContent(
+                        targetState = openChat?.with?.id,
+                        transitionSpec = {
+                            if (initialChat != null) EnterTransition.None togetherWith ExitTransition.None
+                            else (screenArrives(targetState != null) togetherWith screenLeaves(targetState != null)).using(null)
+                        },
+                    ) { chatId ->
+                        val chat = chatOf(chatId)
+                        if (chat != null) {
+                            ChatView(
+                                chat = chat,
+                                viewModel = viewModel,
+                                onDeletePost = { deleting = it },
+                                onComments = { commentsFor = it.id },
                             )
+                            return@AnimatedContent
+                        }
+                        Column(Modifier.fillMaxSize()) {
+                            PrimaryTabRow(contentColor = LocalAccent.current, selectedTabIndex = tab, containerColor = MaterialTheme.colorScheme.background) {
+                                Tab(selected = tab == 0, onClick = { showTab(0) }, text = { Text(stringResource(Res.string.feed_tab)) })
+                                Tab(selected = tab == 1, onClick = { showTab(1) }, text = { Text(stringResource(Res.string.chats_tab)) })
+                            }
+                            HorizontalPager(pager, modifier = Modifier.weight(1f)) { page ->
+                                LazyColumn(
+                                    contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 24.dp),
+                                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                                    modifier = Modifier.fillMaxSize().navigationBarsPadding(),
+                                ) {
+                                    if (viewModel.offline) {
+                                        item(key = "offline") { OfflineBanner(Modifier.animateItem()) }
+                                    }
+                                    if (page == 1) {
+                                        if (feed != null && allChats.isEmpty()) {
+                                            item {
+                                                Text(
+                                                    stringResource(Res.string.chats_empty),
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    modifier = Modifier.padding(8.dp),
+                                                )
+                                            }
+                                        }
+                                        items(allChats, key = { it.with.id }) { c ->
+                                            Box(Modifier.animateItem()) { ChatRow(c) { chatWith = c.with.id } }
+                                        }
+                                        val others = friends.friends.filter { f -> allChats.none { it.with.id == f.id } }
+                                        if (others.isNotEmpty()) {
+                                            item { SectionTitle(stringResource(Res.string.chats_start)) }
+                                            items(others, key = { "friend-" + it.id }) { friend ->
+                                                ChatRow(Chat(friend, emptyList())) { chatWith = friend.id }
+                                            }
+                                        }
+                                        return@LazyColumn
+                                    }
+                                    val posts = feed?.filter { it.sentTo == null && (tagFilter == null || it.recipe.tags.any { t -> t.equals(tagFilter, ignoreCase = true) }) }
+                                    tagFilter?.let { t ->
+                                        item(key = "tag-filter") {
+                                            InputChip(
+                                                selected = true,
+                                                onClick = { tagFilter = null },
+                                                label = { Text("#${hashtag(t)}") },
+                                                trailingIcon = { Icon(Icons.Filled.Close, contentDescription = stringResource(Res.string.search_clear), modifier = Modifier.size(18.dp)) },
+                                                modifier = Modifier.padding(start = 4.dp),
+                                            )
+                                        }
+                                    }
+                                    if (posts != null && posts.isEmpty()) {
+                                        item {
+                                            Text(
+                                                stringResource(Res.string.feed_empty),
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.padding(8.dp),
+                                            )
+                                        }
+                                    }
+                                    items(posts.orEmpty(), key = { it.id }) { post ->
+                                        PostCard(
+                                            modifier = Modifier.animateItem(),
+                                            post = post,
+                                            saving = post.id in viewModel.saving,
+                                            saved = post.id in viewModel.savedKeys,
+                                            onSave = { viewModel.save(post) },
+                                            onDelete = { deleting = post },
+                                            onLike = { viewModel.toggleLike(post) },
+                                            onComments = { commentsFor = post.id },
+                                            onAuthor = { onOpenPerson(post.author) },
+                                            onTag = { tagFilter = it },
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -413,10 +441,10 @@ fun FeedScreen(
                     "friend_request", "friend_accepted" -> onFriends()
                     "message", "share" -> chatWith = n.actor.id
                     "comment", "reply", "made_it", "comment_heart" -> {
-                        tab = 0
+                        showTab(0)
                         if (feed?.any { it.id == n.postId } == true) commentsFor = n.postId
                     }
-                    else -> tab = 0
+                    else -> showTab(0)
                 }
             },
             onClear = {
@@ -607,6 +635,7 @@ private fun Bubble(message: ChatMessage, onLongPress: () -> Unit) {
                     TappablePhoto(
                         model = message.photoUrl,
                         contentDescription = message.text.ifBlank { null },
+                        corner = 16.dp,
                         modifier = Modifier.width(240.dp).aspectRatio(1f).clip(MaterialTheme.shapes.medium),
                     )
                 }
