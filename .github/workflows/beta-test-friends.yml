@@ -1,0 +1,55 @@
+name: Beta test friends
+
+# Adds three made-up friends (Test Anna, Test Ben, Test Chloé) to every real account on the
+# BETA server, so friend features can be tried with no real friends there. Never runs on
+# production: the beta project id is fixed below. The dummy accounts have no password or
+# sign-in. Safe to run again (it only adds what's missing).
+on:
+  push:
+    branches: ["claude/**"]
+    paths: [".github/workflows/beta-test-friends.yml"]
+  workflow_dispatch:
+
+jobs:
+  add:
+    runs-on: ubuntu-latest
+    env:
+      BETA_REF: qikjrlomkxblustvobyz
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_BETA_ACCESS_TOKEN || secrets.SUPABASE_ACCESS_TOKEN }}
+    steps:
+      - name: Add test friends on beta
+        run: |
+          cat > query.sql <<'SQL'
+          with dummies(id, username, name, bio) as (values
+            ('00000000-0000-4000-8000-00000000a001'::uuid, 'test_anna', 'Test Anna', 'Loves pasta and Sunday baking.'),
+            ('00000000-0000-4000-8000-00000000a002'::uuid, 'test_ben', 'Test Ben', 'Grill master. Spicy everything.'),
+            ('00000000-0000-4000-8000-00000000a003'::uuid, 'test_chloe', 'Test Chloé', 'Veggie recipes and quick lunches.')
+          ), users as (
+            insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
+            select id, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+                   username || '@test.invalid', '{}'::jsonb, '{}'::jsonb, now(), now()
+            from dummies on conflict (id) do nothing returning id
+          )
+          select count(*) from users;
+          insert into public.profiles (id, username, display_name, bio)
+          values ('00000000-0000-4000-8000-00000000a001', 'test_anna', 'Test Anna', 'Loves pasta and Sunday baking.'),
+                 ('00000000-0000-4000-8000-00000000a002', 'test_ben', 'Test Ben', 'Grill master. Spicy everything.'),
+                 ('00000000-0000-4000-8000-00000000a003', 'test_chloe', 'Test Chloé', 'Veggie recipes and quick lunches.')
+          on conflict (id) do nothing;
+          -- Friends with every real account, and with each other (for "their friends" on profile pages).
+          insert into public.friendships (requester, addressee, status)
+          select d.id, p.id, 'accepted'
+          from public.profiles d cross join public.profiles p
+          where d.id::text like '00000000-0000-4000-8000-00000000a00%' and p.id <> d.id
+            and (p.id::text not like '00000000-0000-4000-8000-00000000a00%' or d.id < p.id)
+          on conflict do nothing;
+          select (select count(*) from public.profiles where id::text not like '00000000-0000-4000-8000-00000000a00%') as real_accounts,
+                 (select count(*) from public.friendships where requester::text like '00000000-0000-4000-8000-00000000a00%') as test_friendships;
+          SQL
+          jq -n --rawfile q query.sql '{query: $q}' > body.json
+          code=$(curl -sS -o out.json -w '%{http_code}' -X POST \
+            "https://api.supabase.com/v1/projects/$BETA_REF/database/query" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" --data @body.json)
+          cat out.json; echo
+          echo "::notice::$(head -c 500 out.json)"
+          [ "$code" -lt 300 ] || { echo "::error::Supabase answered $code: $(head -c 600 out.json)"; exit 1; }
