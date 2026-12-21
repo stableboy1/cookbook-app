@@ -62,10 +62,12 @@ fun dayLabel(day: Int, relative: Boolean = true): String {
 @Composable
 fun weekLabel(start: Int): String {
     val months = stringResource(Res.string.months_short).split(',')
+    // Texts can still be loading the first moment (web), hence the default.
+    fun month(n: Int) = months.getOrElse(n - 1) { "" }
     val from = Days.toDate(start)
     val to = Days.toDate(start + 6)
-    val first = if (from.month == to.month) "${from.day}" else "${from.day} ${months[from.month - 1]}"
-    return stringResource(Res.string.plan_week_range, first, "${to.day} ${months[to.month - 1]}")
+    val first = if (from.month == to.month) "${from.day}" else "${from.day} ${month(from.month)}"
+    return stringResource(Res.string.plan_week_range, first, "${to.day} ${month(to.month)}")
 }
 
 suspend fun formatDay(day: Int): String {

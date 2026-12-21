@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.width
+import io.github.stableboy1.cookbook.resources.plan_week_listed
 import io.github.stableboy1.cookbook.resources.plan_week_to_shopping
 import io.github.stableboy1.cookbook.resources.plan_move_action
 import io.github.stableboy1.cookbook.resources.shopping_added
@@ -204,11 +205,14 @@ fun PlanScreen(
             ) {
                 Button(
                     onClick = {
-                        shopping.addRecipes(week)
+                        // What's already on the list isn't added twice.
+                        val listed = shoppingItems.orEmpty().mapNotNull { it.recipeId }.toSet()
+                        val new = week.filter { it !in listed }
+                        shopping.addRecipes(new)
                         scope.launch {
                             snackbar.currentSnackbarData?.dismiss()
                             val result = snackbar.showSnackbar(
-                                getString(Res.string.shopping_added),
+                                getString(if (new.isEmpty()) Res.string.plan_week_listed else Res.string.shopping_added),
                                 actionLabel = getString(Res.string.shopping_open),
                                 duration = SnackbarDuration.Short,
                             )
@@ -244,7 +248,7 @@ fun PlanScreen(
         } else
         LazyColumn(
             modifier = Modifier.fillMaxSize().navigationBarsPadding(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             // Only in an empty week; the dice at the top is always there.
@@ -435,7 +439,7 @@ private fun MealRow(
                 if (meal.vegetarian) VegetarianMark(size = 16.dp)
             }
         }
-        Box {
+        if (moving == null) Box {
             var menu by remember { mutableStateOf(false) }
             IconButton(onClick = { menu = true }) {
                 Icon(

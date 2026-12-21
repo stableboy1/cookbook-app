@@ -492,11 +492,7 @@ if [ -n "$(find_node "2×")" ]; then
   adb shell input swipe 540 700 540 1800 300; wait_for "8 servings"
   adb shell input swipe 540 1800 540 700 300; sleep 1; tap "1×"
 fi
-# "Start cooking" sits near the top of the page: scroll back up until it shows.
-for _ in 1 2 3 4; do
-  [ -n "$(find_node "Start cooking")" ] && break
-  adb shell input swipe 540 700 540 1600 300; sleep 1
-done
+# "Start cooking" is always at the bottom of the page.
 tap "Start cooking"
 wait_for "Ingredients"
 shot cooking-ingredients
@@ -769,17 +765,19 @@ shot wheel-week-menu
 check_alive
 tap "Add to calendar"
 tap "Next Monday"
-wait_for_prefix "Week of"
+wait_for "Put this week on the list"
 sleep 1
 shot plan-week-menu
-# Move: pick a recipe, then the banner explains where to tap.
-tap_prefix "Move "
+# Move (behind ⋮): pick a recipe, then the banner explains where to tap.
+tap_prefix "Options for "
+tap "Move to another day"
 sleep 1
 shot plan-moving
 tap "Cancel"
 check_alive
 # Shopping list: add the week's meals and a typed item, then tick it off.
 tap "Shopping list"
+tap "Add recipes"
 wait_for_prefix "Add this week"
 tap_prefix "Add this week"
 sleep 2
@@ -987,16 +985,16 @@ if [ -n "$SIGNED_IN" ]; then
   adb shell input tap $(find_prefix "Test pancakes")
   wait_for "Edit"
   tap "Share"
-  tap "Share with friends"
-  wait_for "Post on your Feed"
+  wait_for "All friends"
+  tap "All friends"
   shot share-with-friends
-  tap "Share"
+  tap "Post on the Feed"
   sleep 6   # the "Shared" message can fade before a screen dump; the Feed check below is what counts
   adb shell input keyevent 4
   sleep 2
   tap "Feed"
   wait_for_prefix "Test pancakes"
-  wait_for "Show recipe"
+  wait_for "Comments"
   shot feed-with-post
   echo "Post shows on the Feed."
   # Step 3: like, comment, Chats tab, "Friends can see my recipes".

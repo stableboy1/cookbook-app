@@ -163,7 +163,7 @@ internal fun FriendRecipeTile(
                     }
                 }
             }
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 60.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 64.dp)) {
                 Text(
                     recipe.title,
                     style = MaterialTheme.typography.titleMedium,

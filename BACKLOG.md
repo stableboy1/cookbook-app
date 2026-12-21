@@ -11,5 +11,6 @@ Roadmap and decisions: see the review doc linked in the project (Dec 21).
 - Keep the Supabase server awake from Cloudflare (scheduled Worker) once the repo is private
 - Older iPhones without WebAssembly GC (before iOS 18.2): plain-JS fallback
 - Scan a cookbook page (ML Kit text recognition + review)
+- Amounts under each cooking step (“For this step: 300 gr kipgehakt”). Seppe likes it; first the app must recognize the same ingredient typed differently
 - “Download my data” for the online account
 - Accessibility pass: TalkBack labels on icon-only buttons, 48 dp tap targets

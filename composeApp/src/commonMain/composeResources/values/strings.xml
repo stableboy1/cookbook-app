@@ -242,7 +242,6 @@
     <string name="friends_invite_text">Add me on Yummi, the recipe app: my username is @%1$s. Get the app here: %2$s</string>
     <string name="friends_search">Find people by username</string>
     <string name="friends_no_results">Nobody found with that username.</string>
-    <string name="friends_incoming">Friend requests</string>
     <string name="friends_suggested">People you may know</string>
     <string name="friends_suggested_hint">Friends of your friends. Tap Add to send a friend request.</string>
     <string name="friends_outgoing">Waiting for an answer</string>
@@ -298,29 +297,19 @@
     <string name="account_or">or with email</string>
     <string name="feed_title">Feed</string>
     <string name="feed_news_badge">Feed (something new)</string>
-    <string name="feed_signed_out">See and save the recipes your friends share. Your own cookbook stays on this phone.</string>
     <string name="feed_sign_in">Sign in or create an account</string>
     <string name="feed_empty">Nothing here yet. Tap New post to share a photo or one of your recipes.</string>
-    <string name="feed_to_feed">on the Feed</string>
-    <string name="feed_sent_to_you">sent to you</string>
-    <string name="feed_sent_to">sent to %1$s</string>
     <string name="feed_time_now">just now</string>
     <string name="feed_time_minutes">%1$d min ago</string>
     <string name="feed_time_hours">%1$d h ago</string>
     <string name="feed_time_days">%1$d d ago</string>
-    <string name="feed_show_recipe">Show recipe</string>
-    <string name="feed_hide_recipe">Hide recipe</string>
     <string name="feed_save">Save to my cookbook</string>
     <string name="feed_saved">Saved to your cookbook</string>
     <string name="feed_already_have">You already have a recipe with this name.</string>
     <string name="feed_delete_title">Remove this post?</string>
     <string name="feed_delete_body">“%1$s” disappears from the Feed. Recipes already saved by friends stay with them.</string>
     <string name="share_friends_open">Share with friends</string>
-    <string name="share_friends_title">Share “%1$s” with friends</string>
     <string name="share_friends_signed_out">Create an account first: friends see what you share on their Feed.</string>
-    <string name="share_friends_feed">Post on your Feed</string>
-    <string name="share_friends_feed_hint">All your friends see it</string>
-    <string name="share_friends_to">Or send it in a chat to</string>
     <string name="share_friends_none">No friends yet. Add them on the Friends screen.</string>
     <string name="share_friends_caption">Add a message (optional)</string>
     <string name="share_friends_button">Share</string>
@@ -424,7 +413,6 @@
     <string name="plan_button">Plan</string>
     <string name="plan_added">Planned for %1$s</string>
     <string name="plan_title">Meal plan</string>
-    <string name="plan_hint">Pick what you’ll cook this week.</string>
     <string name="plan_add">Add</string>
     <string name="plan_add_to">Add to %1$s</string>
     <string name="plan_nothing">Nothing planned</string>
@@ -458,7 +446,6 @@
     <string name="wheel_next_monday">Next Monday</string>
     <string name="wheel_pick_date">Pick a date</string>
     <string name="plan_spin_card">Not sure what to cook? Spin the wheel</string>
-    <string name="plan_move">Move %1$s</string>
     <string name="plan_moving">Tap a day to move %1$s there, or another recipe to swap them.</string>
     <string name="notifications_title">Notifications</string>
     <string name="notifications_empty">Nothing yet. Likes, comments, friend requests and shared recipes show up here.</string>
@@ -720,4 +707,14 @@
         <item quantity="one">For %1$d recipe</item>
         <item quantity="other">For %1$d recipes</item>
     </plurals>
+    <string-array name="whats_new_4">
+        <item>Share: tap who should get the recipe. Nobody is chosen beforehand, and WhatsApp and mail are under Another app.</item>
+        <item>Feed: shorter posts. Tap the title for the whole recipe. New post can also share one of your own recipes.</item>
+        <item>Chats: a number shows what you haven’t read yet. Tap your friend’s name to open their page.</item>
+        <item>A friend’s page shows their recipes as photos. Tap the bookmark to save one.</item>
+        <item>Meal plan: the whole week on one screen. One button puts it on your shopping list. Move or remove a meal with ⋮.</item>
+        <item>Recipe page: Start cooking is always at the bottom.</item>
+        <item>Smoother movement everywhere: swipe between tabs and cooking steps, and pull a photo down to close it.</item>
+    </string-array>
+    <string name="plan_week_listed">This week is already on your list</string>
 </resources>
