@@ -1,5 +1,6 @@
 package io.github.stableboy1.cookbook.ui.plan
 
+import io.github.stableboy1.cookbook.resources.plan_week_range
 import androidx.compose.runtime.Composable
 import io.github.stableboy1.cookbook.platform.todayEpochDay
 import io.github.stableboy1.cookbook.resources.Res
@@ -55,6 +56,16 @@ fun dayLabel(day: Int, relative: Boolean = true): String {
         relative && day == today + 1 -> stringResource(Res.string.plan_tomorrow)
         else -> label(day, stringResource(Res.string.weekdays_short), stringResource(Res.string.months_short))
     }
+}
+
+/** "21 to 27 Dec", or "28 Dec to 3 Jan": the week that starts on [start]. */
+@Composable
+fun weekLabel(start: Int): String {
+    val months = stringResource(Res.string.months_short).split(',')
+    val from = Days.toDate(start)
+    val to = Days.toDate(start + 6)
+    val first = if (from.month == to.month) "${from.day}" else "${from.day} ${months[from.month - 1]}"
+    return stringResource(Res.string.plan_week_range, first, "${to.day} ${months[to.month - 1]}")
 }
 
 suspend fun formatDay(day: Int): String {

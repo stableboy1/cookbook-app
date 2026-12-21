@@ -48,7 +48,15 @@ data class RecipeFilter(
 }
 
 /** A recipe planned on a calendar day ([day] = days since 1970-01-01). */
-data class PlannedMeal(val id: Long, val day: Int, val recipeId: Long, val title: String, val photoPath: String?, val vegetarian: Boolean)
+data class PlannedMeal(
+    val id: Long,
+    val day: Int,
+    val recipeId: Long,
+    val title: String,
+    val photoPath: String?,
+    val vegetarian: Boolean,
+    val totalMinutes: Int? = null,
+)
 
 data class Recipe(
     val id: Long,
@@ -221,7 +229,7 @@ class RecipeRepository(
     // ---- Calendar ----
 
     fun observePlanned(fromDay: Int, toDay: Int): Flow<List<PlannedMeal>> = dao.observePlanned(fromDay, toDay).map { rows ->
-        rows.map { PlannedMeal(it.id, it.day, it.recipeId, it.title, photoStorage.resolvePhoto(it.photoPath), it.vegetarian) }
+        rows.map { PlannedMeal(it.id, it.day, it.recipeId, it.title, photoStorage.resolvePhoto(it.photoPath), it.vegetarian, it.totalMinutes) }
     }
 
     suspend fun plan(recipeId: Long, day: Int) {
@@ -490,6 +498,19 @@ class RecipeRepository(
 
     suspend fun setFeedSeen(millis: Long) = dao.putSetting(SettingEntity(KEY_FEED_SEEN, millis.toString()))
 
+    /**
+     * The newest message or recipe you have seen in each chat (friend id to ms), for the unread
+     * numbers. "*" is where counting started. Null the first time: everything so far counts as seen.
+     */
+    fun observeChatsSeen(): Flow<Map<String, Long>?> = dao.observeSetting(KEY_CHATS_SEEN).map { saved ->
+        saved?.split(';')?.mapNotNull { part ->
+            part.substringAfter('=', "").toLongOrNull()?.let { part.substringBefore('=') to it }
+        }?.toMap()
+    }
+
+    suspend fun setChatsSeen(seen: Map<String, Long>) =
+        dao.putSetting(SettingEntity(KEY_CHATS_SEEN, seen.entries.joinToString(";") { "${it.key}=${it.value}" }))
+
     /** The welcome tour shows once, in a new (empty) cookbook; null until known. */
     fun observeShowWelcome(): Flow<Boolean> =
         combine(dao.observeSetting(KEY_WELCOME_SEEN), dao.observeRecipeCount()) { seen, count -> seen == null && count == 0 }
@@ -587,6 +608,7 @@ class RecipeRepository(
         private const val KEY_RECIPE_TEXT_SIZE = "recipe_text_size"
         private const val KEY_LANGUAGE = "language"
         private const val KEY_FEED_SEEN = "feed_seen"
+        private const val KEY_CHATS_SEEN = "chats_seen"
         private const val KEY_WELCOME_SEEN = "welcome_seen"
         private const val KEY_WHATS_NEW = "whats_new_seen"
         private const val KEY_COOKED_PREFIX = "cooked_"

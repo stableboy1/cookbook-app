@@ -195,7 +195,7 @@ data class RecipePhoto(val id: Long, val photoPath: String?)
 data class CollectionUsage(val id: Long, val name: String, val recipeCount: Int)
 
 /** A planned meal with its recipe's title and photo (query result, not a table). */
-data class PlannedRow(val id: Long, val day: Int, val recipeId: Long, val title: String, val photoPath: String?, val vegetarian: Boolean)
+data class PlannedRow(val id: Long, val day: Int, val recipeId: Long, val title: String, val photoPath: String?, val vegetarian: Boolean, val totalMinutes: Int?)
 
 /** The membership of every recipe, for filtering on Home (query result, not a table). */
 data class RecipeCollectionRow(val recipeId: Long, val collectionId: Long)

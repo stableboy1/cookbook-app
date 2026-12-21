@@ -1,5 +1,8 @@
 package io.github.stableboy1.cookbook.ui.social
 
+import androidx.compose.material.icons.filled.Search
+import io.github.stableboy1.cookbook.resources.person_search
+import io.github.stableboy1.cookbook.ui.components.OutlinedTextField
 import io.github.stableboy1.cookbook.ui.components.SlidingRow
 import io.github.stableboy1.cookbook.ui.components.rememberTabSlide
 import io.github.stableboy1.cookbook.ui.components.rememberPhotoOrigin
@@ -34,7 +37,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -143,7 +145,9 @@ fun PersonScreen(
     var attempt by remember { mutableStateOf(0) }
     var tab by rememberSaveable { mutableStateOf(0) }
     val slide = rememberTabSlide(tab) { tab = it }
-    val avatarOrigin = rememberPhotoOrigin(corner = 56.dp)
+    val avatarOrigin = rememberPhotoOrigin(corner = 38.dp)
+    var query by rememberSaveable { mutableStateOf("") }
+    var openRecipe by rememberSaveable { mutableStateOf<Long?>(null) }
     var removing by remember { mutableStateOf(false) }
     var photoOpen by remember { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
@@ -225,36 +229,24 @@ fun PersonScreen(
                 modifier = Modifier.fillMaxSize().navigationBarsPadding().readableWidth(),
             ) {
                 item(key = "head") {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        val photo = person.avatarUrl
-                        Avatar(
-                            person.name,
-                            photo,
-                            size = 112.dp,
-                            modifier = if (photo != null) {
-                                Modifier.photoOrigin(avatarOrigin).clip(CircleShape).clickable(onClickLabel = stringResource(Res.string.person_open_photo)) { photoOpen = true }
-                            } else {
-                                Modifier
-                            },
-                        )
-                        Text(
-                            person.name,
-                            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.padding(top = 8.dp),
-                        )
-                        Text("@${person.username}", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        if (person.bio.isNotBlank()) {
-                            Text(
-                                person.bio,
-                                style = MaterialTheme.typography.bodyLarge,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.widthIn(max = 320.dp).padding(top = 2.dp),
+                    Column(Modifier.fillMaxWidth()) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                            val photo = person.avatarUrl
+                            Avatar(
+                                person.name,
+                                photo,
+                                size = 76.dp,
+                                modifier = if (photo != null) {
+                                    Modifier.photoOrigin(avatarOrigin).clip(CircleShape).clickable(onClickLabel = stringResource(Res.string.person_open_photo)) { photoOpen = true }
+                                } else {
+                                    Modifier
+                                },
                             )
+                            Column(Modifier.weight(1f)) {
+                                Text(person.name, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold))
+                                Text("@${person.username}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                if (person.bio.isNotBlank()) Text(person.bio, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 2.dp))
+                            }
                         }
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -386,10 +378,40 @@ fun PersonScreen(
                                 modifier = Modifier.fillMaxWidth().padding(8.dp),
                             ) }
                         }
-                        else -> items(list, key = { "r" + it.localId }) { recipe ->
-                            val key = "${recipe.owner.id}/${recipe.localId}"
-                            SlidingRow(slide) {
-                                FriendRecipeCard(recipe, saving = key in viewModel.saving, saved = key in viewModel.savedKeys, onSave = { viewModel.save(recipe) })
+                        else -> {
+                            // A handful is easy to look through; more get a search field.
+                            if (list.size > 6) item(key = "search") {
+                                OutlinedTextField(
+                                    value = query,
+                                    onValueChange = { query = it },
+                                    placeholder = { Text(stringResource(Res.string.person_search, person.name), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                                    singleLine = true,
+                                    shape = MaterialTheme.shapes.extraLarge,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
+                            val found = list.filter { r ->
+                                val q = query.trim()
+                                r.title.contains(q, ignoreCase = true) || r.recipe.tags.any { it.contains(q, ignoreCase = true) }
+                            }
+                            items(found.chunked(2), key = { "r" + it.first().localId }) { pair ->
+                                SlidingRow(slide) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                        pair.forEach { recipe ->
+                                            val key = "${recipe.owner.id}/${recipe.localId}"
+                                            FriendRecipeTile(
+                                                recipe,
+                                                saving = key in viewModel.saving,
+                                                saved = key in viewModel.savedKeys,
+                                                onSave = { viewModel.save(recipe) },
+                                                onOpen = { openRecipe = recipe.localId },
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                        }
+                                        if (pair.size == 1) Box(Modifier.weight(1f))
+                                    }
+                                }
                             }
                         }
                     }
@@ -447,6 +469,18 @@ fun PersonScreen(
                 }
             },
             onDismiss = { pickingShowcase = false },
+        )
+    }
+    recipes?.firstOrNull { it.localId == openRecipe }?.let { recipe ->
+        val key = "${recipe.owner.id}/${recipe.localId}"
+        SharedRecipeSheet(
+            title = recipe.title,
+            recipe = recipe.recipe,
+            photoUrl = recipe.photoUrl,
+            saving = key in viewModel.saving,
+            saved = key in viewModel.savedKeys,
+            onSave = { viewModel.save(recipe) },
+            onDismiss = { openRecipe = null },
         )
     }
     if (photoOpen) {

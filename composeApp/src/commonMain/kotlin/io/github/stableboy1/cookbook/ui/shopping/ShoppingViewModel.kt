@@ -1,5 +1,6 @@
 package io.github.stableboy1.cookbook.ui.shopping
 
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import androidx.compose.runtime.getValue
@@ -34,6 +35,11 @@ class ShoppingViewModel(private val repository: RecipeRepository) : ViewModel() 
     val pickerRecipes: StateFlow<List<RecipeSummary>> = snapshotFlow { pickerFilter }
         .flatMapLatest { repository.observeRecipes(it, RecipeSort.A_TO_Z) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Photos of the recipes on the list, by recipe id. */
+    val photos: StateFlow<Map<Long, String?>> = repository.observeRecipes(RecipeFilter(), RecipeSort.A_TO_Z)
+        .map { all -> all.associate { it.id to it.photoPath } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     val tags: StateFlow<List<Tag>> =
         repository.observeUsedTags().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())

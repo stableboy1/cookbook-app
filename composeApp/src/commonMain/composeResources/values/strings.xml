@@ -300,7 +300,7 @@
     <string name="feed_news_badge">Feed (something new)</string>
     <string name="feed_signed_out">See and save the recipes your friends share. Your own cookbook stays on this phone.</string>
     <string name="feed_sign_in">Sign in or create an account</string>
-    <string name="feed_empty">Nothing here yet. To share a recipe, open it, tap Share, then Share with friends.</string>
+    <string name="feed_empty">Nothing here yet. Tap New post to share a photo or one of your recipes.</string>
     <string name="feed_to_feed">on the Feed</string>
     <string name="feed_sent_to_you">sent to you</string>
     <string name="feed_sent_to">sent to %1$s</string>
@@ -708,4 +708,16 @@
     <string name="search_recipes">Search recipes</string>
     <string name="feed_save_short">Save</string>
     <string name="feed_saved_short">Saved</string>
+    <string name="chats_sent_you">Sent you %1$s</string>
+    <string name="chats_you_sent">You sent %1$s</string>
+    <string name="chat_view_recipe">View recipe</string>
+    <string name="person_search">Search %1$s’s recipes</string>
+    <string name="shopping_progress">%1$d of %2$d done</string>
+    <string name="plan_week_range">%1$s to %2$s</string>
+    <string name="plan_week_to_shopping">Put this week on the list</string>
+    <string name="plan_move_action">Move to another day</string>
+    <plurals name="shopping_for_recipes">
+        <item quantity="one">For %1$d recipe</item>
+        <item quantity="other">For %1$d recipes</item>
+    </plurals>
 </resources>

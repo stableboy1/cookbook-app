@@ -7,7 +7,9 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
@@ -48,8 +50,9 @@ fun YumButton(
     contentDescription: String,
     modifier: Modifier = Modifier,
     size: Dp = 24.dp,
+    contentPadding: PaddingValues = ButtonDefaults.TextButtonContentPadding,
 ) {
-    TextButton(onClick = onClick, modifier = modifier) {
+    TextButton(onClick = onClick, modifier = modifier, contentPadding = contentPadding) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             YumIcon(liked, contentDescription, size)
             if (count > 0) AnimatedCount(count, Modifier.padding(start = 6.dp))

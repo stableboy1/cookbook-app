@@ -296,7 +296,7 @@ abstract class RecipeDao {
     @Query(
         """
         SELECT p.id AS id, p.day AS day, p.recipeId AS recipeId, r.title AS title, r.photoPath AS photoPath,
-               r.vegetarian AS vegetarian
+               r.vegetarian AS vegetarian, r.totalMinutes AS totalMinutes
         FROM planned_meals p JOIN recipes r ON r.id = p.recipeId
         WHERE p.day BETWEEN :fromDay AND :toDay
         ORDER BY p.day, p.position, p.id

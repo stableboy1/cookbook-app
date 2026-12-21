@@ -29,7 +29,9 @@ import io.github.stableboy1.cookbook.social.SocialService
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
 import io.github.stableboy1.cookbook.platform.avatarJpeg
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
@@ -42,10 +44,27 @@ class FeedViewModel(
 ) : ViewModel() {
     val account = social.account
 
+    /** All your own recipes, newest first: to pick one for a new post. */
+    val myRecipes: kotlinx.coroutines.flow.Flow<List<io.github.stableboy1.cookbook.data.RecipeSummary>> =
+        repository.observeRecipes(io.github.stableboy1.cookbook.data.RecipeFilter(), io.github.stableboy1.cookbook.data.RecipeSort.NEWEST_FIRST)
+
+    suspend fun myRecipe(id: Long) = repository.getRecipe(id)
+
+    /** See [RecipeRepository.observeChatsSeen]. */
+    val chatsSeen = repository.observeChatsSeen()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    /** [key] is a friend's id, or "*" for the moment counting unread messages started. */
+    fun markChatSeen(key: String, time: Long) {
+        viewModelScope.launch {
+            val seen = repository.observeChatsSeen().first().orEmpty()
+            if ((seen[key] ?: -1L) < time) repository.setChatsSeen(seen + (key to time))
+        }
+    }
+
     /** Your own recipes that have a photo, newest first: candidates for your profile showcase. */
     val photoRecipes: kotlinx.coroutines.flow.Flow<List<io.github.stableboy1.cookbook.data.RecipeSummary>> =
-        repository.observeRecipes(io.github.stableboy1.cookbook.data.RecipeFilter(), io.github.stableboy1.cookbook.data.RecipeSort.NEWEST_FIRST)
-            .map { list -> list.filter { it.photoPath != null } }
+        myRecipes.map { list -> list.filter { it.photoPath != null } }
 
     /** Saves the showcase: recipe photos are made square and uploaded. */
     suspend fun saveShowcase(postIds: List<String>, recipes: List<Pair<Long, String>>) {

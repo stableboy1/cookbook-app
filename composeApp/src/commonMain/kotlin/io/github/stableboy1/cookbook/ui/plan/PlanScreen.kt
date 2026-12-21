@@ -1,5 +1,28 @@
 package io.github.stableboy1.cookbook.ui.plan
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import io.github.stableboy1.cookbook.ui.components.Motion
+import io.github.stableboy1.cookbook.ui.components.formatMinutes
+import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.width
+import io.github.stableboy1.cookbook.resources.plan_week_to_shopping
+import io.github.stableboy1.cookbook.resources.plan_move_action
+import io.github.stableboy1.cookbook.resources.shopping_added
+import io.github.stableboy1.cookbook.resources.shopping_open
+import io.github.stableboy1.cookbook.resources.shopping_options
+import io.github.stableboy1.cookbook.resources.shopping_remove_item
+import io.github.stableboy1.cookbook.resources.weekdays_short
+import io.github.stableboy1.cookbook.resources.plan_today
 import kotlinx.coroutines.launch
 import io.github.stableboy1.cookbook.ui.components.slideTo
 import androidx.compose.runtime.rememberCoroutineScope
@@ -17,7 +40,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.foundation.layout.fillMaxHeight
-import io.github.stableboy1.cookbook.ui.shopping.ClearListDialog
 import androidx.compose.foundation.clickable
 import io.github.stableboy1.cookbook.ui.components.readableWidth
 import androidx.compose.foundation.layout.Arrangement
@@ -41,8 +63,6 @@ import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -55,7 +75,6 @@ import androidx.compose.material3.Text
 import io.github.stableboy1.cookbook.ui.components.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -69,7 +88,6 @@ import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.Color
 import androidx.compose.material.icons.filled.Casino
 import androidx.compose.material.icons.filled.SwapVert
-import io.github.stableboy1.cookbook.resources.plan_move
 import io.github.stableboy1.cookbook.resources.plan_moving
 import io.github.stableboy1.cookbook.resources.plan_spin_card
 import io.github.stableboy1.cookbook.resources.wheel_title
@@ -83,16 +101,11 @@ import io.github.stableboy1.cookbook.platform.todayEpochDay
 import io.github.stableboy1.cookbook.resources.Res
 import io.github.stableboy1.cookbook.resources.back
 import io.github.stableboy1.cookbook.resources.cancel
-import io.github.stableboy1.cookbook.resources.plan_add
 import io.github.stableboy1.cookbook.resources.plan_add_to
-import io.github.stableboy1.cookbook.resources.plan_hint
 import io.github.stableboy1.cookbook.resources.plan_next_week
-import io.github.stableboy1.cookbook.resources.plan_pick_day
 import io.github.stableboy1.cookbook.resources.plan_previous_week
-import io.github.stableboy1.cookbook.resources.plan_remove
 import io.github.stableboy1.cookbook.resources.plan_this_week
 import io.github.stableboy1.cookbook.resources.plan_title
-import io.github.stableboy1.cookbook.resources.plan_week_of
 import io.github.stableboy1.cookbook.resources.search_placeholder
 import io.github.stableboy1.cookbook.ui.components.RecipeImage
 import io.github.stableboy1.cookbook.ui.components.VegetarianMark
@@ -108,7 +121,6 @@ import io.github.stableboy1.cookbook.resources.shopping_share
 import io.github.stableboy1.cookbook.resources.shopping_tab_week
 import io.github.stableboy1.cookbook.resources.shopping_title
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Tab
 import org.jetbrains.compose.resources.stringResource
@@ -182,6 +194,40 @@ fun PlanScreen(
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
         },
+        bottomBar = {
+            val week = planned.orEmpty().map { it.recipeId }.distinct()
+            AnimatedVisibility(
+                tab == 0 && week.isNotEmpty(),
+                enter = fadeIn(tween(Motion.SHORT)) + expandVertically(tween(Motion.SHORT)),
+                exit = fadeOut(tween(Motion.SHORT)) + shrinkVertically(tween(Motion.SHORT)),
+            ) {
+                Button(
+                    onClick = {
+                        shopping.addRecipes(week)
+                        scope.launch {
+                            snackbar.currentSnackbarData?.dismiss()
+                            val result = snackbar.showSnackbar(
+                                getString(Res.string.shopping_added),
+                                actionLabel = getString(Res.string.shopping_open),
+                                duration = SnackbarDuration.Short,
+                            )
+                            if (result == SnackbarResult.ActionPerformed) pager.slideTo(1)
+                        }
+                    },
+                    shape = MaterialTheme.shapes.large,
+                    modifier = Modifier.navigationBarsPadding().readableWidth().padding(horizontal = 16.dp, vertical = 10.dp).fillMaxWidth().heightIn(min = 56.dp),
+                ) {
+                    Icon(Icons.Filled.ShoppingCart, contentDescription = null)
+                    Text(
+                        stringResource(Res.string.plan_week_to_shopping),
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(start = 10.dp),
+                    )
+                }
+            }
+        },
     ) { padding ->
       Column(Modifier.padding(padding).fillMaxSize().readableWidth()) {
         PrimaryTabRow(contentColor = LocalAccent.current, selectedTabIndex = tab, containerColor = MaterialTheme.colorScheme.background) {
@@ -198,16 +244,10 @@ fun PlanScreen(
         LazyColumn(
             modifier = Modifier.fillMaxSize().navigationBarsPadding(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            item {
-                Text(
-                    stringResource(Res.string.plan_hint),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 4.dp),
-                )
-            }
-            item {
+            // Only in an empty week; the dice at the top is always there.
+            if (planned?.isEmpty() == true) item(key = "wheel") {
                 // Not sure what to cook? The wheel fills a whole week in one go.
                 Surface(
                     onClick = onSpin,
@@ -232,8 +272,9 @@ fun PlanScreen(
                         Icon(Icons.Filled.ChevronLeft, contentDescription = stringResource(Res.string.plan_previous_week))
                     }
                     Text(
-                        stringResource(Res.string.plan_week_of, dayLabel(start, relative = false)),
+                        weekLabel(start),
                         style = MaterialTheme.typography.titleMedium,
+                        textAlign = TextAlign.Center,
                         modifier = Modifier.weight(1f),
                     )
                     if (start != Days.weekStart(today)) {
@@ -318,74 +359,101 @@ private fun DayCard(
     val target = moving != null && meals.none { it.id == moving.id }
     Surface(
         shape = MaterialTheme.shapes.large,
-        color = if (isToday) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLowest,
-        border = if (target) BorderStroke(2.dp, LocalAccent.current) else null,
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        border = if (target || isToday) BorderStroke(2.dp, if (target) LocalAccent.current else MaterialTheme.colorScheme.primary) else null,
         modifier = modifier.fillMaxWidth().then(if (target) Modifier.clickable(onClick = onDropHere) else Modifier),
     ) {
-        Column(Modifier.padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 56.dp).padding(start = 6.dp, end = 2.dp)) {
+            val color = when {
+                isToday -> LocalAccent.current
+                isPast -> MaterialTheme.colorScheme.onSurfaceVariant
+                else -> MaterialTheme.colorScheme.onSurface
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(54.dp)) {
                 Text(
-                    dayLabel(day),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal,
-                    color = when {
-                        isToday -> LocalAccent.current
-                        isPast -> MaterialTheme.colorScheme.onSurfaceVariant
-                        else -> MaterialTheme.colorScheme.onSurface
-                    },
-                    modifier = Modifier.weight(1f),
+                    if (isToday) stringResource(Res.string.plan_today)
+                    else stringResource(Res.string.weekdays_short).split(',').getOrElse(Days.weekday(day)) { "" },
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = if (isToday) FontWeight.Bold else null,
+                    color = color,
+                    maxLines = 1,
+                    softWrap = false,
                 )
-                if (moving == null) TextButton(onClick = onAdd) {
-                    Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Text(stringResource(Res.string.plan_add), modifier = Modifier.padding(start = 4.dp))
+                Text("${Days.toDate(day).day}", style = MaterialTheme.typography.titleMedium, color = color)
+            }
+            Column(Modifier.weight(1f)) {
+                meals.forEach { meal -> MealRow(meal, moving, onOpen, onRemove, onMove, onSwap) }
+            }
+            if (moving == null) IconButton(onClick = onAdd) {
+                Icon(
+                    Icons.Filled.Add,
+                    contentDescription = stringResource(Res.string.plan_add_to, dayLabel(day)),
+                    tint = LocalAccent.current,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MealRow(
+    meal: PlannedMeal,
+    moving: PlannedMeal?,
+    onOpen: (Long) -> Unit,
+    onRemove: (Long) -> Unit,
+    onMove: (PlannedMeal) -> Unit,
+    onSwap: (PlannedMeal) -> Unit,
+) {
+    val isMoving = moving?.id == meal.id
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(if (isMoving) LocalAccent.current.copy(alpha = 0.18f) else Color.Transparent)
+            .clickable {
+                when {
+                    moving == null -> onOpen(meal.recipeId)
+                    isMoving -> onMove(meal)   // tap again: stop moving
+                    else -> onSwap(meal)
                 }
             }
-            // An empty day is one slim line (day + Add), so a whole week fits on screen.
-            meals.forEach { meal ->
-                val isMoving = moving?.id == meal.id
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 56.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(if (isMoving) LocalAccent.current.copy(alpha = 0.18f) else Color.Transparent)
-                        .clickable {
-                            when {
-                                moving == null -> onOpen(meal.recipeId)
-                                isMoving -> onMove(meal)   // tap again: stop moving
-                                else -> onSwap(meal)
-                            }
-                        },
-                ) {
-                    RecipeImage(
-                        photoPath = meal.photoPath,
-                        contentDescription = null,
-                        modifier = Modifier.size(44.dp).clip(RoundedCornerShape(10.dp)),
-                    )
-                    Text(
-                        meal.title,
-                        style = MaterialTheme.typography.bodyLarge,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(start = 12.dp).weight(1f),
-                    )
-                    if (meal.vegetarian) VegetarianMark(Modifier.padding(horizontal = 6.dp), size = 18.dp)
-                    IconButton(onClick = { onMove(meal) }) {
-                        Icon(
-                            Icons.Filled.SwapVert,
-                            contentDescription = stringResource(Res.string.plan_move, meal.title),
-                            tint = if (isMoving) LocalAccent.current else MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    IconButton(onClick = { onRemove(meal.id) }) {
-                        Icon(
-                            Icons.Filled.Close,
-                            contentDescription = stringResource(Res.string.plan_remove, meal.title),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+            .padding(vertical = 6.dp),
+    ) {
+        RecipeImage(
+            photoPath = meal.photoPath,
+            contentDescription = null,
+            modifier = Modifier.size(60.dp).clip(RoundedCornerShape(14.dp)),
+        )
+        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+            Text(meal.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                meal.totalMinutes?.let {
+                    Text(formatMinutes(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+                if (meal.vegetarian) VegetarianMark(size = 16.dp)
+            }
+        }
+        Box {
+            var menu by remember { mutableStateOf(false) }
+            IconButton(onClick = { menu = true }) {
+                Icon(
+                    Icons.Filled.MoreVert,
+                    contentDescription = stringResource(Res.string.shopping_options, meal.title),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(Res.string.plan_move_action)) },
+                    leadingIcon = { Icon(Icons.Filled.SwapVert, contentDescription = null) },
+                    onClick = { menu = false; onMove(meal) },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(Res.string.shopping_remove_item)) },
+                    leadingIcon = { Icon(Icons.Filled.Close, contentDescription = null) },
+                    onClick = { menu = false; onRemove(meal.id) },
+                )
             }
         }
     }

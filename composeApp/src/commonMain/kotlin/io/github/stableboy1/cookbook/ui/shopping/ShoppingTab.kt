@@ -1,5 +1,12 @@
 package io.github.stableboy1.cookbook.ui.shopping
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.border
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import io.github.stableboy1.cookbook.resources.plan_add
+import io.github.stableboy1.cookbook.resources.shopping_for_recipes
+import io.github.stableboy1.cookbook.resources.shopping_progress
 import androidx.compose.runtime.mutableIntStateOf
 import io.github.stableboy1.cookbook.resources.shopping_remove_item
 import io.github.stableboy1.cookbook.resources.shopping_options
@@ -46,8 +53,6 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -80,8 +85,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.InputChip
-import androidx.compose.material3.InputChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import io.github.stableboy1.cookbook.ui.components.OutlinedButton
@@ -101,7 +104,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -129,7 +131,6 @@ import org.jetbrains.compose.resources.stringResource
  * The shopping list: add recipes (from the recipe page, this week's plan, or the picker)
  * or type an item. Equal ingredients are added up; tap a line to tick it off.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ShoppingTab(
     viewModel: ShoppingViewModel,
@@ -137,6 +138,7 @@ fun ShoppingTab(
     modifier: Modifier = Modifier,
 ) {
     val items by viewModel.items.collectAsStateWithLifecycle()
+    val photos by viewModel.photos.collectAsStateWithLifecycle()
     val labels = unitLabels()
     var confirmClearAll by rememberSaveable { mutableStateOf(false) }
     val lines = remember(items, labels) { ShoppingList.combine(items.orEmpty()) { labels[it] ?: it } }
@@ -166,27 +168,27 @@ fun ShoppingTab(
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(
-                    value = newItem,
-                    onValueChange = { newItem = it },
-                    placeholder = { Text(stringResource(Res.string.shopping_add_item)) },
-                    singleLine = true,
-                    shape = CircleShape,
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = {
-                        viewModel.addText(newItem)
-                        newItem = ""
-                    }),
-                    modifier = Modifier.weight(1f),
-                )
-                IconButton(onClick = { viewModel.addText(newItem); newItem = "" }, enabled = newItem.isNotBlank()) {
-                    Icon(Icons.Filled.Add, contentDescription = stringResource(Res.string.shopping_add_item), tint = LocalAccent.current)
-                }
-            }
+            OutlinedTextField(
+                value = newItem,
+                onValueChange = { newItem = it },
+                placeholder = { Text(stringResource(Res.string.shopping_add_item)) },
+                trailingIcon = {
+                    IconButton(onClick = { viewModel.addText(newItem); newItem = "" }, enabled = newItem.isNotBlank()) {
+                        Icon(Icons.Filled.Add, contentDescription = stringResource(Res.string.plan_add), tint = LocalAccent.current)
+                    }
+                },
+                singleLine = true,
+                shape = CircleShape,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = {
+                    viewModel.addText(newItem)
+                    newItem = ""
+                }),
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
         item {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 4.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 4.dp)) {
                 Button(onClick = { picking = true }, shape = MaterialTheme.shapes.large, modifier = Modifier.heightIn(min = 48.dp)) {
                     Icon(Icons.Filled.MenuBook, contentDescription = null, modifier = Modifier.size(18.dp))
                     Text(stringResource(Res.string.shopping_add_recipes), modifier = Modifier.padding(start = 8.dp))
@@ -197,35 +199,11 @@ fun ShoppingTab(
                         Text(stringResource(Res.string.shopping_clear_list), modifier = Modifier.padding(start = 8.dp))
                     }
                 }
-                if (weekRecipeIds.isNotEmpty()) {
-                    OutlinedButton(
-                        onClick = { viewModel.addRecipes(weekRecipeIds) },
-                        shape = MaterialTheme.shapes.large,
-                        modifier = Modifier.heightIn(min = 48.dp),
-                    ) {
-                        Icon(Icons.Filled.CalendarMonth, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Text(stringResource(Res.string.shopping_add_week, weekRecipeIds.size), modifier = Modifier.padding(start = 8.dp))
-                    }
-                }
             }
         }
         if (recipes.isNotEmpty()) {
-            item {
-                Text(stringResource(Res.string.shopping_recipes), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
-            }
-            item {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    recipes.forEach { (id, title) ->
-                        InputChip(
-                            selected = false,
-                            onClick = { viewModel.removeRecipe(id) },
-                            label = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                            trailingIcon = {
-                                Icon(Icons.Filled.Close, contentDescription = stringResource(Res.string.shopping_remove_recipe, title), modifier = Modifier.size(InputChipDefaults.IconSize))
-                            },
-                        )
-                    }
-                }
+            item(key = "recipes") {
+                RecipesOnList(recipes, photos, done = lines.count { it.checked }, total = lines.size, onRemove = viewModel::removeRecipe)
             }
         }
         if (items != null && lines.isEmpty()) {
@@ -297,12 +275,66 @@ fun ShoppingTab(
     if (picking) {
         RecipesPicker(
             viewModel = viewModel,
+            weekRecipeIds = weekRecipeIds,
             onAdd = { ids ->
                 viewModel.addRecipes(ids)
                 picking = false
             },
             onDismiss = { picking = false },
         )
+    }
+}
+
+/** The recipes on the list in one line; tap it to see them and take one off. */
+@Composable
+private fun RecipesOnList(recipes: List<Pair<Long, String>>, photos: Map<Long, String?>, done: Int, total: Int, onRemove: (Long) -> Unit) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    Column(Modifier.animateContentSize(tween(Motion.MEDIUM))) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { expanded = !expanded }.heightIn(min = 52.dp).padding(horizontal = 4.dp),
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy((-10).dp)) {
+                recipes.take(3).forEach { (id, _) ->
+                    RecipeImage(
+                        photos[id],
+                        contentDescription = null,
+                        modifier = Modifier.size(36.dp).clip(CircleShape).border(2.dp, MaterialTheme.colorScheme.background, CircleShape),
+                    )
+                }
+            }
+            Text(
+                pluralStringResource(Res.plurals.shopping_for_recipes, recipes.size, recipes.size),
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).padding(start = 10.dp),
+            )
+            Text(
+                stringResource(Res.string.shopping_progress, done, total),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Icon(
+                if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                contentDescription = stringResource(Res.string.shopping_recipes),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 4.dp),
+            )
+        }
+        if (expanded) recipes.forEach { (id, title) ->
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(start = 4.dp)) {
+                RecipeImage(photos[id], contentDescription = null, modifier = Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)))
+                Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 12.dp))
+                IconButton(onClick = { onRemove(id) }) {
+                    Icon(
+                        Icons.Filled.Close,
+                        contentDescription = stringResource(Res.string.shopping_remove_recipe, title),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -388,7 +420,12 @@ private fun LineRow(line: ShoppingLine, modifier: Modifier, onToggle: () -> Unit
 /** Pick any number of recipes (search, tags, or just scroll) and add them all. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun RecipesPicker(viewModel: ShoppingViewModel, onAdd: (Set<Long>) -> Unit, onDismiss: () -> Unit) {
+private fun RecipesPicker(
+    viewModel: ShoppingViewModel,
+    weekRecipeIds: List<Long>,
+    onAdd: (Collection<Long>) -> Unit,
+    onDismiss: () -> Unit,
+) {
     val recipes by viewModel.pickerRecipes.collectAsStateWithLifecycle()
     val tags by viewModel.tags.collectAsStateWithLifecycle()
     var selected by rememberSaveable { mutableStateOf(setOf<Long>()) }
@@ -397,6 +434,17 @@ private fun RecipesPicker(viewModel: ShoppingViewModel, onAdd: (Set<Long>) -> Un
         // Always the same height, so the sheet doesn't jump while you search.
         Column(Modifier.fillMaxHeight(0.9f).padding(horizontal = 16.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(Res.string.shopping_picker_title), style = MaterialTheme.typography.titleLarge, color = LocalAccent.current)
+            // Everything from the meal plan in one tap.
+            if (weekRecipeIds.isNotEmpty()) {
+                OutlinedButton(
+                    onClick = { onAdd(weekRecipeIds) },
+                    shape = MaterialTheme.shapes.large,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                ) {
+                    Icon(Icons.Filled.CalendarMonth, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Text(stringResource(Res.string.shopping_add_week, weekRecipeIds.size), modifier = Modifier.padding(start = 8.dp))
+                }
+            }
             OutlinedTextField(
                 value = filter.query,
                 onValueChange = { viewModel.pickerFilter = filter.copy(query = it) },

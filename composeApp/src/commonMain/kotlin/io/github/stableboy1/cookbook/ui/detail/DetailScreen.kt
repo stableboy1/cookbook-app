@@ -1,5 +1,8 @@
 package io.github.stableboy1.cookbook.ui.detail
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import io.github.stableboy1.cookbook.ui.components.readableWidth
 import io.github.stableboy1.cookbook.ui.components.screenLeaves
 import io.github.stableboy1.cookbook.ui.components.screenArrives
 import io.github.stableboy1.cookbook.ui.components.rememberPhotoOrigin
@@ -26,7 +29,6 @@ import androidx.compose.ui.geometry.Offset
 import io.github.stableboy1.cookbook.ui.components.RollingText
 import io.github.stableboy1.cookbook.ui.components.linkified
 import io.github.stableboy1.cookbook.ui.components.StarRating
-import io.github.stableboy1.cookbook.ui.components.VegetarianMark
 import io.github.stableboy1.cookbook.ui.components.difficultyLabel
 import io.github.stableboy1.cookbook.ui.plan.PlanDayDialog
 import io.github.stableboy1.cookbook.ui.plan.formatDay
@@ -48,8 +50,6 @@ import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.ui.graphics.vector.ImageVector
 import io.github.stableboy1.cookbook.resources.servings_count
-import io.github.stableboy1.cookbook.resources.time_hours
-import io.github.stableboy1.cookbook.resources.time_minutes
 import org.jetbrains.compose.resources.pluralStringResource
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.filled.CheckCircle
@@ -360,7 +360,27 @@ fun DetailScreen(
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
                 )
             },
-            bottomBar = { RunningTimers(runningTimers, timers, Modifier.navigationBarsPadding()) },
+            bottomBar = {
+                Column(Modifier.background(MaterialTheme.colorScheme.background).navigationBarsPadding()) {
+                    RunningTimers(runningTimers, timers)
+                    // Always in reach, so the ingredients can start higher on the page.
+                    if (recipe != null && !cooking && recipe.steps.isNotEmpty()) {
+                        val step = cookStep.coerceIn(0, recipe.steps.lastIndex)
+                        Button(
+                            onClick = { cooking = true },
+                            shape = MaterialTheme.shapes.large,
+                            modifier = Modifier.readableWidth().padding(horizontal = 16.dp, vertical = 10.dp).fillMaxWidth().heightIn(min = 56.dp),
+                        ) {
+                            Icon(Icons.Filled.Restaurant, contentDescription = null)
+                            Text(
+                                if (step > 0) stringResource(Res.string.cook_continue, step + 1) else stringResource(Res.string.cook_start),
+                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.padding(start = 10.dp),
+                            )
+                        }
+                    }
+                }
+            },
         ) { padding ->
             if (recipe != null) {
                 val stepLabel = stringResource(Res.string.timer_step_label)
@@ -398,7 +418,6 @@ fun DetailScreen(
                     onScale = { scale = it },
                     checked = checked.toSet(),
                     onToggle = toggle,
-                    onCook = { cooking = true },
                     onStepTime = startTimer,
                     onRemoveTag = { tag ->
                         viewModel.removeTag(tag)
@@ -418,7 +437,6 @@ fun DetailScreen(
                     onPlan = { planning = true },
                     onMetric = { metric = !metric },
                     listState = listState,
-                    cookStep = cookStep.coerceIn(0, recipe.steps.lastIndex.coerceAtLeast(0)),
                     onEditStep = onEditStep,
                     onChangePhoto = { camera -> if (camera) photoPicker.takePicture() else photoPicker.pickFromGallery() },
                     onVegetarian = { on ->
@@ -575,7 +593,6 @@ fun DetailScreen(
 private fun RecipeContent(
     onMetric: () -> Unit,
     listState: LazyListState,
-    cookStep: Int,
     onShopping: () -> Unit,
     onVegetarian: (Boolean) -> Unit,
     onEditStep: (Int) -> Unit,
@@ -585,7 +602,6 @@ private fun RecipeContent(
     onScale: (Double) -> Unit,
     checked: Set<Int>,
     onToggle: (Int) -> Unit,
-    onCook: () -> Unit,
     onStepTime: (step: Int, seconds: Int) -> Unit,
     onRemoveTag: (String) -> Unit,
     onDeleteTag: (String) -> Unit,
@@ -704,22 +720,6 @@ private fun RecipeContent(
                     recipe.tags.forEach { tag ->
                         TagChip(tag, onRemove = { onRemoveTag(tag) }, onDeleteEverywhere = { onDeleteTag(tag) })
                     }
-                }
-            }
-        }
-        if (recipe.steps.isNotEmpty()) {
-            item {
-                Button(
-                    onClick = onCook,
-                    shape = MaterialTheme.shapes.large,
-                    modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp).heightIn(min = 56.dp),
-                ) {
-                    Icon(Icons.Filled.Restaurant, contentDescription = null)
-                    Text(
-                        if (cookStep > 0) stringResource(Res.string.cook_continue, cookStep + 1) else stringResource(Res.string.cook_start),
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.padding(start = 10.dp),
-                    )
                 }
             }
         }

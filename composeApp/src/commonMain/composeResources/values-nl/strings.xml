@@ -298,7 +298,7 @@
     <string name="feed_news_badge">Feed (iets nieuws)</string>
     <string name="feed_signed_out">Bekijk en bewaar de recepten die je vrienden delen. Je eigen kookboek blijft op deze telefoon.</string>
     <string name="feed_sign_in">Inloggen of een account maken</string>
-    <string name="feed_empty">Nog niets te zien. Om een recept te delen: open het, tik op Delen en dan Delen met vrienden.</string>
+    <string name="feed_empty">Nog niets te zien. Tik op Nieuw bericht om een foto of een van je recepten te delen.</string>
     <string name="feed_to_feed">op de Feed</string>
     <string name="feed_sent_to_you">naar jou gestuurd</string>
     <string name="feed_sent_to">naar %1$s gestuurd</string>
@@ -706,4 +706,16 @@
     <string name="search_recipes">Zoek recepten</string>
     <string name="feed_save_short">Bewaar</string>
     <string name="feed_saved_short">Bewaard</string>
+    <string name="chats_sent_you">Stuurde je %1$s</string>
+    <string name="chats_you_sent">Je stuurde %1$s</string>
+    <string name="chat_view_recipe">Recept bekijken</string>
+    <string name="person_search">Zoek in de recepten van %1$s</string>
+    <string name="shopping_progress">%1$d van %2$d klaar</string>
+    <string name="plan_week_range">%1$s t/m %2$s</string>
+    <string name="plan_week_to_shopping">Zet deze week op de lijst</string>
+    <string name="plan_move_action">Naar een andere dag</string>
+    <plurals name="shopping_for_recipes">
+        <item quantity="one">Voor %1$d recept</item>
+        <item quantity="other">Voor %1$d recepten</item>
+    </plurals>
 </resources>
