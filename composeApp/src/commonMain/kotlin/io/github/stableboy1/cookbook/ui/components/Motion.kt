@@ -1,5 +1,7 @@
 package io.github.stableboy1.cookbook.ui.components
 
+import androidx.compose.foundation.gestures.TargetedFlingBehavior
+import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideInHorizontally
@@ -67,6 +69,10 @@ fun screenLeaves(forward: Boolean): ExitTransition =
 
 /** Slides to [page], for a tapped tab or a Next button. */
 suspend fun PagerState.slideTo(page: Int) = animateScrollToPage(page, animationSpec = tween(Motion.PUSH, easing = Motion.Soft))
+
+/** Lets a page go on once it's dragged a quarter of the way, instead of half. */
+@Composable
+fun easyPageFling(state: PagerState): TargetedFlingBehavior = PagerDefaults.flingBehavior(state, snapPositionalThreshold = 0.25f)
 
 /**
  * A heart that pops when you like something: it grows a little past its size and springs

@@ -12,6 +12,7 @@ import io.github.stableboy1.cookbook.resources.chats_sent_you
 import io.github.stableboy1.cookbook.resources.chats_you_sent
 import io.github.stableboy1.cookbook.resources.share_friends_done
 import io.github.stableboy1.cookbook.ui.share.ShareToFriendsSheet
+import io.github.stableboy1.cookbook.ui.components.easyPageFling
 import io.github.stableboy1.cookbook.ui.components.slideTo
 import io.github.stableboy1.cookbook.ui.components.screenLeaves
 import io.github.stableboy1.cookbook.ui.components.screenArrives
@@ -423,7 +424,7 @@ fun FeedScreen(
                                     }
                                 })
                             }
-                            HorizontalPager(pager, modifier = Modifier.weight(1f)) { page ->
+                            HorizontalPager(pager, modifier = Modifier.weight(1f), flingBehavior = easyPageFling(pager)) { page ->
                                 LazyColumn(
                                     contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 24.dp),
                                     verticalArrangement = Arrangement.spacedBy(12.dp),

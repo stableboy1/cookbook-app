@@ -24,6 +24,7 @@ import io.github.stableboy1.cookbook.resources.shopping_remove_item
 import io.github.stableboy1.cookbook.resources.weekdays_short
 import io.github.stableboy1.cookbook.resources.plan_today
 import kotlinx.coroutines.launch
+import io.github.stableboy1.cookbook.ui.components.easyPageFling
 import io.github.stableboy1.cookbook.ui.components.slideTo
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.foundation.pager.rememberPagerState
@@ -234,7 +235,7 @@ fun PlanScreen(
             Tab(selected = tab == 0, onClick = { scope.launch { pager.slideTo(0) } }, text = { Text(stringResource(Res.string.shopping_tab_week)) })
             Tab(selected = tab == 1, onClick = { scope.launch { pager.slideTo(1) } }, text = { Text(stringResource(Res.string.shopping_title)) })
         }
-        HorizontalPager(pager, modifier = Modifier.weight(1f)) { page ->
+        HorizontalPager(pager, modifier = Modifier.weight(1f), flingBehavior = easyPageFling(pager)) { page ->
         if (page == 1) {
             ShoppingTab(
                 viewModel = shopping,

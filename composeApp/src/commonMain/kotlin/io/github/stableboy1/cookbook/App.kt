@@ -268,12 +268,12 @@ private fun AppContent(
             handledInPlace = ::hasPlatformBackHandler,
             onHandleInPlace = { dispatchPlatformBack() },
             onSwiping = { swipePop = it },
+            // Seen between two screens: without it the bare (white) window flashes, worst in dark mode.
+            modifier = Modifier.background(MaterialTheme.colorScheme.background),
         ) {
         NavHost(
             navController = nav,
             startDestination = HomeRoute,
-            // Seen between two screens: without it the bare (white) window flashes, worst in dark mode.
-            modifier = Modifier.background(MaterialTheme.colorScheme.background),
             enterTransition = { screenArrives(forward = true) },
             exitTransition = { screenLeaves(forward = true) },
             // While a finger swipes back, the page slides along with the previous one underneath.

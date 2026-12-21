@@ -2,6 +2,7 @@ package io.github.stableboy1.cookbook.ui.detail
 
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.drop
+import io.github.stableboy1.cookbook.ui.components.easyPageFling
 import io.github.stableboy1.cookbook.ui.components.slideTo
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.rememberUpdatedState
@@ -111,7 +112,7 @@ internal fun CookingMode(
             Tab(selected = tabs.targetPage == 0, onClick = { scope.launch { tabs.slideTo(0) } }, text = { Text(stringResource(Res.string.section_ingredients)) })
             Tab(selected = tabs.targetPage == 1, onClick = { scope.launch { tabs.slideTo(1) } }, text = { Text(stringResource(Res.string.section_steps)) })
         }
-        HorizontalPager(tabs, modifier = Modifier.weight(1f)) { page ->
+        HorizontalPager(tabs, modifier = Modifier.weight(1f), flingBehavior = easyPageFling(tabs)) { page ->
             Column(Modifier.fillMaxSize()) {
                 if (page == 0) {
                     LazyColumn(Modifier.weight(1f)) {
@@ -141,7 +142,7 @@ internal fun CookingMode(
                         modifier = Modifier.padding(horizontal = 20.dp),
                     )
                     // One step pushes the other away; swiping works too.
-                    HorizontalPager(steps, modifier = Modifier.weight(1f)) { index ->
+                    HorizontalPager(steps, modifier = Modifier.weight(1f), flingBehavior = easyPageFling(steps)) { index ->
                         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
                             StepText(
                                 recipe.steps[index],
