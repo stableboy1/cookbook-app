@@ -33,7 +33,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.PersonAdd
@@ -258,8 +257,7 @@ private fun FriendsContent(
                         Icon(Icons.Filled.Close, contentDescription = stringResource(Res.string.friend_decline))
                     }
                     Button(onClick = { viewModel.accept(person) }, enabled = !viewModel.busy, shape = MaterialTheme.shapes.large) {
-                        Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Text(stringResource(Res.string.friend_accept), modifier = Modifier.padding(start = 6.dp))
+                        Text(stringResource(Res.string.friend_accept))
                     }
                 }
             }
@@ -387,7 +385,7 @@ private fun PersonRow(
                 subtitle,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }
