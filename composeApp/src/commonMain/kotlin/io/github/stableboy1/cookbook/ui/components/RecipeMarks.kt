@@ -1,5 +1,9 @@
 package io.github.stableboy1.cookbook.ui.components
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.clickable
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -23,9 +27,7 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -75,10 +77,10 @@ fun difficultyLabel(level: Int?): StringResource? = when (level) {
 
 /**
  * Five stars. With [onRate], tapping a star sets that rating; tapping the current one clears it.
- * The tapped star pops like the heart does.
+ * The tapped star pops like the heart does. [touchWidth] is the room each star takes.
  */
 @Composable
-fun StarRating(rating: Int?, onRate: ((Int?) -> Unit)?, modifier: Modifier = Modifier, size: Dp = 28.dp) {
+fun StarRating(rating: Int?, onRate: ((Int?) -> Unit)?, modifier: Modifier = Modifier, size: Dp = 28.dp, touchWidth: Dp = 48.dp) {
     val color = Color(0xFFD9A441)
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         for (n in 1..5) {
@@ -94,7 +96,11 @@ fun StarRating(rating: Int?, onRate: ((Int?) -> Unit)?, modifier: Modifier = Mod
                 )
             }
             if (onRate != null) {
-                IconButton(onClick = { onRate(if (rating == n) null else n) }) { icon() }
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.size(touchWidth, 48.dp).clip(CircleShape)
+                        .clickable(role = Role.Button) { onRate(if (rating == n) null else n) },
+                ) { icon() }
             } else {
                 icon()
             }

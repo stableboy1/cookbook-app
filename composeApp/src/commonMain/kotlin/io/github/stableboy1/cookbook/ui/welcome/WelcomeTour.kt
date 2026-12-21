@@ -1,5 +1,6 @@
 package io.github.stableboy1.cookbook.ui.welcome
 
+import io.github.stableboy1.cookbook.ui.theme.LocalAccent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.Animatable
@@ -33,7 +34,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import io.github.stableboy1.cookbook.ui.components.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
@@ -134,7 +135,7 @@ private fun Page(page: WelcomePage) {
                 .graphicsLayer { translationY = float.value * density }
                 .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
         ) {
-            Icon(page.icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(68.dp))
+            Icon(page.icon, contentDescription = null, tint = LocalAccent.current, modifier = Modifier.size(68.dp))
         }
         Spacer(Modifier.height(36.dp))
         Text(

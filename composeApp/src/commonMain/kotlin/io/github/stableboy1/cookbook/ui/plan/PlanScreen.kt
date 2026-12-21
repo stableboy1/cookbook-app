@@ -1,5 +1,17 @@
 package io.github.stableboy1.cookbook.ui.plan
 
+import io.github.stableboy1.cookbook.resources.shopping_removed_more
+import io.github.stableboy1.cookbook.resources.shopping_removed_one
+import io.github.stableboy1.cookbook.resources.undo
+import org.jetbrains.compose.resources.getString
+import kotlinx.coroutines.flow.collectLatest
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.foundation.layout.fillMaxHeight
 import io.github.stableboy1.cookbook.ui.shopping.ClearListDialog
 import androidx.compose.foundation.clickable
 import io.github.stableboy1.cookbook.ui.components.readableWidth
@@ -35,7 +47,7 @@ import io.github.stableboy1.cookbook.ui.components.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import io.github.stableboy1.cookbook.ui.components.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberDatePickerState
@@ -87,12 +99,9 @@ import io.github.stableboy1.cookbook.platform.rememberRecipeSharer
 import io.github.stableboy1.cookbook.ui.components.unitLabels
 import io.github.stableboy1.cookbook.ui.shopping.ShoppingTab
 import io.github.stableboy1.cookbook.ui.shopping.ShoppingViewModel
-import io.github.stableboy1.cookbook.resources.shopping_clear_all
-import io.github.stableboy1.cookbook.resources.shopping_clear_basket
 import io.github.stableboy1.cookbook.resources.shopping_share
 import io.github.stableboy1.cookbook.resources.shopping_tab_week
 import io.github.stableboy1.cookbook.resources.shopping_title
-import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.PrimaryTabRow
@@ -120,16 +129,27 @@ fun PlanScreen(
     val shoppingItems by shopping.items.collectAsStateWithLifecycle()
     val labels = unitLabels()
     val shareTitle = stringResource(Res.string.shopping_title)
-    var confirmClear by rememberSaveable { mutableStateOf(false) }
+    val snackbar = remember { SnackbarHostState() }
+    // Removed something from the shopping list: a few seconds to take it back.
+    LaunchedEffect(shopping) {
+        shopping.removed.collectLatest { gone ->
+            val lines = ShoppingList.combine(gone)
+            val message = if (lines.size == 1) getString(Res.string.shopping_removed_one, lines.first().name)
+            else getString(Res.string.shopping_removed_more, lines.size)
+            val result = snackbar.showSnackbar(message, actionLabel = getString(Res.string.undo), duration = SnackbarDuration.Long)
+            if (result == SnackbarResult.ActionPerformed) shopping.restore(gone)
+        }
+    }
     var addingTo by rememberSaveable { mutableStateOf<Int?>(null) }
     val today = todayEpochDay()
     val start = viewModel.weekStart
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(Res.string.plan_title)) },
+                title = { Text(stringResource(if (tab == 1) Res.string.shopping_title else Res.string.plan_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))
@@ -150,9 +170,6 @@ fun PlanScreen(
                         }) {
                             Icon(Icons.Filled.Share, contentDescription = stringResource(Res.string.shopping_share))
                         }
-                        IconButton(onClick = { confirmClear = true }) {
-                            Icon(Icons.Filled.DeleteSweep, contentDescription = stringResource(Res.string.shopping_clear_all))
-                        }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
@@ -160,7 +177,7 @@ fun PlanScreen(
         },
     ) { padding ->
       Column(Modifier.padding(padding).fillMaxSize().readableWidth()) {
-        PrimaryTabRow(selectedTabIndex = tab, containerColor = MaterialTheme.colorScheme.background) {
+        PrimaryTabRow(contentColor = LocalAccent.current, selectedTabIndex = tab, containerColor = MaterialTheme.colorScheme.background) {
             Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text(stringResource(Res.string.shopping_tab_week)) })
             Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text(stringResource(Res.string.shopping_title)) })
         }
@@ -254,14 +271,6 @@ fun PlanScreen(
             }
         }
       }
-    }
-
-    if (confirmClear) {
-        ClearListDialog(
-            count = ShoppingList.combine(shoppingItems.orEmpty()) { it }.size,
-            onClear = { shopping.clearAll(); confirmClear = false },
-            onDismiss = { confirmClear = false },
-        )
     }
 
     addingTo?.let { day ->
@@ -378,18 +387,19 @@ private fun DayCard(
 private fun RecipePickerSheet(viewModel: PlanViewModel, title: String, onPick: (Long) -> Unit, onDismiss: () -> Unit) {
     val recipes by viewModel.pickerRecipes.collectAsStateWithLifecycle()
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Always the same height, so the sheet doesn't jump while you search.
+        Column(Modifier.fillMaxHeight(0.9f).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(title, style = MaterialTheme.typography.titleLarge, color = LocalAccent.current)
             OutlinedTextField(
                 value = viewModel.pickerQuery,
                 onValueChange = { viewModel.pickerQuery = it },
-                placeholder = { Text(stringResource(Res.string.search_placeholder)) },
+                placeholder = { Text(stringResource(Res.string.search_placeholder), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
                 singleLine = true,
                 shape = MaterialTheme.shapes.extraLarge,
                 modifier = Modifier.fillMaxWidth(),
             )
-            LazyColumn(Modifier.fillMaxWidth().heightIn(max = 480.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
+            LazyColumn(Modifier.fillMaxWidth().weight(1f), contentPadding = PaddingValues(bottom = 24.dp)) {
                 items(recipes, key = { it.id }) { recipe ->
                     Row(
                         verticalAlignment = Alignment.CenterVertically,

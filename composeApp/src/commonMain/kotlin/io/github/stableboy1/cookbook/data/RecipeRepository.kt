@@ -397,6 +397,9 @@ class RecipeRepository(
 
     suspend fun deleteShopping(ids: List<Long>) = dao.deleteShopping(ids)
 
+    /** Undo: puts removed items back as they were. */
+    suspend fun restoreShopping(items: List<ShoppingItemEntity>) = dao.insertShopping(items)
+
     suspend fun removeRecipeFromShopping(recipeId: Long) = dao.deleteShoppingOfRecipe(recipeId)
 
     suspend fun clearCheckedShopping() = dao.deleteCheckedShopping()

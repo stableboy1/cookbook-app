@@ -50,7 +50,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import io.github.stableboy1.cookbook.ui.components.OutlinedButton
 import io.github.stableboy1.cookbook.ui.components.OutlinedTextField
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
@@ -59,7 +59,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import io.github.stableboy1.cookbook.ui.components.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -318,7 +318,7 @@ fun FeedScreen(
                     ) {
                         if (openChat == null) {
                             item {
-                                PrimaryTabRow(selectedTabIndex = tab, containerColor = MaterialTheme.colorScheme.background) {
+                                PrimaryTabRow(contentColor = LocalAccent.current, selectedTabIndex = tab, containerColor = MaterialTheme.colorScheme.background) {
                                     Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text(stringResource(Res.string.feed_tab)) })
                                     Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text(stringResource(Res.string.chats_tab)) })
                                 }
@@ -499,8 +499,8 @@ private fun ChatView(chat: Chat, viewModel: FeedViewModel, onDeletePost: (FeedPo
     var choosingPhoto by remember { mutableStateOf(false) }
     val photoPicker = rememberPhotoPicker(
         onPhoto = { path ->
-            viewModel.sendPhotoMessage(chat.with, path, text)
-            text = ""
+            val sent = text
+            viewModel.sendPhotoMessage(chat.with, path, sent) { text = text.removePrefix(sent) }
         },
         onError = {},
     )
@@ -552,7 +552,7 @@ private fun ChatView(chat: Chat, viewModel: FeedViewModel, onDeletePost: (FeedPo
                 if (viewModel.sending) {
                     CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(22.dp))
                 } else {
-                    Icon(Icons.Filled.PhotoCamera, contentDescription = stringResource(Res.string.chat_photo), tint = MaterialTheme.colorScheme.primary)
+                    Icon(Icons.Filled.PhotoCamera, contentDescription = stringResource(Res.string.chat_photo), tint = LocalAccent.current)
                 }
             }
             OutlinedTextField(
@@ -566,12 +566,13 @@ private fun ChatView(chat: Chat, viewModel: FeedViewModel, onDeletePost: (FeedPo
             )
             IconButton(
                 onClick = {
-                    viewModel.sendMessage(chat.with, text)
-                    text = ""
+                    // Cleared once it's really sent; anything typed meanwhile stays.
+                    val sent = text
+                    viewModel.sendMessage(chat.with, sent) { text = text.removePrefix(sent) }
                 },
-                enabled = text.isNotBlank(),
+                enabled = text.isNotBlank() && !viewModel.sendingText,
             ) {
-                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(Res.string.chat_send), tint = MaterialTheme.colorScheme.primary)
+                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(Res.string.chat_send), tint = LocalAccent.current)
             }
         }
     }

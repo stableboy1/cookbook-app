@@ -1,5 +1,6 @@
 package io.github.stableboy1.cookbook.ui.social
 
+import io.github.stableboy1.cookbook.ui.theme.LocalAccent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -46,14 +47,14 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import io.github.stableboy1.cookbook.ui.components.OutlinedButton
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import io.github.stableboy1.cookbook.ui.components.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -270,7 +271,7 @@ fun PersonScreen(
                                     }
                                 }
                                 incoming -> Button(
-                                    onClick = { scope.launch { runCatching { viewModel.social.accept(person) } } },
+                                    onClick = { viewModel.acceptFriend(person) },
                                     shape = MaterialTheme.shapes.large,
                                     modifier = wide,
                                 ) {
@@ -348,7 +349,7 @@ fun PersonScreen(
                 val shownTab = if (recipeTab) tab else 1
                 item(key = "tabs") {
                     if (recipeTab) {
-                        PrimaryTabRow(selectedTabIndex = tab, containerColor = MaterialTheme.colorScheme.background) {
+                        PrimaryTabRow(contentColor = LocalAccent.current, selectedTabIndex = tab, containerColor = MaterialTheme.colorScheme.background) {
                             Tab(selected = tab == 0, onClick = { tab = 0 }, text = {
                                 Text(stringResource(Res.string.person_recipes_tab, recipes?.size ?: 0))
                             })
@@ -447,7 +448,7 @@ fun PersonScreen(
             confirmButton = {
                 TextButton(onClick = {
                     removing = false
-                    scope.launch { runCatching { viewModel.social.remove(person) } }
+                    viewModel.removeFriend(person)
                 }) { Text(stringResource(Res.string.friend_remove)) }
             },
             dismissButton = { TextButton(onClick = { removing = false }) { Text(stringResource(Res.string.cancel)) } },

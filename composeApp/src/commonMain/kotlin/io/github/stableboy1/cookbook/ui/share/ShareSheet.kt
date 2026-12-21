@@ -14,7 +14,7 @@ import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedButton
+import io.github.stableboy1.cookbook.ui.components.OutlinedButton
 import androidx.compose.material.icons.filled.People
 import io.github.stableboy1.cookbook.resources.share_friends_open
 import androidx.compose.material3.ExperimentalMaterial3Api

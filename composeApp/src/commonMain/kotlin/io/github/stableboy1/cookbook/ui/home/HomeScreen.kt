@@ -1,5 +1,8 @@
 package io.github.stableboy1.cookbook.ui.home
 
+import io.github.stableboy1.cookbook.ui.components.LocalSwitchingLayout
+import io.github.stableboy1.cookbook.ui.components.CardCorners
+import androidx.compose.runtime.SideEffect
 import io.github.stableboy1.cookbook.ui.components.sharedElement
 import io.github.stableboy1.cookbook.ui.components.justSavedGlow
 import io.github.stableboy1.cookbook.ui.components.Motion
@@ -44,7 +47,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Backup
@@ -70,13 +72,13 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import io.github.stableboy1.cookbook.ui.components.OutlinedButton
 import io.github.stableboy1.cookbook.ui.components.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import io.github.stableboy1.cookbook.ui.components.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -106,7 +108,6 @@ import io.github.stableboy1.cookbook.resources.backup_later
 import io.github.stableboy1.cookbook.resources.backup_now
 import io.github.stableboy1.cookbook.resources.backup_reminder
 import io.github.stableboy1.cookbook.resources.clear_filter
-import io.github.stableboy1.cookbook.resources.collection_pick
 import io.github.stableboy1.cookbook.resources.favorite
 import io.github.stableboy1.cookbook.resources.feed_news_badge
 import io.github.stableboy1.cookbook.resources.feed_title
@@ -258,13 +259,19 @@ fun HomeScreen(
                     Button(
                         onClick = onAddRecipe,
                         shape = MaterialTheme.shapes.large,
-                        contentPadding = PaddingValues(horizontal = 24.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp),
                         interactionSource = addPress,
                         modifier = Modifier.weight(1f).height(60.dp).pressFeedback(addPress, lift = false),
                     ) {
                         Icon(Icons.Filled.Add, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
-                        Text(stringResource(Res.string.add_recipe), style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            stringResource(Res.string.add_recipe),
+                            style = MaterialTheme.typography.titleSmall,
+                            maxLines = 1,
+                            softWrap = false,
+                            autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = MaterialTheme.typography.titleSmall.fontSize),
+                        )
                     }
                     // Layout: each tap goes 2 per row -> 3 per row -> list -> 2 per row (remembered).
                     if (viewMode != null) {
@@ -314,15 +321,11 @@ fun HomeScreen(
             // A collection is open: pick recipes to put in it (or take out).
             val openCollection = collections.firstOrNull { it.id == filter.collectionId }
             AnimatedVisibility(openCollection != null) {
-                TextButton(
-                    onClick = { pickingFor = openCollection },
-                    modifier = Modifier.padding(start = 8.dp),
-                ) {
-                    Icon(Icons.AutoMirrored.Filled.PlaylistAdd, contentDescription = null, modifier = Modifier.size(20.dp))
-                    Text(
-                        stringResource(Res.string.collection_pick, openCollection?.name.orEmpty()),
-                        modifier = Modifier.padding(start = 8.dp),
-                    )
+                // Keeps the last collection while the row slides away.
+                var shown by remember { mutableStateOf<RecipeCollection?>(null) }
+                openCollection?.let { shown = it }
+                shown?.let { c ->
+                    OpenCollectionRow(c, onPick = { pickingFor = c }, onRename = { naming = c }, onDelete = { deleting = c })
                 }
             }
             AnimatedVisibility(filter.sheetCount > 0) {
@@ -356,6 +359,13 @@ fun HomeScreen(
                 BackupReminder(shown, onBackup = onSettings, onLater = viewModel::snoozeBackupReminder)
             }
             val list = recipes
+            SideEffect {
+                CardCorners.onHome = when (viewMode) {
+                    ViewMode.GRID3 -> CardCorners.ALL
+                    ViewMode.LIST -> CardCorners.LEFT
+                    else -> CardCorners.TOP
+                }
+            }
             when {
                 list == null || viewMode == null -> Unit
                 list.isEmpty() && filter.query.isBlank() && filter.count == 0 && filter.collectionId == null -> EmptyCookbook(onTryDemo = onTryDemo, onImportLink = onImportLink)
@@ -371,7 +381,11 @@ fun HomeScreen(
                     modifier = Modifier.fillMaxSize(),
                 ) { mode ->
                     val navAnimation = LocalNavAnimation.current
-                    CompositionLocalProvider(LocalNavAnimation provides if (transition.isRunning) this else navAnimation) {
+                    val switching = transition.isRunning
+                    CompositionLocalProvider(
+                        LocalNavAnimation provides if (switching) this else navAnimation,
+                        LocalSwitchingLayout provides switching,
+                    ) {
                         when (mode) {
                             ViewMode.GRID -> RecipeGrid(list, gridState, onOpenRecipe)
                             ViewMode.GRID3 -> CompactGrid(list, compactState, onOpenRecipe)
@@ -451,7 +465,7 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
         value = query,
         onValueChange = onQueryChange,
         singleLine = true,
-        placeholder = { Text(stringResource(Res.string.search_placeholder)) },
+        placeholder = { Text(stringResource(Res.string.search_placeholder), maxLines = 1, overflow = TextOverflow.Ellipsis) },
         leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
         trailingIcon = {
             if (query.isNotEmpty()) {
@@ -494,11 +508,11 @@ private fun RecipeGrid(recipes: List<RecipeSummary>, state: LazyGridState, onOpe
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
                 elevation = CardDefaults.cardElevation(defaultElevation = 1.dp, hoveredElevation = 6.dp),
             ) {
-                Box {
+                Box(Modifier.sharedRecipePhoto(recipe.id, CardCorners.TOP)) {
                     RecipeImage(
                         photoPath = recipe.photoPath,
                         contentDescription = null,
-                        modifier = Modifier.sharedRecipePhoto(recipe.id).fillMaxWidth().aspectRatio(1f),
+                        modifier = Modifier.fillMaxWidth().aspectRatio(1f),
                     )
                     if (recipe.isFavorite) FavoriteBadge(Modifier.align(Alignment.TopEnd).padding(8.dp))
                     if (recipe.vegetarian) VegetarianBadge(Modifier.align(Alignment.TopStart).padding(8.dp))
@@ -544,15 +558,14 @@ private fun CompactGrid(recipes: List<RecipeSummary>, state: LazyGridState, onOp
             Column(
                 Modifier
                     .animateItem()
-                    .clip(MaterialTheme.shapes.medium)
                     .clickable(interactionSource = press, indication = null) { onOpen(recipe.id) }
                     .pressFeedback(press),
             ) {
-                Box(Modifier.justSavedGlow(recipe.id, MaterialTheme.shapes.medium).clip(MaterialTheme.shapes.medium)) {
+                Box(Modifier.justSavedGlow(recipe.id, MaterialTheme.shapes.medium).sharedRecipePhoto(recipe.id, CardCorners.ALL).clip(MaterialTheme.shapes.medium)) {
                     RecipeImage(
                         photoPath = recipe.photoPath,
                         contentDescription = null,
-                        modifier = Modifier.sharedRecipePhoto(recipe.id).fillMaxWidth().aspectRatio(1f),
+                        modifier = Modifier.fillMaxWidth().aspectRatio(1f),
                     )
                     if (recipe.isFavorite) FavoriteBadge(Modifier.align(Alignment.TopEnd).padding(4.dp))
                 }
@@ -561,7 +574,7 @@ private fun CompactGrid(recipes: List<RecipeSummary>, state: LazyGridState, onOp
                     style = MaterialTheme.typography.labelLarge,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 4.dp, start = 2.dp, end = 2.dp).sharedElement("home-title-${recipe.id}"),
+                    modifier = Modifier.padding(start = 2.dp, top = 4.dp, end = 2.dp, bottom = 2.dp).sharedElement("home-title-${recipe.id}"),
                 )
             }
         }
@@ -590,7 +603,7 @@ private fun RecipeList(recipes: List<RecipeSummary>, state: LazyListState, onOpe
                     RecipeImage(
                         photoPath = recipe.photoPath,
                         contentDescription = null,
-                        modifier = Modifier.sharedRecipePhoto(recipe.id).size(84.dp),
+                        modifier = Modifier.sharedRecipePhoto(recipe.id, CardCorners.LEFT).size(84.dp),
                     )
                     Column(Modifier.weight(1f).padding(horizontal = 16.dp)) {
                         Text(

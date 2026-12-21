@@ -21,7 +21,7 @@ sealed interface DetailState {
 
 class DetailViewModel(
     val repository: RecipeRepository,
-    private val recipeId: Long,
+    val recipeId: Long,
 ) : ViewModel() {
 
     val state: StateFlow<DetailState> = repository.observeRecipe(recipeId)

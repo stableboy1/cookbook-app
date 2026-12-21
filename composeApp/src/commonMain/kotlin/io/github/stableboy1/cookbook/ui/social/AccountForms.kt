@@ -34,7 +34,7 @@ import io.github.stableboy1.cookbook.resources.confirm_have_code
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedButton
+import io.github.stableboy1.cookbook.ui.components.OutlinedButton
 import io.github.jan.supabase.compose.auth.composable.rememberSignInWithGoogle
 import io.github.stableboy1.cookbook.resources.account_google
 import io.github.stableboy1.cookbook.resources.account_or
@@ -47,7 +47,7 @@ import androidx.compose.material3.MaterialTheme
 import io.github.stableboy1.cookbook.ui.components.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import io.github.stableboy1.cookbook.ui.components.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
@@ -283,11 +283,11 @@ private fun ForgotPasswordDialog(initial: String, busy: Boolean, onSend: (String
             }
         },
         confirmButton = {
-            androidx.compose.material3.TextButton(onClick = { onSend(address) }, enabled = valid && !busy) {
+            io.github.stableboy1.cookbook.ui.components.TextButton(onClick = { onSend(address) }, enabled = valid && !busy) {
                 Text(stringResource(Res.string.password_send_code))
             }
         },
-        dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) } },
+        dismissButton = { io.github.stableboy1.cookbook.ui.components.TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) } },
     )
 }
 
@@ -319,12 +319,12 @@ private fun ResetPasswordDialog(email: String, busy: Boolean, onSave: (String, S
             }
         },
         confirmButton = {
-            androidx.compose.material3.TextButton(
+            io.github.stableboy1.cookbook.ui.components.TextButton(
                 onClick = { onSave(code, newPassword) },
                 enabled = !busy && code.length >= 6 && newPassword.length >= MIN_PASSWORD_LENGTH,
             ) { Text(stringResource(Res.string.password_reset_save)) }
         },
-        dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) } },
+        dismissButton = { io.github.stableboy1.cookbook.ui.components.TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) } },
     )
 }
 

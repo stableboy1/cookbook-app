@@ -1,5 +1,6 @@
 package io.github.stableboy1.cookbook.ui.importer
 
+import io.github.stableboy1.cookbook.ui.theme.LocalAccent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -13,7 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
+import io.github.stableboy1.cookbook.ui.components.OutlinedButton
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
@@ -45,7 +46,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import io.github.stableboy1.cookbook.ui.components.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import io.github.stableboy1.cookbook.ui.components.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -456,7 +457,7 @@ private fun PhotoTile(selected: Boolean, onClick: () -> Unit, content: @Composab
             Icon(
                 Icons.Filled.CheckCircle,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
+                tint = LocalAccent.current,
                 modifier = Modifier.align(Alignment.TopEnd).padding(4.dp).size(20.dp)
                     .background(MaterialTheme.colorScheme.surface, CircleShape),
             )

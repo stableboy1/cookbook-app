@@ -1,5 +1,9 @@
 package io.github.stableboy1.cookbook.ui.social
 
+import io.github.stableboy1.cookbook.ui.theme.LocalAccent
+import io.github.stableboy1.cookbook.resources.undo
+import io.github.stableboy1.cookbook.resources.comment_deleted
+import androidx.compose.material3.Surface
 import io.github.stableboy1.cookbook.ui.components.TappablePhoto
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
@@ -30,10 +34,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
+import io.github.stableboy1.cookbook.ui.components.OutlinedButton
 import io.github.stableboy1.cookbook.ui.components.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import io.github.stableboy1.cookbook.ui.components.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -97,12 +101,13 @@ internal fun CommentsSheet(post: FeedPost, viewModel: FeedViewModel, onDismiss: 
         Column(Modifier.padding(horizontal = 16.dp).imePadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(Res.string.comments_title, post.title), style = MaterialTheme.typography.titleLarge)
             LazyColumn(Modifier.weight(1f, fill = false).heightIn(max = 480.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                if (post.comments.isEmpty()) {
+                val comments = post.comments.filterNot { it.id in viewModel.hiddenComments || it.parentId in viewModel.hiddenComments }
+                if (comments.isEmpty()) {
                     item { Text(stringResource(Res.string.comments_empty), color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
                 // Replies sit under the comment they answer, oldest first.
-                val replies = post.comments.filter { it.parentId != null }.groupBy { it.parentId }
-                post.comments.filter { it.parentId == null }.forEach { comment ->
+                val replies = comments.filter { it.parentId != null }.groupBy { it.parentId }
+                comments.filter { it.parentId == null }.forEach { comment ->
                     item(key = comment.id) {
                         CommentRow(
                             comment = comment,
@@ -122,6 +127,22 @@ internal fun CommentsSheet(post: FeedPost, viewModel: FeedViewModel, onDismiss: 
                             onPerson = { if (!reply.mine) person = reply.author },
                             modifier = Modifier.animateItem().padding(start = 46.dp),
                         )
+                    }
+                }
+            }
+            // A snackbar would sit behind this sheet, so Undo has its own bar.
+            AnimatedVisibility(visible = viewModel.undoComment != null) {
+                Surface(
+                    shape = MaterialTheme.shapes.small,
+                    color = MaterialTheme.colorScheme.inverseSurface,
+                    contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 16.dp, end = 4.dp)) {
+                        Text(stringResource(Res.string.comment_deleted), modifier = Modifier.weight(1f))
+                        TextButton(onClick = viewModel::undoDeleteComment) {
+                            Text(stringResource(Res.string.undo), color = MaterialTheme.colorScheme.inversePrimary)
+                        }
                     }
                 }
             }
@@ -183,7 +204,7 @@ internal fun CommentsSheet(post: FeedPost, viewModel: FeedViewModel, onDismiss: 
                         },
                         enabled = text.isNotBlank(),
                     ) {
-                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(Res.string.comment_send), tint = MaterialTheme.colorScheme.primary)
+                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(Res.string.comment_send), tint = LocalAccent.current)
                     }
                 }
             }
@@ -225,7 +246,7 @@ private fun CommentRow(
                     Text(
                         "  🍳 " + stringResource(Res.string.made_it_badge),
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = LocalAccent.current,
                     )
                 }
                 Text("  · " + timeAgo(comment.createdAt), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

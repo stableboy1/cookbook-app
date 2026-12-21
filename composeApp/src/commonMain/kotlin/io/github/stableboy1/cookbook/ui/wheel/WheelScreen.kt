@@ -49,11 +49,11 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import io.github.stableboy1.cookbook.ui.components.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import io.github.stableboy1.cookbook.ui.components.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -75,7 +75,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -233,7 +232,7 @@ fun WheelScreen(
                 .padding(bottom = 24.dp),
         ) {
             Text(stringResource(Res.string.wheel_only), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ChoiceChip(choices.vegetarian, stringResource(Res.string.vegetarian), Icons.Filled.Eco, !busy) {
                     viewModel.update(choices.copy(vegetarian = !choices.vegetarian))
                 }
@@ -249,7 +248,7 @@ fun WheelScreen(
             }
 
             Text(stringResource(Res.string.wheel_count_title), style = MaterialTheme.typography.titleSmall)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.Center) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                 ChoiceChip(viewModel.count == 1, stringResource(Res.string.wheel_count_one), null, !busy) { viewModel.chooseCount(1) }
                 ChoiceChip(viewModel.count == 5, stringResource(Res.string.wheel_count_days, 5), null, !busy) { viewModel.chooseCount(5) }
                 ChoiceChip(viewModel.count == 7, stringResource(Res.string.wheel_count_days, 7), null, !busy) { viewModel.chooseCount(7) }
@@ -396,6 +395,7 @@ private fun ChoiceChip(
 @Composable
 private fun Wheel(slices: List<RecipeSummary>, rotation: Float, modifier: Modifier = Modifier) {
     val measurer = rememberTextMeasurer()
+    val label = MaterialTheme.typography.labelMedium
     val pointer = Color(0xFFC0392B)
     val hub = MaterialTheme.colorScheme.surfaceContainerLowest
     val empty = MaterialTheme.colorScheme.surfaceContainerHigh
@@ -416,7 +416,7 @@ private fun Wheel(slices: List<RecipeSummary>, rotation: Float, modifier: Modifi
                         val maxW = (radius * 0.68f).toInt()
                         val layout = measurer.measure(
                             r.title,
-                            style = TextStyle(color = fg, fontSize = 12.sp, fontWeight = FontWeight.SemiBold),
+                            style = label.copy(color = fg),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             constraints = Constraints(maxWidth = maxW),

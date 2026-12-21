@@ -444,6 +444,68 @@
     return null;
   }
 
+  // ---------- updates ----------
+  // An iPhone/iPad keeps a Home Screen app in memory for days, so a new version used to need a force
+  // close (sometimes two). The app now asks the site for the newest build itself, at the start and each
+  // time you come back to it. Still loading: it restarts with the new files. In use: a bar with one button.
+  const buildOf = (v) => parseInt((/(\d+)$/.exec(String(v || '')) || [])[1], 10);
+  // Past the browser's own cache for the files with a fixed name (the rest have a new name in each build).
+  function applyUpdate() {
+    const files = ['./', 'index.html', 'version.js', 'cookbook-web.js', 'cookbook.js', 'db-worker.mjs'];
+    return Promise.all(files.map((f) => fetch(f, { cache: 'reload' }).then((r) => r.arrayBuffer()))).then(() => location.reload());
+  }
+  function updateBar(build) {
+    document.getElementById('cookbook-update')?.remove();
+    const nl = /^nl/i.test(navigator.language);
+    const bar = document.createElement('div');
+    bar.id = 'cookbook-update';
+    bar.setAttribute('role', 'status');
+    bar.style.cssText = 'position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top, 0px) + 8px);z-index:12;max-width:30em;margin:0 auto;' +
+      'display:flex;align-items:center;gap:8px;padding:8px 8px 8px 16px;border-radius:20px;background:#3E5A3B;color:#fff;' +
+      'font:15px -apple-system,system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.25)';
+    const text = document.createElement('span');
+    text.textContent = nl ? 'Er is een nieuwe versie van Yummi.' : 'There’s a new version of Yummi.';
+    text.style.cssText = 'flex:1;line-height:1.3';
+    const go = document.createElement('button');
+    go.textContent = nl ? 'Bijwerken' : 'Update';
+    go.style.cssText = 'min-height:44px;padding:0 18px;border:0;border-radius:22px;background:#FEF8E2;color:#22351F;font:600 15px -apple-system,system-ui,sans-serif';
+    go.onclick = () => {
+      go.disabled = true;
+      go.textContent = '…';
+      applyUpdate().catch(() => updateBar(build)); // no connection: the button comes back
+    };
+    const close = document.createElement('button');
+    close.textContent = '✕';
+    close.setAttribute('aria-label', 'Later');
+    close.style.cssText = 'width:44px;min-height:44px;padding:0;border:0;background:none;color:#fff;font-size:17px';
+    close.onclick = () => { bar.remove(); laterBuild = build; };
+    bar.append(text, go, close);
+    document.documentElement.appendChild(bar);
+  }
+  let laterBuild = 0, checkedAt = 0;
+  async function checkForUpdate(retry) {
+    const mine = buildOf(globalThis.cookbookVersion);
+    if (!mine || Date.now() - checkedAt < 30000 && !retry) return;
+    checkedAt = Date.now();
+    try {
+      const res = await fetch('version.js?fresh=' + Date.now(), { cache: 'no-store' });
+      const newest = res.ok ? buildOf((/"([^"]+)"/.exec(await res.text()) || [])[1]) : 0;
+      if (!(newest > mine) || newest === laterBuild) return;
+      // Once per build: if the restart still shows old files, the bar takes over instead of a loop.
+      const key = 'cookbook-updated-to';
+      if (!globalThis.cookbookStarted && sessionStorage.getItem(key) !== String(newest)) {
+        sessionStorage.setItem(key, String(newest));
+        await applyUpdate();
+      } else updateBar(newest);
+    } catch (e) {
+      // Just back from the background the connection can need a moment.
+      if (!retry) setTimeout(() => checkForUpdate(true), 5000);
+    }
+  }
+  checkForUpdate();
+  addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkForUpdate(); });
+  addEventListener('focus', () => checkForUpdate());
+
   // ---------- push notifications (Web Push; on iPhone/iPad only from the Home Screen) ----------
   // Which screen a tapped notification asked for: from the address (new window) or the worker.
   let pendingOpen = null;

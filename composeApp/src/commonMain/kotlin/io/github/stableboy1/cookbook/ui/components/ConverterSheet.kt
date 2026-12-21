@@ -1,5 +1,6 @@
 package io.github.stableboy1.cookbook.ui.components
 
+import io.github.stableboy1.cookbook.ui.theme.LocalAccent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -94,7 +95,7 @@ fun ConverterSheet(onDismiss: () -> Unit) {
                 "= $result",
                 style = MaterialTheme.typography.displaySmall,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary,
+                color = LocalAccent.current,
             )
             Text(
                 stringResource(Res.string.converter_cup_note),

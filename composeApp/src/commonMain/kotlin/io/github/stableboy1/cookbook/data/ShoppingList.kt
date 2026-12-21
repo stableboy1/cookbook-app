@@ -37,7 +37,11 @@ object ShoppingList {
      */
     fun combine(items: List<ShoppingItemEntity>, unitLabel: (String) -> String = { it }): List<ShoppingLine> {
         val groups = LinkedHashMap<String, MutableList<ShoppingItemEntity>>()
-        for (item in items) {
+        for (original in items) {
+            // Recipes that write "avocado's 2" count along with "2 avocado's".
+            val item = if (original.quantity.isBlank() && original.unit.isBlank()) {
+                IngredientParser.amountAtEnd(original.name)?.let { original.copy(quantity = it.quantity, unit = it.unit, name = it.name) } ?: original
+            } else original
             val dim = dimension(item.unit)
             groups.getOrPut(nameKey(item.name) + "|" + dim) { mutableListOf() }.add(item)
         }

@@ -1,5 +1,7 @@
 package io.github.stableboy1.cookbook.ui.edit
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.text.TextAutoSize
 import io.github.stableboy1.cookbook.ui.report.showError
 import io.github.stableboy1.cookbook.ui.components.popIn
 import androidx.compose.runtime.key
@@ -92,7 +94,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.InputChipDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import io.github.stableboy1.cookbook.ui.components.OutlinedButton
 import io.github.stableboy1.cookbook.ui.components.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
@@ -115,7 +117,7 @@ import io.github.stableboy1.cookbook.resources.video_paste_hint
 import io.github.stableboy1.cookbook.resources.video_paste_field
 import io.github.stableboy1.cookbook.resources.video_paste_fill
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import io.github.stableboy1.cookbook.ui.components.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -394,7 +396,9 @@ private fun StepIndicator(current: Int, onSelect: (Int) -> Unit) {
                     style = MaterialTheme.typography.labelSmall,
                     color = if (active) LocalAccent.current else MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    softWrap = false,
+                    // Small phones: a little smaller instead of cut off.
+                    autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = MaterialTheme.typography.labelSmall.fontSize, stepSize = 0.5.sp),
                     modifier = Modifier.padding(top = 4.dp),
                 )
             }
@@ -591,12 +595,12 @@ private fun BasicsStep(viewModel: EditViewModel, onTakePicture: () -> Unit, onPi
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Button(onClick = onTakePicture, modifier = Modifier.weight(1f).height(56.dp)) {
+            Button(onClick = onTakePicture, contentPadding = PaddingValues(horizontal = 12.dp), modifier = Modifier.weight(1f).height(56.dp)) {
                 Icon(Icons.Filled.PhotoCamera, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(Res.string.photo_take), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            OutlinedButton(onClick = onPickFromGallery, modifier = Modifier.weight(1f).height(56.dp)) {
+            OutlinedButton(onClick = onPickFromGallery, contentPadding = PaddingValues(horizontal = 12.dp), modifier = Modifier.weight(1f).height(56.dp)) {
                 Icon(Icons.Filled.PhotoLibrary, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(Res.string.photo_from_gallery), maxLines = 1, overflow = TextOverflow.Ellipsis)

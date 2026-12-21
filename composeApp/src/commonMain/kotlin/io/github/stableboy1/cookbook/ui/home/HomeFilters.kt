@@ -1,5 +1,11 @@
 package io.github.stableboy1.cookbook.ui.home
 
+import io.github.stableboy1.cookbook.resources.more_options
+import io.github.stableboy1.cookbook.resources.collection_pick
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import io.github.stableboy1.cookbook.resources.continue_close
 import androidx.compose.material3.IconButton
 import androidx.compose.ui.draw.clipToBounds
@@ -52,9 +58,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import io.github.stableboy1.cookbook.ui.components.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import io.github.stableboy1.cookbook.ui.components.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -129,8 +136,8 @@ internal fun homeChipColors() = FilterChipDefaults.filterChipColors(
 
 /**
  * The one row under the search bar: Filter button, All recipes, Favorites, each collection
- * and "+ New collection". Tags live in the Filter sheet, so the row stays short however
- * many tags there are. Long-press a collection to rename or delete it.
+ * and a fixed + for a new collection. Tags live in the Filter sheet, so the row stays short
+ * however many tags there are. Rename or delete a collection: open it and tap ⋮, or long-press it.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -145,10 +152,16 @@ internal fun CollectionRow(
     onDelete: (RecipeCollection) -> Unit,
 ) {
     val rowState = androidx.compose.foundation.lazy.rememberLazyListState()
+    // A collection opened from elsewhere (just made, say) scrolls into view.
+    LaunchedEffect(filter.collectionId, collections.size) {
+        val index = collections.indexOfFirst { it.id == filter.collectionId }
+        if (index >= 0 && rowState.layoutInfo.visibleItemsInfo.none { it.index == index + 3 }) rowState.animateScrollToItem(index + 3)
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
     LazyRow(
         state = rowState,
         // A soft fade at the right edge shows that more chips are hidden there.
-        modifier = Modifier.fadeEnd(rowState.canScrollForward),
+        modifier = Modifier.weight(1f).fadeEnd(rowState.canScrollForward),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -221,11 +234,43 @@ internal fun CollectionRow(
                 }
             }
         }
-        item(key = "new") {
-            TextButton(onClick = onNewCollection, modifier = Modifier.height(40.dp)) {
-                Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(4.dp))
-                Text(stringResource(Res.string.collection_new))
+    }
+        IconButton(onClick = onNewCollection, modifier = Modifier.padding(end = 8.dp)) {
+            Icon(Icons.Filled.Add, contentDescription = stringResource(Res.string.collection_new), tint = LocalAccent.current)
+        }
+    }
+}
+
+/** Under the chips while a collection is open: put recipes in it, or rename or delete it behind ⋮. */
+@Composable
+internal fun OpenCollectionRow(collection: RecipeCollection, onPick: () -> Unit, onRename: () -> Unit, onDelete: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+        TextButton(onClick = onPick, modifier = Modifier.weight(1f, fill = false)) {
+            Icon(Icons.AutoMirrored.Filled.PlaylistAdd, contentDescription = null, modifier = Modifier.size(20.dp))
+            Text(
+                stringResource(Res.string.collection_pick, collection.name),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(start = 8.dp),
+            )
+        }
+        Spacer(Modifier.weight(0.01f))
+        Box {
+            var menu by remember { mutableStateOf(false) }
+            IconButton(onClick = { menu = true }) {
+                Icon(Icons.Filled.MoreVert, contentDescription = stringResource(Res.string.more_options))
+            }
+            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(Res.string.rename)) },
+                    leadingIcon = { Icon(Icons.Filled.Edit, contentDescription = null) },
+                    onClick = { menu = false; onRename() },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(Res.string.collection_delete)) },
+                    leadingIcon = { Icon(Icons.Filled.Delete, contentDescription = null) },
+                    onClick = { menu = false; onDelete() },
+                )
             }
         }
     }
@@ -246,7 +291,7 @@ internal fun ActiveFilters(
 ) {
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalArrangement = Arrangement.spacedBy(0.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
     ) {
         @Composable
@@ -316,7 +361,7 @@ internal fun FilterSheet(
                 if (filter.sheetCount > 0) TextButton(onClick = onClear) { Text(stringResource(Res.string.clear_filters)) }
             }
 
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
                 FilterChip(
                     selected = filter.vegetarianOnly,
                     onClick = onVegetarian,
@@ -328,7 +373,7 @@ internal fun FilterSheet(
             }
 
             SectionTitle(stringResource(Res.string.filter_rating))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(3, 4, 5).forEach { n ->
                     FilterChip(
                         selected = filter.minRating == n,
@@ -344,7 +389,7 @@ internal fun FilterSheet(
             }
 
             SectionTitle(stringResource(Res.string.filter_time))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(15, 30, 60, -1).forEach { t ->
                     FilterChip(
                         selected = filter.maxTime == t,
@@ -358,7 +403,7 @@ internal fun FilterSheet(
             }
 
             SectionTitle(stringResource(Res.string.difficulty_title))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(1, 2, 3).forEach { d ->
                     FilterChip(
                         selected = d in filter.difficulties,
@@ -390,7 +435,7 @@ internal fun FilterSheet(
                     .sortedByDescending { it.id in filter.tagIds }
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(0.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     shown.forEach { tag ->
                         val on = tag.id in filter.tagIds
@@ -408,7 +453,7 @@ internal fun FilterSheet(
             }
 
             SectionTitle(stringResource(Res.string.menu_sort))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(
                     RecipeSort.FAVORITES_FIRST to Res.string.sort_favorites_first,
                     RecipeSort.NEWEST_FIRST to Res.string.sort_newest_first,
@@ -506,7 +551,7 @@ internal fun DeleteCollectionDialog(name: String, onDelete: () -> Unit, onDismis
         onDismissRequest = onDismiss,
         title = { Text(stringResource(Res.string.collection_delete)) },
         text = { Text(stringResource(Res.string.collection_delete_body, name)) },
-        confirmButton = { TextButton(onClick = onDelete) { Text(stringResource(Res.string.delete)) } },
+        confirmButton = { TextButton(onClick = onDelete) { Text(stringResource(Res.string.delete), color = MaterialTheme.colorScheme.error) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) } },
     )
 }

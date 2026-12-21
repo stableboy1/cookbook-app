@@ -1,5 +1,6 @@
 package io.github.stableboy1.cookbook.ui.components
 
+import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,6 +29,7 @@ fun SwitchRow(
     onCheckedChange: (Boolean) -> Unit,
     icon: ImageVector? = null,
     modifier: Modifier = Modifier,
+    sidePadding: Dp = 20.dp,
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -36,7 +38,7 @@ fun SwitchRow(
             .fillMaxWidth()
             .heightIn(min = 64.dp)
             .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
-            .padding(horizontal = 20.dp, vertical = 8.dp),
+            .padding(horizontal = sidePadding, vertical = 8.dp),
     ) {
         if (icon != null) Icon(icon, contentDescription = null, tint = LocalAccent.current)
         Column(Modifier.weight(1f)) {

@@ -1,5 +1,7 @@
 package io.github.stableboy1.cookbook.ui.social
 
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.Job
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -37,15 +39,11 @@ import io.github.stableboy1.cookbook.social.SocialException
 import io.github.stableboy1.cookbook.social.SocialProblem
 import io.github.stableboy1.cookbook.social.SocialService
 import io.github.jan.supabase.compose.auth.composable.NativeSignInResult
-import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 
-@OptIn(FlowPreview::class)
 /** Shared by the Friends and Profile screens: runs server calls and reports what happened. */
 class SocialViewModel(
     val social: SocialService,
@@ -70,7 +68,13 @@ class SocialViewModel(
         private set
     var results by mutableStateOf<List<Profile>>(emptyList())
         private set
-    private val queryFlow = MutableStateFlow("")
+    /** Still looking: "nobody found" waits until the answer is in. */
+    var searching by mutableStateOf(false)
+        private set
+    /** Why the last search didn't work (e.g. no internet), or null. */
+    var searchProblem by mutableStateOf<StringResource?>(null)
+        private set
+    private var searchJob: Job? = null
 
     /** Photo picked for the profile, waiting to be framed. */
     var adjustingPhoto by mutableStateOf<String?>(null)
@@ -80,18 +84,27 @@ class SocialViewModel(
     var newAccountPhoto by mutableStateOf<String?>(null)
         private set
 
-    init {
-        viewModelScope.launch {
-            queryFlow.debounce(350).collect { q ->
-                results = runCatching { social.search(q) }.getOrElse { emptyList() }
-            }
-        }
-    }
-
     fun search(value: String) {
         query = value
-        queryFlow.value = value
-        if (value.trim().length < 2) results = emptyList()
+        searchJob?.cancel()
+        if (value.trim().length < 2) {
+            results = emptyList()
+            searching = false
+            searchProblem = null
+            return
+        }
+        searching = true
+        searchJob = viewModelScope.launch {
+            delay(350)
+            try {
+                results = social.search(value)
+                searchProblem = null
+            } catch (e: SocialException) {
+                results = emptyList()
+                searchProblem = e.problem.message()
+            }
+            searching = false
+        }
     }
 
     /** The last refresh failed for lack of internet (shown as a calm banner). */

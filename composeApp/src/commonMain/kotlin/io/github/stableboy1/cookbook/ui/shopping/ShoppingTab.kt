@@ -1,8 +1,16 @@
 package io.github.stableboy1.cookbook.ui.shopping
 
+import io.github.stableboy1.cookbook.resources.shopping_remove_item
+import io.github.stableboy1.cookbook.resources.shopping_options
+import io.github.stableboy1.cookbook.resources.edit
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxHeight
 import io.github.stableboy1.cookbook.resources.cancel
 import io.github.stableboy1.cookbook.resources.save
-import io.github.stableboy1.cookbook.resources.shopping_edit
 import io.github.stableboy1.cookbook.resources.shopping_edit_hint
 import io.github.stableboy1.cookbook.resources.shopping_edit_title
 import io.github.stableboy1.cookbook.resources.aisle_bakery
@@ -77,10 +85,10 @@ import androidx.compose.material3.InputChip
 import androidx.compose.material3.InputChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
+import io.github.stableboy1.cookbook.ui.components.OutlinedButton
 import io.github.stableboy1.cookbook.ui.components.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import io.github.stableboy1.cookbook.ui.components.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -112,7 +120,6 @@ import io.github.stableboy1.cookbook.resources.shopping_empty
 import io.github.stableboy1.cookbook.resources.shopping_for
 import io.github.stableboy1.cookbook.resources.shopping_picker_title
 import io.github.stableboy1.cookbook.resources.shopping_recipes
-import io.github.stableboy1.cookbook.resources.shopping_remove
 import io.github.stableboy1.cookbook.resources.shopping_remove_recipe
 import io.github.stableboy1.cookbook.ui.components.RecipeImage
 import io.github.stableboy1.cookbook.ui.components.unitLabels
@@ -313,7 +320,7 @@ private fun LineRow(line: ShoppingLine, modifier: Modifier, onToggle: () -> Unit
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 56.dp)
+            .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = tap)
             .padding(start = 4.dp),
@@ -322,44 +329,57 @@ private fun LineRow(line: ShoppingLine, modifier: Modifier, onToggle: () -> Unit
             Icon(
                 if (on) Icons.Filled.CheckCircle else Icons.Outlined.Circle,
                 contentDescription = null,
-                tint = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                tint = if (on) LocalAccent.current else MaterialTheme.colorScheme.outlineVariant,
                 modifier = Modifier.size(24.dp),
             )
         }
         // One pen stroke across amount and name: the amount gets the first part of it.
+        // The amount column has a fixed width, so all names start at the same place.
         val hasAmount = line.amount.isNotBlank()
-        if (hasAmount) {
-            PenStrikeText(
-                line.amount,
-                progress = if (hasAmount) (strike / 0.35f).coerceIn(0f, 1f) else 0f,
-                color = color,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(start = 12.dp).widthIn(min = 72.dp, max = 140.dp),
-            )
-        }
-        Column(Modifier.weight(1f).padding(start = 12.dp)) {
-            PenStrikeText(
-                line.name,
-                progress = if (hasAmount) ((strike - 0.35f) / 0.65f).coerceIn(0f, 1f) else strike,
-                color = color,
-            )
-            if (line.recipes.isNotEmpty()) {
-                Text(
-                    stringResource(Res.string.shopping_for, line.recipes.joinToString(", ")),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+        PenStrikeText(
+            line.amount,
+            progress = if (hasAmount) (strike / 0.35f).coerceIn(0f, 1f) else 0f,
+            color = color,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(start = 12.dp).width(76.dp),
+        )
+        PenStrikeText(
+            line.name,
+            progress = if (hasAmount) ((strike - 0.35f) / 0.65f).coerceIn(0f, 1f) else strike,
+            color = color,
+            modifier = Modifier.weight(1f).padding(start = 8.dp, top = 6.dp, bottom = 6.dp),
+        )
+        Box {
+            var menu by remember { mutableStateOf(false) }
+            IconButton(onClick = { menu = true }) {
+                Icon(
+                    Icons.Filled.MoreVert,
+                    contentDescription = stringResource(Res.string.shopping_options, line.name),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                 )
             }
-        }
-        if (onEdit != null) {
-            IconButton(onClick = onEdit) {
-                Icon(Icons.Outlined.Edit, contentDescription = stringResource(Res.string.shopping_edit, line.name), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                if (line.recipes.isNotEmpty()) {
+                    Text(
+                        stringResource(Res.string.shopping_for, line.recipes.joinToString(", ")),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.widthIn(max = 260.dp).padding(horizontal = 12.dp, vertical = 8.dp),
+                    )
+                }
+                if (onEdit != null) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(Res.string.edit)) },
+                        leadingIcon = { Icon(Icons.Outlined.Edit, contentDescription = null) },
+                        onClick = { menu = false; onEdit() },
+                    )
+                }
+                DropdownMenuItem(
+                    text = { Text(stringResource(Res.string.shopping_remove_item)) },
+                    leadingIcon = { Icon(Icons.Filled.Close, contentDescription = null) },
+                    onClick = { menu = false; onDelete() },
+                )
             }
-        }
-        IconButton(onClick = onDelete) {
-            Icon(Icons.Filled.Close, contentDescription = stringResource(Res.string.shopping_remove, line.name), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -373,12 +393,13 @@ private fun RecipesPicker(viewModel: ShoppingViewModel, onAdd: (Set<Long>) -> Un
     var selected by rememberSaveable { mutableStateOf(setOf<Long>()) }
     val filter = viewModel.pickerFilter
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.padding(horizontal = 16.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Always the same height, so the sheet doesn't jump while you search.
+        Column(Modifier.fillMaxHeight(0.9f).padding(horizontal = 16.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(Res.string.shopping_picker_title), style = MaterialTheme.typography.titleLarge, color = LocalAccent.current)
             OutlinedTextField(
                 value = filter.query,
                 onValueChange = { viewModel.pickerFilter = filter.copy(query = it) },
-                placeholder = { Text(stringResource(Res.string.search_placeholder)) },
+                placeholder = { Text(stringResource(Res.string.search_placeholder), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
                 singleLine = true,
                 shape = CircleShape,
@@ -400,7 +421,7 @@ private fun RecipesPicker(viewModel: ShoppingViewModel, onAdd: (Set<Long>) -> Un
                     }
                 }
             }
-            LazyColumn(Modifier.fillMaxWidth().heightIn(max = 420.dp)) {
+            LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
                 items(recipes, key = { it.id }) { recipe ->
                     val on = recipe.id in selected
                     Row(

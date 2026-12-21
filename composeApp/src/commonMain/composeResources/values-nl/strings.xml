@@ -22,7 +22,7 @@
     <string name="more_options">Meer opties</string>
     <string name="chat_photo">Foto sturen</string>
     <string name="delete_recipe">Recept verwijderen</string>
-    <string name="search_placeholder">Zoek recepten of ingrediënten</string>
+    <string name="search_placeholder">Zoek recept of ingrediënt</string>
     <string name="search_clear">Zoekopdracht wissen</string>
     <string name="filter_favorites">Favorieten</string>
     <string name="favorite">Favoriet</string>
@@ -68,7 +68,7 @@
     <string name="export_hint">Bewaar een back-up met foto’s</string>
     <string name="share_backup">Back-up delen</string>
     <string name="share_backup_hint">Stuur een back-up per mail of naar Drive</string>
-    <string name="import_hint">Uit een back-up of het demobestand</string>
+    <string name="import_hint">Uit een back-upbestand van Yummi</string>
     <string name="backup_share_subject">Back-up van Yummi</string>
     <string name="backup_share_body">Een back-up van %1$d recepten, met foto’s. Terugzetten: open de app, Instellingen, Recepten importeren, en kies dit bestand.</string>
     <string name="share_chooser_backup">Back-up sturen via</string>
@@ -160,9 +160,9 @@
     <string name="title">Titel</string>
     <string name="title_required">Geef een titel om het recept te bewaren</string>
     <string name="ingredients_hint">Hoeveelheid en eenheid zijn optioneel, bv. “1/2” of “een snuifje”.</string>
-    <string name="ingredient_quantity">Hoev.</string>
-    <string name="ingredient_unit">Eenheid</string>
-    <string name="ingredient_name">Ingrediënt</string>
+    <string name="ingredient_quantity">bv. 2</string>
+    <string name="ingredient_unit">Maat</string>
+    <string name="ingredient_name">Naam</string>
     <string name="unit_none">Geen eenheid</string>
     <string name="unit_tbsp">el</string>
     <string name="unit_cup">kop</string>
@@ -194,7 +194,7 @@
     <string name="ingredient_free_placeholder">bv. 2 teentjes look, geplet</string>
     <string name="extra_info_hint">Tips, waarschuwingen of serveerideeën. Staat onder de stappen.</string>
     <string name="extra_info_placeholder">bv. Laat de kip minstens 15 minuten garen.</string>
-    <string name="add_ingredient">Ingrediënt toevoegen</string>
+    <string name="add_ingredient">Ingrediënt</string>
     <string name="step_placeholder">Beschrijf deze stap</string>
     <string name="add_step">Stap toevoegen</string>
     <string name="tags_hint">Met tags vind je recepten later terug, bv. Avondeten, Vegetarisch, Snel.</string>
@@ -343,7 +343,7 @@
     <string name="chats_tab">Chats</string>
     <string name="chats_you">Jij:</string>
     <string name="chats_empty">Nog geen chats. Recepten die je rechtstreeks naar een vriend stuurt, of die jij krijgt, komen hier en niet op de Feed.</string>
-    <string name="scale_label">Hoeveelheden</string>
+    <string name="scale_label">Porties</string>
     <string name="cook_start">Begin met koken</string>
     <string name="cook_stop">Stop met koken</string>
     <string name="cook_step_of">Stap %1$d van %2$d</string>
@@ -514,13 +514,11 @@
     <string name="shopping_for">Voor %1$s</string>
     <string name="shopping_picker_title">Kies recepten</string>
     <string name="shopping_recipes">Recepten op de lijst</string>
-    <string name="shopping_remove">%1$s verwijderen</string>
     <string name="shopping_remove_recipe">%1$s van de lijst halen</string>
     <string name="shopping_add_recipe">Op boodschappenlijst</string>
     <string name="shopping_added">Toegevoegd aan je boodschappenlijst</string>
     <string name="shopping_open">Openen</string>
     <string name="shopping_share">Lijst delen</string>
-    <string name="shopping_clear_all">Hele lijst wissen</string>
     <string name="plan_pick_title">Welke dag?</string>
     <string name="plan_view_week">Week</string>
     <string name="plan_view_month">Maand</string>
@@ -565,7 +563,7 @@
     <string name="text_size_large">Groter</string>
     <string name="made_it_without_photo">Posten zonder foto</string>
     <string name="feed_new_post">Nieuw bericht</string>
-    <string name="welcome_title_1">Welkom in je kookboek</string>
+    <string name="welcome_title_1">Welkom bij Yummi</string>
     <string name="welcome_body_1">Al je recepten op één gezellige plek. Ze blijven op dit toestel en werken ook offline.</string>
     <string name="welcome_title_2">Recepten toevoegen zoals jij wilt</string>
     <string name="welcome_body_2">Voeg er een toe in een paar korte stappen (alleen een titel is nodig), of importeer hem via een link van een website.</string>
@@ -645,7 +643,6 @@
         <item>Een slimmere boodschappenlijst: alles staat per afdeling (groenten, zuivel…), dezelfde dingen worden opgeteld (2 uien + 1 ui = 3 uien), en met het potloodje pas je een item aan.</item>
         <item>Werkt iets niet? Tik op ⚙ Instellingen (rechtsboven op Home) → Hulp → Probleem melden. Of tik op Melden bij een foutmelding.</item>
     </string-array>
-    <string name="shopping_edit">%1$s aanpassen</string>
     <string name="shopping_edit_title">Item aanpassen</string>
     <string name="shopping_edit_hint">Typ de hoeveelheid en de naam, bijvoorbeeld “3 uien” of “500 gr gehakt”.</string>
     <string name="aisle_produce">Groenten &amp; fruit</string>
@@ -682,4 +679,18 @@
     <string name="welcome_social_create">Maak een gratis account</string>
     <string name="welcome_social_have_account">Ik heb al een account</string>
     <string name="profile_showcase_hint">Tot 3 gerechten die vrienden als eerste op je pagina zien.</string>
+    <string name="cook_continue">Verder bij stap %1$d</string>
+    <string name="comment_deleted">Reactie verwijderd</string>
+    <string name="shopping_options">Opties voor %1$s</string>
+    <string name="shopping_remove_item">Verwijderen</string>
+    <string name="shopping_removed_one">“%1$s” verwijderd</string>
+    <string name="shopping_removed_more">%1$d items verwijderd</string>
+    <string-array name="whats_new_3">
+        <item>Koken: ga terug naar het recept en kook verder bij de stap waar je was. Meer tijden in een stap starten een timer, zoals “een half uurtje”.</item>
+        <item>Ongedaan maken als je een reactie of iets van de boodschappenlijst verwijdert.</item>
+        <item>Boodschappenlijst: één regel per item. Tik op ⋮ om het aan te passen of te verwijderen.</item>
+        <item>Receptpagina: de ingrediënten staan hoger, en de naam blijft bovenaan staan als je scrolt.</item>
+        <item>Home: tik op + naast de filters voor een nieuwe collectie. Open een collectie en tik op ⋮ om ze te hernoemen of te verwijderen.</item>
+        <item>iPhone en iPad: een nieuwe versie laadt nu vanzelf, of met één tik op Bijwerken. App geforceerd sluiten hoeft niet meer.</item>
+    </string-array>
 </resources>

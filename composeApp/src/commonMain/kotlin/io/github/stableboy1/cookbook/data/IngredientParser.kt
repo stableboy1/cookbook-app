@@ -10,6 +10,8 @@ object IngredientParser {
     private val structured = Regex("""^($quantity)\s*([A-Za-z]+)\.?(?:\s+(.*))?$""")
     private val quantityOnly = Regex("""^($quantity)\s+(.+)$""")
 
+    private val amountLast = Regex("""^(.*\p{L}.*?)\s+($quantity)\s*([A-Za-z]+)?\.?$""")
+
     /** Spellings people use, mapped to the units in the dropdown. */
     private val units = mapOf(
         "g" to "gr", "gr" to "gr", "gram" to "gr", "grams" to "gr",
@@ -52,5 +54,17 @@ object IngredientParser {
             return Ingredient(m.groupValues[1].trim(), "", m.groupValues[2].trim())
         }
         return Ingredient("", "", line)
+    }
+
+    /**
+     * "Avocado's 2" and "milk 200 ml": the amount after the name. Null when there is none, or when the
+     * number belongs to the name ("flour 00", "bloem type 55").
+     */
+    fun amountAtEnd(line: String): Ingredient? {
+        val m = amountLast.matchEntire(line.trim()) ?: return null
+        val (name, amount, word) = m.destructured
+        val unit = if (word.isEmpty()) "" else units[word.lowercase()] ?: return null
+        if (unit.isEmpty() && (amount.startsWith("0") || (amount.toIntOrNull() ?: 0) > 24)) return null
+        return Ingredient(amount.trim(), unit, name.trim().trimEnd(',', ':'))
     }
 }

@@ -1,5 +1,6 @@
 package io.github.stableboy1.cookbook.ui.settings
 
+import androidx.compose.foundation.layout.ColumnScope
 import io.github.stableboy1.cookbook.platform.PushException
 import io.github.stableboy1.cookbook.platform.PushProblem
 import io.github.stableboy1.cookbook.social.PushNotifications
@@ -62,7 +63,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import io.github.stableboy1.cookbook.ui.components.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -226,138 +227,101 @@ fun SettingsScreen(
             Modifier.padding(padding).fillMaxSize().readableWidth().verticalScroll(rememberScrollState()).navigationBarsPadding(),
         ) {
             SectionTitle(stringResource(Res.string.settings_friends))
-            Surface(
-                shape = MaterialTheme.shapes.large,
-                color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth(),
-            ) {
-                Column {
-                    LinkRow(Icons.Filled.People, Res.string.friends_row, Res.string.friends_row_hint, onFriends)
-                    if (push != null) PushRow(push, snackbar)
-                }
+            SettingsCard {
+                LinkRow(Icons.Filled.People, Res.string.friends_row, Res.string.friends_row_hint, onFriends)
+                if (push != null) PushRow(push, snackbar)
             }
 
             SectionTitle(stringResource(Res.string.settings_appearance))
-            Hint(stringResource(Res.string.settings_appearance_hint))
-            ChoiceChips(
-                options = listOf(
-                    Choice(ThemeMode.LIGHT, Res.string.theme_light, Icons.Filled.LightMode),
-                    Choice(ThemeMode.DARK, Res.string.theme_dark, Icons.Filled.DarkMode),
-                    Choice(ThemeMode.SYSTEM, Res.string.theme_system, Icons.Filled.Smartphone),
-                ),
-                selected = themeMode,
-                onSelect = viewModel::setThemeMode,
-            )
-            val textSize by viewModel.recipeTextSize.collectAsStateWithLifecycle()
-            Hint(stringResource(Res.string.text_size_hint))
-            ChoiceChips(
-                options = listOf(
-                    Choice("small", Res.string.text_size_small, null),
-                    Choice("normal", Res.string.text_size_normal, null),
-                    Choice("large", Res.string.text_size_large, null),
-                ),
-                selected = textSize,
-                onSelect = viewModel::setRecipeTextSize,
-            )
+            SettingsCard(Modifier.padding(vertical = 16.dp)) {
+                Hint(stringResource(Res.string.settings_appearance_hint))
+                ChoiceChips(
+                    options = listOf(
+                        Choice(ThemeMode.LIGHT, Res.string.theme_light, Icons.Filled.LightMode),
+                        Choice(ThemeMode.DARK, Res.string.theme_dark, Icons.Filled.DarkMode),
+                        Choice(ThemeMode.SYSTEM, Res.string.theme_system, Icons.Filled.Smartphone),
+                    ),
+                    selected = themeMode,
+                    onSelect = viewModel::setThemeMode,
+                )
+                val textSize by viewModel.recipeTextSize.collectAsStateWithLifecycle()
+                Spacer(Modifier.height(20.dp))
+                Hint(stringResource(Res.string.text_size_hint))
+                ChoiceChips(
+                    options = listOf(
+                        Choice("small", Res.string.text_size_small, null),
+                        Choice("normal", Res.string.text_size_normal, null),
+                        Choice("large", Res.string.text_size_large, null),
+                    ),
+                    selected = textSize,
+                    onSelect = viewModel::setRecipeTextSize,
+                )
+            }
 
             SectionTitle(stringResource(Res.string.settings_cooking))
-            keepScreenOn?.let { on ->
-                SwitchRow(
-                    title = stringResource(Res.string.keep_screen_on),
-                    subtitle = stringResource(Res.string.keep_screen_on_hint),
-                    checked = on,
-                    onCheckedChange = viewModel::setKeepScreenOn,
-                    icon = Icons.Filled.Lightbulb,
-                )
-            }
             val timerVibrate by viewModel.timerVibrate.collectAsStateWithLifecycle()
             val timerSound by viewModel.timerSound.collectAsStateWithLifecycle()
-            timerVibrate?.let { on ->
-                SwitchRow(
-                    title = stringResource(Res.string.timer_vibrate),
-                    subtitle = stringResource(Res.string.timer_vibrate_hint),
-                    checked = on,
-                    onCheckedChange = viewModel::setTimerVibrate,
-                    icon = Icons.Filled.Vibration,
-                )
-            }
-            var converter by rememberSaveable { mutableStateOf(false) }
-            LinkRow(Icons.Filled.Calculate, Res.string.converter_title, Res.string.converter_hint) { converter = true }
-            if (converter) ConverterSheet(onDismiss = { converter = false })
             val shoppingMetric by viewModel.shoppingMetric.collectAsStateWithLifecycle()
-            shoppingMetric?.let { on ->
-                SwitchRow(
-                    title = stringResource(Res.string.shopping_metric),
-                    subtitle = stringResource(Res.string.shopping_metric_hint),
-                    checked = on,
-                    onCheckedChange = viewModel::setShoppingMetric,
-                    icon = Icons.Filled.Straighten,
-                )
-            }
-            timerSound?.let { on ->
-                SwitchRow(
-                    title = stringResource(Res.string.timer_sound),
-                    subtitle = stringResource(Res.string.timer_sound_hint),
-                    checked = on,
-                    onCheckedChange = viewModel::setTimerSound,
-                    icon = Icons.Filled.Alarm,
-                )
+            var converter by rememberSaveable { mutableStateOf(false) }
+            if (converter) ConverterSheet(onDismiss = { converter = false })
+            SettingsCard {
+                @Composable
+                fun Setting(icon: ImageVector, title: StringResource, hint: StringResource, on: Boolean?, onChange: (Boolean) -> Unit) {
+                    if (on == null) return
+                    SwitchRow(stringResource(title), stringResource(hint), on, onChange, icon, sidePadding = 16.dp)
+                    RowDivider()
+                }
+                Setting(Icons.Filled.Lightbulb, Res.string.keep_screen_on, Res.string.keep_screen_on_hint, keepScreenOn, viewModel::setKeepScreenOn)
+                Setting(Icons.Filled.Vibration, Res.string.timer_vibrate, Res.string.timer_vibrate_hint, timerVibrate, viewModel::setTimerVibrate)
+                Setting(Icons.Filled.Alarm, Res.string.timer_sound, Res.string.timer_sound_hint, timerSound, viewModel::setTimerSound)
+                Setting(Icons.Filled.Straighten, Res.string.shopping_metric, Res.string.shopping_metric_hint, shoppingMetric, viewModel::setShoppingMetric)
+                LinkRow(Icons.Filled.Calculate, Res.string.converter_title, Res.string.converter_hint) { converter = true }
             }
 
             SectionTitle(stringResource(Res.string.settings_language))
-            ChoiceChips(
-                options = listOf(
-                    Choice(AppLanguage.ENGLISH, Res.string.language_english, null),
-                    Choice(AppLanguage.DUTCH, Res.string.language_dutch, null),
-                ),
-                selected = language,
-                onSelect = viewModel::setLanguage,
-            )
+            SettingsCard(Modifier.padding(vertical = 16.dp)) {
+                ChoiceChips(
+                    options = listOf(
+                        Choice(AppLanguage.ENGLISH, Res.string.language_english, null),
+                        Choice(AppLanguage.DUTCH, Res.string.language_dutch, null),
+                    ),
+                    selected = language,
+                    onSelect = viewModel::setLanguage,
+                )
+            }
 
             SectionTitle(stringResource(Res.string.settings_recipes))
-            Surface(
-                shape = MaterialTheme.shapes.large,
-                color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth(),
-            ) {
-                Column {
-                    LinkRow(Icons.Filled.WavingHand, Res.string.welcome_row, Res.string.welcome_row_hint, onWelcome)
-                    RowDivider()
-                    LinkRow(Icons.Filled.Sell, Res.string.menu_manage_tags, Res.string.manage_tags_hint, onManageTags)
-                    RowDivider()
-                    LinkRow(Icons.Filled.Upload, Res.string.menu_export, Res.string.export_hint, backupLauncher::exportRecipes)
-                    RowDivider()
-                    LinkRow(Icons.Filled.MailOutline, Res.string.share_backup, Res.string.share_backup_hint) {
-                        backupLauncher.shareBackup(
-                            subject = backupSubject,
-                            body = { count -> getString(Res.string.backup_share_body, count) },
-                            chooserTitle = backupChooser,
-                        )
-                    }
-                    RowDivider()
-                    LinkRow(Icons.Filled.Download, Res.string.menu_import, Res.string.import_hint, backupLauncher::importRecipes)
-                    RowDivider()
-                    LinkRow(Icons.Filled.Link, Res.string.web_import_link_title, Res.string.web_import_link_row_hint) { webImport.askLink() }
-                    RowDivider()
-                    LinkRow(Icons.Filled.Description, Res.string.web_import_files, Res.string.web_import_files_hint, webImport::chooseFiles)
+            SettingsCard {
+                LinkRow(Icons.Filled.WavingHand, Res.string.welcome_row, Res.string.welcome_row_hint, onWelcome)
+                RowDivider()
+                LinkRow(Icons.Filled.Sell, Res.string.menu_manage_tags, Res.string.manage_tags_hint, onManageTags)
+                RowDivider()
+                LinkRow(Icons.Filled.Upload, Res.string.menu_export, Res.string.export_hint, backupLauncher::exportRecipes)
+                RowDivider()
+                LinkRow(Icons.Filled.MailOutline, Res.string.share_backup, Res.string.share_backup_hint) {
+                    backupLauncher.shareBackup(
+                        subject = backupSubject,
+                        body = { count -> getString(Res.string.backup_share_body, count) },
+                        chooserTitle = backupChooser,
+                    )
                 }
+                RowDivider()
+                LinkRow(Icons.Filled.Download, Res.string.menu_import, Res.string.import_hint, backupLauncher::importRecipes)
+                RowDivider()
+                LinkRow(Icons.Filled.Link, Res.string.web_import_link_title, Res.string.web_import_link_row_hint) { webImport.askLink() }
+                RowDivider()
+                LinkRow(Icons.Filled.Description, Res.string.web_import_files, Res.string.web_import_files_hint, webImport::chooseFiles)
             }
 
             SectionTitle(stringResource(Res.string.settings_help))
             val report = io.github.stableboy1.cookbook.ui.report.LocalReportProblem.current
             val isAdmin by (social?.isAdmin ?: kotlinx.coroutines.flow.MutableStateFlow(false)).collectAsStateWithLifecycle()
             LaunchedEffect(social) { social?.let { runCatching { it.refreshAdmin() } } }
-            Surface(
-                shape = MaterialTheme.shapes.large,
-                color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth(),
-            ) {
-                Column {
-                    LinkRow(Icons.Filled.BugReport, Res.string.report_row, Res.string.report_row_hint) { report(null) }
-                    if (isAdmin) {
-                        RowDivider()
-                        LinkRow(Icons.Filled.Inbox, Res.string.report_list_row, Res.string.report_list_row_hint, onReports)
-                    }
+            SettingsCard {
+                LinkRow(Icons.Filled.BugReport, Res.string.report_row, Res.string.report_row_hint) { report(null) }
+                if (isAdmin) {
+                    RowDivider()
+                    LinkRow(Icons.Filled.Inbox, Res.string.report_list_row, Res.string.report_list_row_hint, onReports)
                 }
             }
 
@@ -435,7 +399,7 @@ private fun <T> ChoiceChips(options: List<Choice<T>>, selected: T?, onSelect: (T
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.padding(horizontal = 20.dp),
+        modifier = Modifier.padding(horizontal = 16.dp),
     ) {
         options.forEach { option ->
             FilterChip(
@@ -483,6 +447,18 @@ private fun LinkRow(icon: ImageVector, title: StringResource, subtitle: StringRe
     }
 }
 
+/** The one look for every group of settings. */
+@Composable
+private fun SettingsCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth(),
+    ) {
+        Column(modifier, content = content)
+    }
+}
+
 @Composable
 private fun RowDivider() {
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(horizontal = 16.dp))
@@ -504,7 +480,7 @@ private fun Hint(text: String) {
         text,
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 12.dp),
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
     )
 }
 
@@ -524,7 +500,7 @@ private fun PushRow(push: PushNotifications, snackbar: SnackbarHostState) {
             stringResource(Res.string.push_home_screen),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
         )
         return
     }
@@ -558,5 +534,6 @@ private fun PushRow(push: PushNotifications, snackbar: SnackbarHostState) {
             }
         },
         icon = Icons.Filled.Notifications,
+        sidePadding = 16.dp,
     )
 }

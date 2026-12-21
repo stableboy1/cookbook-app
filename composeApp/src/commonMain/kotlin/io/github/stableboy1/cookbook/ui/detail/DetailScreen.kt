@@ -1,5 +1,15 @@
 package io.github.stableboy1.cookbook.ui.detail
 
+import io.github.stableboy1.cookbook.resources.cook_stop
+import io.github.stableboy1.cookbook.resources.cook_continue
+import io.github.stableboy1.cookbook.ui.home.homeChipColors
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.AnimatedVisibility
 import io.github.stableboy1.cookbook.ui.components.FullScreenPhoto
 import io.github.stableboy1.cookbook.ui.report.showError
 import io.github.stableboy1.cookbook.ui.timer.trackLastTap
@@ -43,7 +53,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextDecoration
 import io.github.stableboy1.cookbook.data.QuantityScaler
 import io.github.stableboy1.cookbook.ui.components.HeartIcon
@@ -56,14 +65,8 @@ import io.github.stableboy1.cookbook.social.SocialService
 import io.github.stableboy1.cookbook.ui.share.ShareToFriendsSheet
 import io.github.stableboy1.cookbook.ui.social.message
 import androidx.compose.material.icons.filled.Timer
-import androidx.compose.ui.text.LinkAnnotation
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextLinkStyles
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.withLink
 import io.github.stableboy1.cookbook.resources.timer_step_label
 import io.github.stableboy1.cookbook.resources.timer_title
-import io.github.stableboy1.cookbook.timer.StepTimes
 import io.github.stableboy1.cookbook.timer.TimerManager
 import io.github.stableboy1.cookbook.ui.timer.RunningTimers
 import io.github.stableboy1.cookbook.ui.timer.TimerSheet
@@ -110,7 +113,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import io.github.stableboy1.cookbook.ui.components.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -225,7 +228,15 @@ fun DetailScreen(
     var checked by rememberSaveable { mutableStateOf(listOf<Int>()) }
     var cooking by rememberSaveable { mutableStateOf(false) }
     val timesCooked by viewModel.timesCooked.collectAsStateWithLifecycle()
-    PlatformBackHandler(enabled = cooking) { cooking = false }
+    var cookStep by rememberSaveable { mutableStateOf(CookingProgress.stepOf(viewModel.recipeId)) }
+    val setCookStep = { step: Int -> cookStep = step; CookingProgress.save(viewModel.recipeId, step) }
+    var finished by rememberSaveable { mutableStateOf(false) }
+    var cookedCount by rememberSaveable { mutableStateOf(0) }
+    val closeCooking = { cooking = false; finished = false }
+    PlatformBackHandler(enabled = cooking || finished) {
+        if (finished) setCookStep(0)
+        closeCooking()
+    }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val runningTimers by timers.timers.collectAsStateWithLifecycle()
     var timerSheet by rememberSaveable { mutableStateOf(false) }
@@ -253,6 +264,10 @@ fun DetailScreen(
     var planning by rememberSaveable { mutableStateOf(false) }
     val allCollections by viewModel.collections.collectAsStateWithLifecycle()
 
+    // Photo is item 0, the name item 1.
+    val listState = rememberLazyListState()
+    val scrolled by remember { derivedStateOf { listState.firstVisibleItemIndex > 1 } }
+
     // Where the last tap was, so a timer started from a step can fly from there to its bar.
     var lastTap by remember { mutableStateOf(Offset.Unspecified) }
     var flight by remember { mutableStateOf<TimerFlight?>(null) }
@@ -262,10 +277,27 @@ fun DetailScreen(
             snackbarHost = { SnackbarHost(snackbar) },
             topBar = {
                 TopAppBar(
-                    title = {},
+                    title = {
+                        // The recipe's name moves up here once it has scrolled away, and while cooking.
+                        AnimatedVisibility(
+                            recipe != null && (cooking || scrolled),
+                            enter = fadeIn(tween(Motion.SHORT)),
+                            exit = fadeOut(tween(Motion.SHORT)),
+                        ) {
+                            Text(
+                                recipe?.title.orEmpty(),
+                                style = MaterialTheme.typography.titleLarge,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    },
                     navigationIcon = {
-                        IconButton(onClick = onBack) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))
+                        IconButton(onClick = { if (cooking) closeCooking() else onBack() }) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(if (cooking) Res.string.cook_stop else Res.string.back),
+                            )
                         }
                     },
                     actions = {
@@ -273,20 +305,19 @@ fun DetailScreen(
                             IconButton(onClick = { timerSheet = true }) {
                                 Icon(Icons.Filled.Timer, contentDescription = stringResource(Res.string.timer_title))
                             }
-                            IconButton(onClick = { sharing = true }) {
-                                Icon(Icons.Filled.Share, contentDescription = stringResource(Res.string.share))
-                            }
-                            IconButton(onClick = viewModel::toggleFavorite) {
-                                HeartIcon(
-                                    liked = recipe.isFavorite,
-                                    contentDescription = stringResource(
-                                        if (recipe.isFavorite) Res.string.favorite_remove else Res.string.favorite_add,
-                                    ),
-                                    likedColor = LocalAccent.current,
-                                )
-                            }
-                            IconButton(onClick = onEdit) {
-                                Icon(Icons.Filled.Edit, contentDescription = stringResource(Res.string.edit))
+                        }
+                        if (recipe != null && !cooking) {
+                            val favoriteLabel = stringResource(if (recipe.isFavorite) Res.string.favorite_remove else Res.string.favorite_add)
+                            if (!scrolled) {
+                                IconButton(onClick = { sharing = true }) {
+                                    Icon(Icons.Filled.Share, contentDescription = stringResource(Res.string.share))
+                                }
+                                IconButton(onClick = viewModel::toggleFavorite) {
+                                    HeartIcon(liked = recipe.isFavorite, contentDescription = favoriteLabel, likedColor = LocalAccent.current)
+                                }
+                                IconButton(onClick = onEdit) {
+                                    Icon(Icons.Filled.Edit, contentDescription = stringResource(Res.string.edit))
+                                }
                             }
                             // Delete sits behind ⋮, away from Edit, so one slip can't remove a recipe.
                             Box {
@@ -295,11 +326,24 @@ fun DetailScreen(
                                     Icon(Icons.Filled.MoreVert, contentDescription = stringResource(Res.string.more_options))
                                 }
                                 DropdownMenu(expanded = moreMenu, onDismissRequest = { moreMenu = false }) {
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(Res.string.delete_recipe)) },
-                                        leadingIcon = { Icon(Icons.Filled.Delete, contentDescription = null) },
-                                        onClick = { moreMenu = false; confirmDelete = true },
+                                    @Composable
+                                    fun Item(label: String, icon: ImageVector, onClick: () -> Unit) = DropdownMenuItem(
+                                        text = { Text(label) },
+                                        leadingIcon = { Icon(icon, contentDescription = null) },
+                                        onClick = { moreMenu = false; onClick() },
                                     )
+                                    // Scrolled down, the name takes the place of these buttons.
+                                    if (scrolled) {
+                                        Item(stringResource(Res.string.share), Icons.Filled.Share) { sharing = true }
+                                        Item(
+                                            favoriteLabel,
+                                            if (recipe.isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                                            viewModel::toggleFavorite,
+                                        )
+                                        Item(stringResource(Res.string.edit), Icons.Filled.Edit, onEdit)
+                                    }
+                                    Item(stringResource(Res.string.converter_title), Icons.Filled.Calculate) { converter = true }
+                                    Item(stringResource(Res.string.delete_recipe), Icons.Filled.Delete) { confirmDelete = true }
                                 }
                             }
                         }
@@ -324,11 +368,15 @@ fun DetailScreen(
                         checked = checked.toSet(),
                         onToggle = toggle,
                         onStepTime = startTimer,
-                        onClose = { cooking = false },
+                        step = cookStep,
+                        onStep = setCookStep,
+                        onDone = {
+                            cookedCount = timesCooked + 1
+                            viewModel.markCooked()
+                            finished = true
+                            CookingProgress.save(viewModel.recipeId, 0)
+                        },
                         modifier = Modifier.padding(padding),
-                        timesCooked = timesCooked,
-                        onCooked = viewModel::markCooked,
-                        onRate = viewModel::setRating,
                     )
                 } else RecipeContent(
                     recipe = recipe,
@@ -355,7 +403,8 @@ fun DetailScreen(
                     onCollections = { collectionsSheet = true },
                     onPlan = { planning = true },
                     onMetric = { metric = !metric },
-                    onConverter = { converter = true },
+                    listState = listState,
+                    cookStep = cookStep.coerceIn(0, recipe.steps.lastIndex.coerceAtLeast(0)),
                     onEditStep = onEditStep,
                     onChangePhoto = { camera -> if (camera) photoPicker.takePicture() else photoPicker.pickFromGallery() },
                     onVegetarian = { on ->
@@ -382,7 +431,16 @@ fun DetailScreen(
                 }
             }
         }
-    flight?.let { f -> FlyingTimer(f, onLanded = { if (flight == f) flight = null }) }
+        flight?.let { f -> FlyingTimer(f, onLanded = { if (flight == f) flight = null }) }
+        if (recipe != null) {
+            CookedOverlay(
+                visible = finished,
+                recipe = recipe,
+                timesCooked = cookedCount,
+                onRate = viewModel::setRating,
+                onClose = { closeCooking(); setCookStep(0) },
+            )
+        }
     }
 
     if (collectionsSheet && recipe != null) {
@@ -497,7 +555,8 @@ fun DetailScreen(
 @Composable
 private fun RecipeContent(
     onMetric: () -> Unit,
-    onConverter: () -> Unit,
+    listState: LazyListState,
+    cookStep: Int,
     onShopping: () -> Unit,
     onVegetarian: (Boolean) -> Unit,
     onEditStep: (Int) -> Unit,
@@ -518,12 +577,12 @@ private fun RecipeContent(
 ) {
     val header: LazyListScope.() -> Unit = {
         item {
-            Box {
+            Box(Modifier.sharedRecipePhoto(recipe.id)) {
                 var viewer by remember { mutableStateOf(false) }
                 RecipeImage(
                     photoPath = recipe.photoPath,
                     contentDescription = recipe.title,
-                    modifier = Modifier.sharedRecipePhoto(recipe.id).fillMaxWidth().aspectRatio(4f / 3f)
+                    modifier = Modifier.fillMaxWidth().aspectRatio(4f / 3f)
                         .then(if (recipe.photoPath != null) Modifier.clickable { viewer = true } else Modifier),
                 )
                 if (viewer) FullScreenPhoto(recipe.photoPath, recipe.title) { viewer = false }
@@ -556,7 +615,7 @@ private fun RecipeContent(
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp),
+                modifier = Modifier.padding(start = 20.dp, end = 12.dp, top = 12.dp),
             ) {
                 Text(recipe.title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f, fill = false))
                 // Tap the leaf to mark or unmark the recipe as vegetarian.
@@ -572,9 +631,10 @@ private fun RecipeContent(
         }
         if (recipe.servings != null || recipe.totalMinutes != null || recipe.difficulty != null) {
             item {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(20.dp),
-                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp),
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 4.dp),
                 ) {
                     recipe.servings?.let { servings ->
                         val shown = QuantityScaler.format(servings * scale)
@@ -585,15 +645,19 @@ private fun RecipeContent(
                 }
             }
         }
-        // Rating, collections and Plan in one compact row, so the ingredients come sooner.
+        // Rating, Plan and collections in one compact row, so the ingredients come sooner.
         item {
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
                 itemVerticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(start = 12.dp, end = 20.dp, top = 4.dp),
+                modifier = Modifier.padding(start = 15.dp, end = 8.dp),
             ) {
-                StarRating(recipe.myRating, onRate = onRate, size = 24.dp)
+                StarRating(recipe.myRating, onRate = onRate, size = 24.dp, touchWidth = 34.dp)
+                AssistChip(
+                    onClick = onPlan,
+                    label = { Text(stringResource(Res.string.plan_button), maxLines = 1, softWrap = false) },
+                    leadingIcon = { Icon(Icons.Filled.CalendarMonth, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                )
                 recipe.collections.forEach { c ->
                     AssistChip(
                         onClick = onCollections,
@@ -602,17 +666,10 @@ private fun RecipeContent(
                     )
                 }
                 if (recipe.collections.isEmpty()) {
-                    AssistChip(
-                        onClick = onCollections,
-                        label = { Text(stringResource(Res.string.collection_add)) },
-                        leadingIcon = { Icon(Icons.Filled.CreateNewFolder, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                    )
+                    IconButton(onClick = onCollections) {
+                        Icon(Icons.Filled.CreateNewFolder, contentDescription = stringResource(Res.string.collection_add), tint = LocalAccent.current)
+                    }
                 }
-                AssistChip(
-                    onClick = onPlan,
-                    label = { Text(stringResource(Res.string.plan_button)) },
-                    leadingIcon = { Icon(Icons.Filled.CalendarMonth, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                )
             }
         }
         if (recipe.tags.isNotEmpty()) {
@@ -636,7 +693,11 @@ private fun RecipeContent(
                     modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 8.dp).heightIn(min = 56.dp),
                 ) {
                     Icon(Icons.Filled.Restaurant, contentDescription = null)
-                    Text(stringResource(Res.string.cook_start), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 10.dp))
+                    Text(
+                        if (cookStep > 0) stringResource(Res.string.cook_continue, cookStep + 1) else stringResource(Res.string.cook_start),
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.padding(start = 10.dp),
+                    )
                 }
             }
         }
@@ -644,34 +705,27 @@ private fun RecipeContent(
     val ingredientsPart: LazyListScope.() -> Unit = {
         if (recipe.ingredients.isNotEmpty()) {
             item { SectionTitle(stringResource(Res.string.section_ingredients)) { onEditStep(1) } }
-            if (recipe.ingredients.any { i -> scalable(i).let { QuantityScaler.scale(it.quantity, 2.0) != it.quantity || it.name != i.name } }) {
-                item { ScaleChips(scale, onScale, Modifier.padding(start = 20.dp, end = 20.dp, bottom = 4.dp)) }
-            }
-            // American amounts (cups, oz, °F): show them in metric, or open the converter.
+            val scales = recipe.ingredients.any { i -> scalable(i).let { QuantityScaler.scale(it.quantity, 2.0) != it.quantity || it.name != i.name } }
+            // American amounts (cups, oz, °F) can be shown in metric.
             val convertible = recipe.ingredients.any { UnitConverter.convert(it) != null } ||
                 recipe.steps.any { UnitConverter.hasFahrenheit(it) } || UnitConverter.hasFahrenheit(recipe.notes)
-            item {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    itemVerticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 4.dp),
-                ) {
-                    AssistChip(
-                        onClick = onShopping,
-                        label = { Text(stringResource(Res.string.shopping_add_recipe)) },
-                        leadingIcon = { Icon(Icons.Filled.AddShoppingCart, contentDescription = null, modifier = Modifier.size(AssistChipDefaults.IconSize)) },
-                    )
-                    if (convertible) {
-                        FilterChip(
-                            selected = LocalMetric.current,
-                            onClick = onMetric,
-                            label = { Text(stringResource(Res.string.metric_toggle)) },
-                            leadingIcon = { Icon(Icons.Filled.Straighten, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) },
-                        )
-                    }
-                    TextButton(onClick = onConverter) {
-                        Icon(Icons.Filled.Calculate, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Text(stringResource(Res.string.converter_title), modifier = Modifier.padding(start = 6.dp))
+            if (scales || convertible) {
+                item {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        itemVerticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 4.dp),
+                    ) {
+                        if (scales) ScaleChips(scale, onScale)
+                        if (convertible) {
+                            FilterChip(
+                                selected = LocalMetric.current,
+                                onClick = onMetric,
+                                label = { Text(stringResource(Res.string.metric_toggle)) },
+                                leadingIcon = { Icon(Icons.Filled.Straighten, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) },
+                                colors = homeChipColors(),
+                            )
+                        }
                     }
                 }
             }
@@ -683,6 +737,14 @@ private fun RecipeContent(
                         modifier = Modifier.padding(horizontal = 20.dp),
                     )
                 }
+            }
+            item {
+                AssistChip(
+                    onClick = onShopping,
+                    label = { Text(stringResource(Res.string.shopping_add_recipe)) },
+                    leadingIcon = { Icon(Icons.Filled.AddShoppingCart, contentDescription = null, modifier = Modifier.size(AssistChipDefaults.IconSize)) },
+                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp),
+                )
             }
         }
     }
@@ -714,7 +776,7 @@ private fun RecipeContent(
     BoxWithConstraints(modifier.fillMaxSize()) {
         if (maxWidth >= 840.dp) {
             Row(Modifier.fillMaxSize()) {
-                LazyColumn(Modifier.weight(0.45f).fillMaxHeight(), contentPadding = PaddingValues(bottom = 32.dp)) {
+                LazyColumn(Modifier.weight(0.45f).fillMaxHeight(), state = listState, contentPadding = PaddingValues(bottom = 32.dp)) {
                     header()
                     ingredientsPart()
                     item { Box(Modifier.navigationBarsPadding()) }
@@ -727,6 +789,7 @@ private fun RecipeContent(
         } else {
             val side = ((maxWidth - 720.dp) / 2).coerceAtLeast(0.dp)
             LazyColumn(
+                state = listState,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(start = side, end = side, bottom = 32.dp),
             ) {
@@ -781,7 +844,7 @@ internal fun IngredientLine(original: Ingredient, scale: Double, checked: Boolea
     val amountColor by animateColorAsState(
         when {
             checked -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-            scale != 1.0 || metric != null -> MaterialTheme.colorScheme.primary
+            scale != 1.0 || metric != null -> LocalAccent.current
             else -> MaterialTheme.colorScheme.onSurface
         },
         tween(Motion.SHORT),
@@ -804,7 +867,7 @@ internal fun IngredientLine(original: Ingredient, scale: Double, checked: Boolea
             Icon(
                 if (done) Icons.Filled.CheckCircle else Icons.Outlined.Circle,
                 contentDescription = null,
-                tint = if (done) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                tint = if (done) LocalAccent.current else MaterialTheme.colorScheme.outlineVariant,
                 modifier = Modifier.size(22.dp),
             )
         }
@@ -825,7 +888,6 @@ internal fun IngredientLine(original: Ingredient, scale: Double, checked: Boolea
 
 @Composable
 private fun StepLine(number: Int, text: String, onTime: (Int) -> Unit) {
-    val annotated = stepText(text, onTime)
     Row(
         verticalAlignment = Alignment.Top,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
@@ -843,8 +905,9 @@ private fun StepLine(number: Int, text: String, onTime: (Int) -> Unit) {
                 )
             }
         }
-        Text(
-            annotated,
+        StepText(
+            text,
+            onTime = onTime,
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.weight(1f).padding(start = 14.dp, top = 2.dp),
         )
@@ -854,34 +917,8 @@ private fun StepLine(number: Int, text: String, onTime: (Int) -> Unit) {
 @Composable
 private fun InfoItem(icon: ImageVector, text: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-        Text(text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 6.dp))
-    }
-}
-
-/** "45 min", "1 h 30 min". */
-/** A step with its times ("20 min") as tap-to-start timer buttons. */
-@Composable
-internal fun stepText(original: String, onTime: (Int) -> Unit): AnnotatedString {
-    val text = if (LocalMetric.current) UnitConverter.addCelsius(original) else original
-    val accent = MaterialTheme.colorScheme.primary
-    val chipBackground = MaterialTheme.colorScheme.primaryContainer
-    return remember(text, accent, chipBackground) {
-        buildAnnotatedString {
-            var last = 0
-            StepTimes.find(text).forEach { time ->
-                append(text.substring(last, time.range.first))
-                withLink(
-                    LinkAnnotation.Clickable(
-                        tag = "timer",
-                        styles = TextLinkStyles(SpanStyle(color = accent, background = chipBackground, fontWeight = FontWeight.Bold)),
-                        linkInteractionListener = { onTime(time.seconds) },
-                    ),
-                ) { append("\u23F1\u00A0" + text.substring(time.range)) }
-                last = time.range.last + 1
-            }
-            append(text.substring(last))
-        }
+        Icon(icon, contentDescription = null, tint = LocalAccent.current, modifier = Modifier.size(20.dp))
+        Text(text, style = MaterialTheme.typography.bodyLarge, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 6.dp))
     }
 }
 
@@ -903,13 +940,21 @@ internal fun amountText(ingredient: Ingredient, scale: Double): String =
 /** "½×", "1×", "2×", "3×": tapping one scales every amount. */
 @Composable
 internal fun ScaleChips(scale: Double, onScale: (Double) -> Unit, modifier: Modifier = Modifier) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
-        Text(stringResource(Res.string.scale_label), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
+        Text(
+            stringResource(Res.string.scale_label),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false).padding(end = 2.dp),
+        )
         listOf(0.5 to "½×", 1.0 to "1×", 2.0 to "2×", 3.0 to "3×").forEach { (value, label) ->
             FilterChip(
                 selected = scale == value,
                 onClick = { onScale(value) },
-                label = { Text(label, style = MaterialTheme.typography.titleSmall) },
+                label = { Text(label, style = MaterialTheme.typography.titleSmall, maxLines = 1, softWrap = false) },
+                colors = homeChipColors(),
             )
         }
     }

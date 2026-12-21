@@ -1,5 +1,6 @@
 package io.github.stableboy1.cookbook.ui.home
 
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -60,18 +61,19 @@ internal fun CollectionPickerSheet(collection: RecipeCollection, viewModel: Home
         selected = now
     }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.padding(horizontal = 16.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Always the same height, so the sheet doesn't jump while you search.
+        Column(Modifier.fillMaxHeight(0.9f).padding(horizontal = 16.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(Res.string.collection_pick_title, collection.name), style = MaterialTheme.typography.titleLarge, color = LocalAccent.current)
             OutlinedTextField(
                 value = viewModel.pickerQuery,
                 onValueChange = { viewModel.pickerQuery = it },
-                placeholder = { Text(stringResource(Res.string.search_placeholder)) },
+                placeholder = { Text(stringResource(Res.string.search_placeholder), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
                 singleLine = true,
                 shape = CircleShape,
                 modifier = Modifier.fillMaxWidth(),
             )
-            LazyColumn(Modifier.fillMaxWidth().heightIn(max = 440.dp)) {
+            LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
                 items(recipes, key = { it.id }) { recipe ->
                     val on = recipe.id in selected
                     Row(

@@ -38,11 +38,13 @@ object CookbookColors {
     val Ink = Color(0xFF1E1C19)
     val InkSoft = Color(0xFF5C564C)
 
-    // "Empty card album slot" placeholder.
-    val PlaceholderBackground = Color(0xFF3B3B39)
-    val PlaceholderSilhouette = Color(0xFF242423)
-    val PlaceholderFrame = Color(0xFF4A4A47)
+    // "Empty card album slot" placeholder: soft butter in light mode, dark grey in dark mode.
+    val PlaceholderLight = PlaceholderColors(Color(0xFFF6ECC8), Color(0xFFDCCB92), Color(0xFFEADDAF))
+    val PlaceholderDark = PlaceholderColors(Color(0xFF3B3B39), Color(0xFF242423), Color(0xFF4A4A47))
 }
+
+/** The picture for recipes without a photo. */
+data class PlaceholderColors(val background: Color, val silhouette: Color, val frame: Color)
 
 private val LightColors = lightColorScheme(
     primary = CookbookColors.Green,
@@ -55,6 +57,8 @@ private val LightColors = lightColorScheme(
     onSecondaryContainer = Color(0xFF2A2318),
     tertiary = Color(0xFF8A5A2B),
     onTertiary = Color.White,
+    tertiaryContainer = Color(0xFFF7DFC3),
+    onTertiaryContainer = Color(0xFF3F2710),
     background = CookbookColors.Cream,
     onBackground = CookbookColors.Ink,
     surface = CookbookColors.Cream,
@@ -89,6 +93,8 @@ private val DarkColors = darkColorScheme(
     onSecondaryContainer = Color(0xFFEDE3D0),
     tertiary = Color(0xFFE0B183),
     onTertiary = Color(0xFF3A2410),
+    tertiaryContainer = Color(0xFF4A3620),
+    onTertiaryContainer = Color(0xFFF3DCC0),
     background = Color(0xFF1B1A17),
     onBackground = Color(0xFFEEE7DA),
     surface = Color(0xFF1B1A17),
@@ -114,6 +120,8 @@ private val DarkColors = darkColorScheme(
 
 /** Green for headings and icons: darker sage on butter yellow, soft sage on charcoal. */
 val LocalAccent = staticCompositionLocalOf { CookbookColors.GreenText }
+
+val LocalPlaceholder = staticCompositionLocalOf { CookbookColors.PlaceholderLight }
 
 @Composable
 private fun cookbookTypography(): Typography {
@@ -157,7 +165,10 @@ private val CookbookShapes = Shapes(
 /** Warm theme; light unless dark mode is switched on in the menu. */
 @Composable
 fun CookbookTheme(darkTheme: Boolean = false, content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalAccent provides if (darkTheme) Color(0xFFADC7A6) else CookbookColors.GreenText) {
+    CompositionLocalProvider(
+        LocalAccent provides if (darkTheme) Color(0xFFADC7A6) else CookbookColors.GreenText,
+        LocalPlaceholder provides if (darkTheme) CookbookColors.PlaceholderDark else CookbookColors.PlaceholderLight,
+    ) {
         val scheme = if (darkTheme) DarkColors else LightColors
         themeBackgroundHook?.let { hook ->
             val argb = scheme.background.toArgb()

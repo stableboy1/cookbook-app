@@ -14,11 +14,11 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.layout.ContentScale
 import coil3.compose.AsyncImage
-import io.github.stableboy1.cookbook.ui.theme.CookbookColors
+import io.github.stableboy1.cookbook.ui.theme.LocalPlaceholder
 import kotlin.math.max
 import kotlin.math.min
 
-/** Shows the recipe photo, or the dark food-silhouette placeholder when there is none. */
+/** Shows the recipe photo, or the food-silhouette placeholder when there is none. */
 @Composable
 fun RecipeImage(
     photoPath: String?,
@@ -39,23 +39,24 @@ fun RecipeImage(
 }
 
 /**
- * A flat, dark silhouette of a filled bowl on dark grey, framed like an empty slot
+ * A flat silhouette of a filled bowl in the theme's own quiet colours, framed like an empty slot
  * in a card album.
  */
 @Composable
 fun FoodPlaceholder(modifier: Modifier = Modifier) {
-    Canvas(modifier.background(CookbookColors.PlaceholderBackground)) {
+    val colors = LocalPlaceholder.current
+    Canvas(modifier.background(colors.background)) {
         val side = min(size.width, size.height)
         val u = side / 100f
         val cx = size.width / 2f
         val cy = size.height / 2f
         fun p(x: Float, y: Float) = Offset(cx + (x - 50f) * u, cy + (y - 50f) * u)
-        val ink = CookbookColors.PlaceholderSilhouette
+        val ink = colors.silhouette
 
         // Album-slot frame.
         val inset = 7f * u
         drawRoundRect(
-            color = CookbookColors.PlaceholderFrame,
+            color = colors.frame,
             topLeft = Offset(inset, inset),
             size = Size(size.width - 2 * inset, size.height - 2 * inset),
             cornerRadius = CornerRadius(4f * u),

@@ -1,5 +1,9 @@
 package io.github.stableboy1.cookbook.ui.social
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.Job
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -156,6 +160,10 @@ class FeedViewModel(
         }
     }
 
+    fun acceptFriend(person: Profile) = attempt { social.accept(person) }
+
+    fun removeFriend(person: Profile) = attempt { social.remove(person) }
+
     fun toggleLike(post: FeedPost) = attempt { social.toggleLike(post) }
 
     /** True while a comment or "I made this" photo is being sent. */
@@ -207,7 +215,7 @@ class FeedViewModel(
     }
 
     /** Sends a photo (in app storage) in a chat; the local copy is removed afterwards. */
-    fun sendPhotoMessage(to: Profile, photoPath: String, text: String) {
+    fun sendPhotoMessage(to: Profile, photoPath: String, text: String, onSent: () -> Unit = {}) {
         if (sending) return
         viewModelScope.launch {
             sending = true
@@ -217,6 +225,7 @@ class FeedViewModel(
                     _messages.send(SocialViewModel.Message(Res.string.photo_error))
                 } else {
                     social.sendPhotoMessage(to, jpeg, text)
+                    onSent()
                 }
                 repository.deletePhoto(photoPath)
             } catch (e: SocialException) {
@@ -232,13 +241,65 @@ class FeedViewModel(
         viewModelScope.launch { repository.deletePhoto(photoPath) }
     }
 
-    fun deleteComment(comment: Comment) = attempt { social.deleteComment(comment) }
+    /** Comments being deleted: hidden at once, really gone a few seconds later (so Undo can bring them back). */
+    var hiddenComments by mutableStateOf(setOf<String>())
+        private set
+
+    /** The comment that was just deleted, while Undo is offered. */
+    var undoComment by mutableStateOf<Comment?>(null)
+        private set
+    private var deleteJob: Job? = null
+
+    fun deleteComment(comment: Comment) {
+        deleteJob?.cancel() // An earlier one goes through now.
+        hiddenComments += comment.id
+        undoComment = comment
+        deleteJob = viewModelScope.launch {
+            try {
+                delay(UNDO_MILLIS)
+            } finally {
+                // Also when the screen closes before the time is up.
+                if (comment.id in hiddenComments) withContext(NonCancellable) {
+                    if (undoComment == comment) undoComment = null
+                    try {
+                        social.deleteComment(comment)
+                    } catch (e: SocialException) {
+                        _messages.send(SocialViewModel.Message(e.problem.message(), e.detail.takeIf { e.problem == SocialProblem.FAILED }))
+                    }
+                    hiddenComments -= comment.id
+                }
+            }
+        }
+    }
+
+    fun undoDeleteComment() {
+        val comment = undoComment ?: return
+        undoComment = null
+        hiddenComments -= comment.id
+        deleteJob?.cancel()
+    }
 
     fun toggleCommentHeart(comment: Comment) = attempt { social.toggleCommentHeart(comment) }
 
     val chatMessages = social.messages
 
-    fun sendMessage(to: Profile, body: String) = attempt { social.sendMessage(to, body) }
+    /** True while a text message is on its way. */
+    var sendingText by mutableStateOf(false)
+        private set
+
+    /** [onSent] only runs when it really went out, so a failed message stays in the text field. */
+    fun sendMessage(to: Profile, body: String, onSent: () -> Unit) {
+        if (sendingText) return
+        sendingText = true
+        attempt {
+            try {
+                social.sendMessage(to, body)
+                onSent()
+            } finally {
+                sendingText = false
+            }
+        }
+    }
 
     fun deleteMessage(message: ChatMessage) = attempt { social.deleteMessage(message) }
 
@@ -250,5 +311,9 @@ class FeedViewModel(
                 _messages.send(SocialViewModel.Message(e.problem.message(), e.detail.takeIf { e.problem == SocialProblem.FAILED }))
             }
         }
+    }
+
+    private companion object {
+        const val UNDO_MILLIS = 5_000L
     }
 }

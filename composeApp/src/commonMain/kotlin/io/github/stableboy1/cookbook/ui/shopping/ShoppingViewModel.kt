@@ -1,5 +1,7 @@
 package io.github.stableboy1.cookbook.ui.shopping
 
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -60,19 +62,28 @@ class ShoppingViewModel(private val repository: RecipeRepository) : ViewModel() 
         viewModelScope.launch { repository.replaceShopping(old, text) }
     }
 
-    fun delete(ids: List<Long>) {
-        viewModelScope.launch { repository.deleteShopping(ids) }
+    private val _removed = MutableSharedFlow<List<ShoppingItemEntity>>(extraBufferCapacity = 1)
+
+    /** Items that were just removed, to offer Undo. */
+    val removed: SharedFlow<List<ShoppingItemEntity>> = _removed
+
+    private fun remove(which: (ShoppingItemEntity) -> Boolean, delete: suspend () -> Unit) {
+        val gone = items.value.orEmpty().filter(which)
+        viewModelScope.launch {
+            delete()
+            if (gone.isNotEmpty()) _removed.emit(gone)
+        }
     }
 
-    fun removeRecipe(recipeId: Long) {
-        viewModelScope.launch { repository.removeRecipeFromShopping(recipeId) }
+    fun restore(gone: List<ShoppingItemEntity>) {
+        viewModelScope.launch { repository.restoreShopping(gone) }
     }
 
-    fun clearChecked() {
-        viewModelScope.launch { repository.clearCheckedShopping() }
-    }
+    fun delete(ids: List<Long>) = remove({ it.id in ids }) { repository.deleteShopping(ids) }
 
-    fun clearAll() {
-        viewModelScope.launch { repository.clearShopping() }
-    }
+    fun removeRecipe(recipeId: Long) = remove({ it.recipeId == recipeId }) { repository.removeRecipeFromShopping(recipeId) }
+
+    fun clearChecked() = remove({ it.checked }) { repository.clearCheckedShopping() }
+
+    fun clearAll() = remove({ true }) { repository.clearShopping() }
 }

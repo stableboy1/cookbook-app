@@ -94,7 +94,7 @@ if any((t or "").endswith("isn\x27t responding") for t in texts):
 # The welcome tour on a fresh install can appear late (after launch() looked): skip it when it's in the way.
 skip_tour() {
   local pos
-  pos="$(find_node "Welcome to your cookbook")"
+  pos="$(find_node "Welcome to Yummi")"
   if [ -n "$pos" ]; then
     echo "$(date +%T) tour in the way, Skip at $(find_node Skip)" >> "$SHOTS/diag.txt"
     adb shell input tap $(find_node "Skip") 2>/dev/null || true

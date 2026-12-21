@@ -39,14 +39,14 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import io.github.stableboy1.cookbook.ui.components.OutlinedButton
 import io.github.stableboy1.cookbook.ui.components.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import io.github.stableboy1.cookbook.ui.components.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -282,7 +282,10 @@ private fun FriendsContent(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp).fillMaxWidth(),
         )
         if (viewModel.query.trim().length >= 2) {
-            if (viewModel.results.isEmpty()) {
+            val problem = viewModel.searchProblem
+            if (problem != null) {
+                Hint(stringResource(problem))
+            } else if (viewModel.results.isEmpty() && !viewModel.searching) {
                 Hint(stringResource(Res.string.friends_no_results))
             }
             viewModel.results.forEach { person ->

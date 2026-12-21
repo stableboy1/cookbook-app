@@ -1,5 +1,6 @@
 package io.github.stableboy1.cookbook.ui.components
 
+import io.github.stableboy1.cookbook.ui.theme.LocalAccent
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -17,7 +18,7 @@ private val urlPattern = Regex("""https?://[^\s<>"]+""")
 /** [text] with every web address turned into a tappable link (e.g. the source of an imported recipe). */
 @Composable
 fun linkified(text: String): AnnotatedString {
-    val color = MaterialTheme.colorScheme.primary
+    val color = LocalAccent.current
     return remember(text, color) { linkify(text, color) }
 }
 

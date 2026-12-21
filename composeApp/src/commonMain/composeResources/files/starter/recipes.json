@@ -87,7 +87,7 @@
    "createdAt": 1797443180289,
    "servings": 2,
    "minutes": 60,
-   "vegetarian": true,
+   "vegetarian": false,
    "rating": null,
    "difficulty": 2,
    "collections": []

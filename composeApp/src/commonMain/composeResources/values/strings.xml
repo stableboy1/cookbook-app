@@ -25,7 +25,7 @@
     <string name="filter_favorites">Favorites</string>
     <string name="favorite">Favorite</string>
     <string name="home_empty_title">Your cookbook is empty</string>
-    <string name="home_empty_body">Add your first recipe, import one from a website, or start with some of our favourite recipes.</string>
+    <string name="home_empty_body">Add your first recipe, import one from a website, or start with some of our favorite recipes.</string>
     <string name="home_empty_demo">Add 18 starter recipes</string>
     <string name="home_empty_web">Import from a website</string>
     <string name="home_no_results">No recipes match.</string>
@@ -69,7 +69,7 @@
     <string name="export_hint">Save a backup file with photos</string>
     <string name="share_backup">Share backup</string>
     <string name="share_backup_hint">Send a backup by mail or to Drive</string>
-    <string name="import_hint">From a backup or the demo file</string>
+    <string name="import_hint">From a Yummi backup file</string>
     <string name="backup_share_subject">Backup of Yummi</string>
     <string name="backup_share_body">A backup of %1$d recipes, with photos. To restore it: open the app, Settings, Import recipes, and choose this file.</string>
     <string name="share_chooser_backup">Send backup via</string>
@@ -345,7 +345,7 @@
     <string name="chats_tab">Chats</string>
     <string name="chats_you">You:</string>
     <string name="chats_empty">No chats yet. Recipes you send straight to a friend, or they send to you, show up here and not on the Feed.</string>
-    <string name="scale_label">Amounts</string>
+    <string name="scale_label">Servings</string>
     <string name="cook_start">Start cooking</string>
     <string name="cook_stop">Stop cooking</string>
     <string name="cook_step_of">Step %1$d of %2$d</string>
@@ -516,13 +516,11 @@
     <string name="shopping_for">For %1$s</string>
     <string name="shopping_picker_title">Pick recipes</string>
     <string name="shopping_recipes">Recipes on the list</string>
-    <string name="shopping_remove">Remove %1$s</string>
     <string name="shopping_remove_recipe">Remove %1$s from the list</string>
     <string name="shopping_add_recipe">Add to shopping list</string>
     <string name="shopping_added">Added to your shopping list</string>
     <string name="shopping_open">Open</string>
     <string name="shopping_share">Share list</string>
-    <string name="shopping_clear_all">Clear the whole list</string>
     <string name="plan_pick_title">Which day?</string>
     <string name="plan_view_week">Week</string>
     <string name="plan_view_month">Month</string>
@@ -567,7 +565,7 @@
     <string name="text_size_large">Larger</string>
     <string name="made_it_without_photo">Post without a photo</string>
     <string name="feed_new_post">New post</string>
-    <string name="welcome_title_1">Welcome to your cookbook</string>
+    <string name="welcome_title_1">Welcome to Yummi</string>
     <string name="welcome_body_1">All your recipes in one cozy place. They stay on this device and work offline.</string>
     <string name="welcome_title_2">Add recipes your way</string>
     <string name="welcome_body_2">Add one in a few short steps (only a title is needed), or import it from a website link.</string>
@@ -643,11 +641,10 @@
     </string-array>
     <string name="tags_fitting">Fits this recipe</string>
     <string-array name="whats_new_2">
-        <item>Profile pages: tap a friend’s name to see their favourite dishes, recipes and friends. Your own page: Friends → tap your name. Write a line about yourself in Edit profile.</item>
+        <item>Profile pages: tap a friend’s name to see their favorite dishes, recipes and friends. Your own page: Friends → tap your name. Write a line about yourself in Edit profile.</item>
         <item>A smarter shopping list: items are sorted by shop aisle (vegetables, dairy…), equal items are added up (2 onions + 1 onion = 3 onions), and the pen button lets you correct an item.</item>
         <item>Something not working? Tap ⚙ Settings (top right on Home) → Help → Report a problem. Or tap Report when you see an error message.</item>
     </string-array>
-    <string name="shopping_edit">Change %1$s</string>
     <string name="shopping_edit_title">Change item</string>
     <string name="shopping_edit_hint">Type the amount and the name, for example “3 onions” or “500 gr minced meat”.</string>
     <string name="aisle_produce">Vegetables &amp; fruit</string>
@@ -684,4 +681,18 @@
     <string name="welcome_social_create">Create a free account</string>
     <string name="welcome_social_have_account">I already have an account</string>
     <string name="profile_showcase_hint">Up to 3 dishes friends see first on your page.</string>
+    <string name="cook_continue">Continue at step %1$d</string>
+    <string name="comment_deleted">Comment deleted</string>
+    <string name="shopping_options">Options for %1$s</string>
+    <string name="shopping_remove_item">Remove</string>
+    <string name="shopping_removed_one">“%1$s” removed</string>
+    <string name="shopping_removed_more">%1$d items removed</string>
+    <string-array name="whats_new_3">
+        <item>Cooking: go back to the recipe and continue at the step you were on. More times in a step start a timer, like “half an hour”.</item>
+        <item>Undo when you delete a comment or something from the shopping list.</item>
+        <item>Shopping list: one line per item. Tap ⋮ to change or remove it.</item>
+        <item>Recipe page: ingredients come sooner, and the name stays on top while you scroll.</item>
+        <item>Home: tap + next to the filters for a new collection. Open a collection and tap ⋮ to rename or delete it.</item>
+        <item>iPhone and iPad: a new version now loads by itself, or with one tap on Update. No more force closing.</item>
+    </string-array>
 </resources>
