@@ -135,6 +135,7 @@ android {
     defaultConfig {
         applicationId = if (yummiBeta) "io.github.stableboy1.cookbook.beta" else "io.github.stableboy1.cookbook"
         manifestPlaceholders["appLabel"] = if (yummiBeta) "Yummi Beta" else "@string/app_name"
+        manifestPlaceholders["authScheme"] = if (yummiBeta) "yummibeta" else "yummi"
         manifestPlaceholders["appIcon"] = if (yummiBeta) "@mipmap/ic_launcher_beta" else "@mipmap/ic_launcher"
         minSdk = 26
         targetSdk = 36

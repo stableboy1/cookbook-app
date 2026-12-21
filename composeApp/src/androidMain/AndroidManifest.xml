@@ -41,6 +41,13 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
             </intent-filter>
+            <!-- The link in the "confirm your email" mail: opens the app signed in. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="${authScheme}" android:host="login" />
+            </intent-filter>
             <!-- A shared recipe file (or backup) tapped in WhatsApp, mail or Files opens here. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

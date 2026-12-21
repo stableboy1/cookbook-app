@@ -6,10 +6,12 @@ import io.github.jan.supabase.compose.auth.ComposeAuth
 import io.github.jan.supabase.compose.auth.composeAuth
 import io.github.jan.supabase.compose.auth.googleNativeLogin
 import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.auth.parseFragmentAndImportSession
 import io.github.jan.supabase.auth.providers.Google
 import io.github.jan.supabase.auth.providers.builtin.Email
 import io.github.stableboy1.cookbook.platform.PushDevice
 import io.github.stableboy1.cookbook.platform.webRedirectUrl
+import io.github.stableboy1.cookbook.BuildChannel
 import io.github.jan.supabase.auth.status.SessionStatus
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.exceptions.HttpRequestException
@@ -117,7 +119,11 @@ class SocialException(
 class SocialService {
     private val client = createSupabaseClient(SUPABASE_URL, SUPABASE_KEY) {
         httpEngine = socialHttpEngine()
-        install(Auth)
+        install(Auth) {
+            // The confirmation mail's link comes back to the app as yummi://login (beta: yummibeta://login).
+            scheme = AUTH_SCHEME
+            host = AUTH_HOST
+        }
         install(Postgrest)
         install(Storage)
         install(ComposeAuth) {
@@ -196,6 +202,13 @@ class SocialService {
         // Right after sign-up this read can race with creating the profile: never go back
         // from "signed in" to "needs a profile" for the same account.
         val current = account.value
+        // Confirmed by mail: make the profile with the username and name typed at sign-up.
+        if (profile == null && current !is Account.SignedIn) {
+            val meta = client.auth.currentUserOrNull()?.userMetadata
+            val username = (meta?.get(META_USERNAME) as? kotlinx.serialization.json.JsonPrimitive)?.content
+            val name = (meta?.get(META_NAME) as? kotlinx.serialization.json.JsonPrimitive)?.content.orEmpty()
+            if (username != null && runCatching { createProfile(username, name) }.isSuccess) return
+        }
         _account.value = when {
             profile != null -> Account.SignedIn(profile)
             current is Account.SignedIn && current.profile.id == userId -> current
@@ -222,23 +235,70 @@ class SocialService {
 
     // ---- Account ----
 
-    suspend fun signUp(email: String, password: String, username: String, displayName: String) = call {
+    /**
+     * Creates the account. Returns false when the server wants the email confirmed first:
+     * then the mail has a link that opens the app signed in, and a code to type in instead.
+     * The username and name travel with the account, so the profile is made once it's confirmed.
+     */
+    suspend fun signUp(email: String, password: String, username: String, displayName: String): Boolean = call {
         val clean = cleanUsername(username) ?: throw SocialException(SocialProblem.USERNAME_INVALID)
         if (password.length < MIN_PASSWORD) throw SocialException(SocialProblem.WEAK_PASSWORD)
         if (isUsernameTaken(clean)) throw SocialException(SocialProblem.USERNAME_TAKEN)
-        client.auth.signUpWith(Email) {
+        client.auth.signUpWith(Email, redirectUrl = authRedirectUrl()) {
             this.email = email.trim()
             this.password = password
-        }
-        // With "Confirm email" off, sign-up signs you in right away.
-        if (client.auth.currentUserOrNull() == null) {
-            client.auth.signInWith(Email) {
-                this.email = email.trim()
-                this.password = password
+            data = buildJsonObject {
+                put(META_USERNAME, clean)
+                put(META_NAME, displayName.trim().take(40))
             }
         }
+        if (client.auth.currentSessionOrNull() == null) return@call false
         awaitMyId()
-        createProfile(clean, displayName)
+        if ((account.value as? Account.SignedIn) == null) createProfile(clean, displayName)
+        true
+    }
+
+    /** Where the confirmation link goes: the Android app, or back to the web app. */
+    private fun authRedirectUrl(): String? = webRedirectUrl() ?: "$AUTH_SCHEME://$AUTH_HOST"
+
+    /** The 6-digit code from the confirmation mail: confirms the email and signs you in. */
+    suspend fun confirmSignUp(email: String, code: String) = call {
+        val token = code.filter { it.isDigit() }
+        try {
+            client.auth.verifyEmailOtp(type = OtpType.Email.EMAIL, email = email.trim(), token = token)
+        } catch (e: RestException) {
+            // Older servers only know the "signup" type for this code.
+            client.auth.verifyEmailOtp(type = OtpType.Email.SIGNUP, email = email.trim(), token = token)
+        }
+        awaitMyId()
+    }
+
+    suspend fun resendConfirmation(email: String) = call {
+        client.auth.resendEmail(OtpType.Email.SIGNUP, email.trim())
+    }
+
+    /**
+     * The confirmation link opened the app (yummi://login#access_token=… or ?code=…):
+     * signs in with it. Returns false for any other address.
+     */
+    @OptIn(io.github.jan.supabase.annotations.SupabaseInternal::class) // the same parser the library uses for its own links
+    suspend fun signInFromLink(url: String): Boolean {
+        if (!url.startsWith("$AUTH_SCHEME://$AUTH_HOST")) return false
+        return runCatching {
+            call {
+                val fragment = url.substringAfter('#', "")
+                val code = url.substringAfter('?', "").substringBefore('#').split('&')
+                    .firstOrNull { it.startsWith("code=") }?.removePrefix("code=")
+                when {
+                    "access_token=" in fragment -> {
+                        client.auth.parseFragmentAndImportSession(fragment)
+                        awaitMyId()
+                    }
+                    code != null -> client.auth.exchangeCodeForSession(code)
+                    else -> throw SocialException(SocialProblem.CODE_INVALID, detail = fragment.substringAfter("error_code=", "").substringBefore('&').take(60))
+                }
+            }
+        }.isSuccess
     }
 
     suspend fun signIn(email: String, password: String) = call {
@@ -963,3 +1023,9 @@ class SocialService {
             input.trim().removePrefix("@").lowercase().takeIf { Regex("^[a-z0-9._]{3,20}$").matches(it) }
     }
 }
+
+/** The app's own link address for sign-in mails (the Android manifest lists the same). */
+internal val AUTH_SCHEME = if (BuildChannel.BETA) "yummibeta" else "yummi"
+internal const val AUTH_HOST = "login"
+private const val META_USERNAME = "username"
+private const val META_NAME = "display_name"

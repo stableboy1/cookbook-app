@@ -18,6 +18,18 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddAPhoto
+import androidx.compose.material.icons.filled.MarkEmailUnread
+import io.github.stableboy1.cookbook.resources.account_repeat_password
+import io.github.stableboy1.cookbook.resources.password_mismatch
+import io.github.stableboy1.cookbook.resources.confirm_title
+import io.github.stableboy1.cookbook.resources.confirm_body
+import io.github.stableboy1.cookbook.resources.confirm_code_hint
+import io.github.stableboy1.cookbook.resources.confirm_code
+import io.github.stableboy1.cookbook.resources.confirm_button
+import io.github.stableboy1.cookbook.resources.confirm_tapped_link
+import io.github.stableboy1.cookbook.resources.confirm_spam
+import io.github.stableboy1.cookbook.resources.confirm_resend
+import io.github.stableboy1.cookbook.resources.confirm_other_email
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
@@ -86,6 +98,7 @@ internal fun SignInForms(viewModel: SocialViewModel) {
     var creating by rememberSaveable { mutableStateOf(true) }
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
+    var repeat by rememberSaveable { mutableStateOf("") }
     var username by rememberSaveable { mutableStateOf("") }
     var displayName by rememberSaveable { mutableStateOf("") }
     var photoError by rememberSaveable { mutableStateOf(false) }
@@ -102,14 +115,29 @@ internal fun SignInForms(viewModel: SocialViewModel) {
         )
     }
 
+    val passwordsMatch = password == repeat
+    var showMismatch by rememberSaveable { mutableStateOf(false) }
     val submit = {
         if (creating) {
-            if (password.length >= MIN_PASSWORD_LENGTH) viewModel.signUp(email, password, username, displayName)
+            showMismatch = !passwordsMatch
+            if (password.length >= MIN_PASSWORD_LENGTH && passwordsMatch) viewModel.signUp(email, password, username, displayName)
         } else {
             viewModel.signIn(email, password)
         }
     }
     var askResetEmail by rememberSaveable { mutableStateOf(false) }
+
+    viewModel.pendingSignUp?.let { pending ->
+        ConfirmEmailPanel(
+            email = pending.email,
+            busy = viewModel.busy,
+            onCode = viewModel::confirmCode,
+            onTappedLink = viewModel::signInAfterLink,
+            onResend = viewModel::resendConfirmation,
+            onOtherEmail = { viewModel.pendingSignUp = null },
+        )
+        return
+    }
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).navigationBarsPadding(),
@@ -174,7 +202,19 @@ internal fun SignInForms(viewModel: SocialViewModel) {
             password,
             supporting = if (creating) Res.string.account_password_hint else null,
             onDone = { submit() },
+            imeAction = if (creating) ImeAction.Next else ImeAction.Done,
         ) { password = it }
+        if (creating) {
+            // Typed twice, so a typo can't lock you out of your new account.
+            val mismatch = repeat.isNotEmpty() && (showMismatch || repeat.length >= password.length) && !passwordsMatch
+            PasswordField(
+                repeat,
+                supporting = null,
+                label = Res.string.account_repeat_password,
+                error = if (mismatch) Res.string.password_mismatch else null,
+                onDone = { submit() },
+            ) { repeat = it; showMismatch = false }
+        }
         BusyButton(if (creating) Res.string.account_create else Res.string.account_sign_in, viewModel.busy) { submit() }
         if (!creating) {
             TextButton(
@@ -331,6 +371,8 @@ private fun PasswordField(
     onDone: () -> Unit,
     label: StringResource = Res.string.account_password,
     checkLength: Boolean = supporting != null,
+    error: StringResource? = null,
+    imeAction: ImeAction = ImeAction.Done,
     onChange: (String) -> Unit,
 ) {
     var visible by rememberSaveable { mutableStateOf(false) }
@@ -340,8 +382,9 @@ private fun PasswordField(
         value = value,
         onValueChange = onChange,
         label = { Text(stringResource(label)) },
-        isError = tooShort,
+        isError = tooShort || error != null,
         supportingText = when {
+            error != null -> { { Text(stringResource(error)) } }
             tooShort -> { { Text(stringResource(Res.string.password_too_short, MIN_PASSWORD_LENGTH - value.length)) } }
             supporting != null -> { { Text(stringResource(supporting)) } }
             else -> null
@@ -356,13 +399,71 @@ private fun PasswordField(
                 )
             }
         },
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = imeAction),
         keyboardActions = KeyboardActions(onDone = { onDone() }),
         modifier = Modifier.fillMaxWidth(),
     )
 }
 
 internal const val MIN_PASSWORD_LENGTH = 8
+
+/**
+ * After "Create account" when the email must be confirmed: the mail's button opens Yummi
+ * signed in (Android). Or type the code from the mail (any device, also the iPhone web app).
+ */
+@Composable
+private fun ConfirmEmailPanel(
+    email: String,
+    busy: Boolean,
+    onCode: (String) -> Unit,
+    onTappedLink: () -> Unit,
+    onResend: () -> Unit,
+    onOtherEmail: () -> Unit,
+) {
+    var code by rememberSaveable { mutableStateOf("") }
+    val ready = code.length >= 6
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).navigationBarsPadding(),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Icon(Icons.Filled.MarkEmailUnread, contentDescription = null, tint = LocalAccent.current, modifier = Modifier.padding(top = 8.dp).size(48.dp))
+        Text(stringResource(Res.string.confirm_title), style = MaterialTheme.typography.headlineSmall)
+        Text(stringResource(Res.string.confirm_body, email), style = MaterialTheme.typography.bodyLarge)
+        Text(stringResource(Res.string.confirm_code_hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        OutlinedTextField(
+            value = code,
+            onValueChange = { v -> code = v.filter { it.isDigit() }.take(10) },
+            label = { Text(stringResource(Res.string.confirm_code)) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { if (ready) onCode(code) }),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Button(
+            onClick = { onCode(code) },
+            enabled = ready && !busy,
+            shape = MaterialTheme.shapes.large,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+        ) {
+            if (busy) {
+                CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
+            } else {
+                Text(stringResource(Res.string.confirm_button), style = MaterialTheme.typography.titleMedium)
+            }
+        }
+        OutlinedButton(
+            onClick = onTappedLink,
+            enabled = !busy,
+            shape = MaterialTheme.shapes.large,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+        ) { Text(stringResource(Res.string.confirm_tapped_link)) }
+        Text(stringResource(Res.string.confirm_spam), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(onClick = onResend, enabled = !busy) { Text(stringResource(Res.string.confirm_resend)) }
+            TextButton(onClick = onOtherEmail, enabled = !busy) { Text(stringResource(Res.string.confirm_other_email)) }
+        }
+    }
+}
 
 /** Big green button that shows a spinner while the server works. */
 @Composable

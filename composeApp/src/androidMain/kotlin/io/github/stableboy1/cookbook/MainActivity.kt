@@ -3,6 +3,8 @@ package io.github.stableboy1.cookbook
 import android.Manifest
 import android.content.Context
 import android.content.Intent
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.os.Bundle
@@ -86,6 +88,7 @@ class MainActivity : ComponentActivity() {
         val container = (application as CookbookApplication).container
         (container.push as? AndroidPush)?.askPermission = ::askPushPermission
         if (savedInstanceState == null) intent.getStringExtra(EXTRA_OPEN)?.let { container.push.opened.value = it }
+        if (savedInstanceState == null) signInFromLink(intent)
         setContent {
             App(
                 container,
@@ -103,6 +106,18 @@ class MainActivity : ComponentActivity() {
         intent.openedFile()?.let { incomingFile = it }
         intent.sharedText()?.let { incomingText = it }
         intent.getStringExtra(EXTRA_OPEN)?.let { (application as CookbookApplication).container.push.opened.value = it }
+        signInFromLink(intent)
+    }
+
+    /** The link in the "confirm your email" mail (yummi://login…) opens the app and signs you in. */
+    private fun signInFromLink(intent: Intent) {
+        val url = intent.data?.toString() ?: return
+        if (intent.action != Intent.ACTION_VIEW || intent.data?.scheme != io.github.stableboy1.cookbook.social.AUTH_SCHEME) return
+        val container = (application as CookbookApplication).container
+        lifecycleScope.launch {
+            // Signed in: show Friends, where your new profile is.
+            if (container.social.signInFromLink(url)) container.push.opened.value = "friends"
+        }
     }
 
     override fun onDestroy() {

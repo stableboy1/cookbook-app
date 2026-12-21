@@ -658,4 +658,16 @@
     <string name="aisle_frozen">Frozen</string>
     <string name="aisle_drinks">Drinks</string>
     <string name="aisle_other">Other</string>
+    <string name="account_repeat_password">Repeat password</string>
+    <string name="password_mismatch">The passwords don’t match</string>
+    <string name="confirm_title">Check your mail</string>
+    <string name="confirm_body">We sent a mail to %1$s. Tap “Confirm my account” in it on this phone: Yummi opens and you’re signed in.</string>
+    <string name="confirm_code_hint">Or type the code from the mail here:</string>
+    <string name="confirm_code">Code from the mail</string>
+    <string name="confirm_button">Confirm</string>
+    <string name="confirm_tapped_link">I tapped the link, sign me in</string>
+    <string name="confirm_spam">No mail after a minute? Check your spam folder.</string>
+    <string name="confirm_resend">Send the mail again</string>
+    <string name="confirm_other_email">Use another email</string>
+    <string name="confirm_sent_again">Sent again. Use the newest mail.</string>
 </resources>

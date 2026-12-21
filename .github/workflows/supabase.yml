@@ -83,6 +83,9 @@ jobs:
           # The CLI reads the database password from SUPABASE_DB_PASSWORD.
           run supabase db push --linked --yes
 
+      - name: Sign-up mail and app link
+        run: bash supabase/auth-config.sh "$TARGET"
+
       - name: Push notifications (keys + Edge Function)
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}

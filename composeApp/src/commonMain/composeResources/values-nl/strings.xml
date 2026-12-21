@@ -656,4 +656,16 @@
     <string name="aisle_frozen">Diepvries</string>
     <string name="aisle_drinks">Dranken</string>
     <string name="aisle_other">Overig</string>
+    <string name="account_repeat_password">Herhaal wachtwoord</string>
+    <string name="password_mismatch">De wachtwoorden zijn niet hetzelfde</string>
+    <string name="confirm_title">Kijk in je mailbox</string>
+    <string name="confirm_body">We stuurden een mail naar %1$s. Tik daarin op “Bevestig mijn account” op deze telefoon: Yummi opent en je bent aangemeld.</string>
+    <string name="confirm_code_hint">Of typ hier de code uit de mail:</string>
+    <string name="confirm_code">Code uit de mail</string>
+    <string name="confirm_button">Bevestigen</string>
+    <string name="confirm_tapped_link">Ik tikte op de link, meld me aan</string>
+    <string name="confirm_spam">Na een minuut nog geen mail? Kijk in je spam.</string>
+    <string name="confirm_resend">Mail opnieuw sturen</string>
+    <string name="confirm_other_email">Ander e-mailadres</string>
+    <string name="confirm_sent_again">Opnieuw gestuurd. Gebruik de nieuwste mail.</string>
 </resources>

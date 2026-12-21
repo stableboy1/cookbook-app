@@ -910,6 +910,9 @@ hide_keyboard
 tap "Password"
 type_text "Ci-test-pass-2026"
 hide_keyboard
+tap "Repeat password"
+type_text "Ci-test-pass-2026"
+hide_keyboard
 # "Create account" is both the chip and the button; the button is the last one.
 POS="$(dump | python3 -c '
 import sys, re, xml.etree.ElementTree as ET
