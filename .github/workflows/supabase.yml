@@ -69,7 +69,7 @@ jobs:
           exit $missing
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 2.121.0  # pinned: "latest" asks the GitHub API and can hit its rate limit
       - name: Apply migrations
         run: |
           # On failure, show the last lines as annotations (job logs can't be read from everywhere).
