@@ -246,19 +246,22 @@ private fun FriendsContent(
 
         if (friends.incoming.isNotEmpty()) {
             friends.incoming.forEach { person ->
-                PersonRow(
-                    person,
-                    onClick = { onOpenFriend(person) },
-                    subtitle = stringResource(Res.string.friends_wants),
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp).clip(MaterialTheme.shapes.large)
+                Column(
+                    Modifier.padding(horizontal = 16.dp, vertical = 4.dp).clip(MaterialTheme.shapes.large)
                         .background(MaterialTheme.colorScheme.primaryContainer),
                 ) {
-                    IconButton(onClick = { viewModel.remove(person) }, enabled = !viewModel.busy) {
-                        Icon(Icons.Filled.Close, contentDescription = stringResource(Res.string.friend_decline))
+                    PersonRow(person, onClick = { onOpenFriend(person) }, subtitle = stringResource(Res.string.friends_wants)) {
+                        IconButton(onClick = { viewModel.remove(person) }, enabled = !viewModel.busy) {
+                            Icon(Icons.Filled.Close, contentDescription = stringResource(Res.string.friend_decline))
+                        }
                     }
-                    Button(onClick = { viewModel.accept(person) }, enabled = !viewModel.busy, shape = MaterialTheme.shapes.large) {
-                        Text(stringResource(Res.string.friend_accept))
-                    }
+                    // Below the name, so both fit on a narrow phone.
+                    Button(
+                        onClick = { viewModel.accept(person) },
+                        enabled = !viewModel.busy,
+                        shape = MaterialTheme.shapes.large,
+                        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp).heightIn(min = 48.dp),
+                    ) { Text(stringResource(Res.string.friend_accept)) }
                 }
             }
         }

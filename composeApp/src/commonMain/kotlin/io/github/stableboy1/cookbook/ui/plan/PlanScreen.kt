@@ -368,13 +368,13 @@ private fun DayCard(
         border = if (target || isToday) BorderStroke(2.dp, if (target) LocalAccent.current else MaterialTheme.colorScheme.primary) else null,
         modifier = modifier.fillMaxWidth().then(if (target) Modifier.clickable(onClick = onDropHere) else Modifier),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 56.dp).padding(start = 6.dp, end = 2.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 56.dp).padding(start = 4.dp, end = 2.dp)) {
             val color = when {
                 isToday -> LocalAccent.current
                 isPast -> MaterialTheme.colorScheme.onSurfaceVariant
                 else -> MaterialTheme.colorScheme.onSurface
             }
-            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(54.dp)) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(60.dp)) {
                 Text(
                     if (isToday) stringResource(Res.string.plan_today)
                     else stringResource(Res.string.weekdays_short).split(',').getOrElse(Days.weekday(day)) { "" },

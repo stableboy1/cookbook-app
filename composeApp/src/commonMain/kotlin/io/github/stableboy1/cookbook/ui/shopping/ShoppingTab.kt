@@ -188,15 +188,24 @@ fun ShoppingTab(
             )
         }
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 4.dp)) {
-                Button(onClick = { picking = true }, shape = MaterialTheme.shapes.large, modifier = Modifier.heightIn(min = 48.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(vertical = 4.dp)) {
+                Button(
+                    onClick = { picking = true },
+                    shape = MaterialTheme.shapes.large,
+                    contentPadding = PaddingValues(horizontal = 14.dp),
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
                     Icon(Icons.Filled.MenuBook, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Text(stringResource(Res.string.shopping_add_recipes), modifier = Modifier.padding(start = 8.dp))
+                    Text(stringResource(Res.string.shopping_add_recipes), maxLines = 1, modifier = Modifier.padding(start = 8.dp))
                 }
                 if (lines.isNotEmpty()) {
-                    TextButton(onClick = { confirmClearAll = true }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    TextButton(
+                        onClick = { confirmClearAll = true },
+                        contentPadding = PaddingValues(horizontal = 4.dp),
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) {
                         Icon(Icons.Filled.DeleteSweep, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Text(stringResource(Res.string.shopping_clear_list), modifier = Modifier.padding(start = 8.dp))
+                        Text(stringResource(Res.string.shopping_clear_list), maxLines = 1, modifier = Modifier.padding(start = 6.dp))
                     }
                 }
             }

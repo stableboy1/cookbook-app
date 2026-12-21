@@ -1,5 +1,6 @@
 package io.github.stableboy1.cookbook.ui.share
 
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -246,7 +247,8 @@ private fun Receiver(name: String, chosen: Boolean, onClick: () -> Unit, picture
         Text(
             name,
             style = MaterialTheme.typography.titleSmall,
-            maxLines = 1,
+            maxLines = 2,
+            textAlign = TextAlign.Center,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 4.dp, start = 4.dp, end = 4.dp),
         )

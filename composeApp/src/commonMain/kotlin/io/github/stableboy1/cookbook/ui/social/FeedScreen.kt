@@ -130,7 +130,7 @@ import io.github.stableboy1.cookbook.resources.notifications_title
 import io.github.stableboy1.cookbook.resources.offline_banner
 import io.github.stableboy1.cookbook.resources.post_comments
 import io.github.stableboy1.cookbook.resources.post_like
-import io.github.stableboy1.cookbook.resources.post_made_it
+import io.github.stableboy1.cookbook.resources.post_made_it_short
 import io.github.stableboy1.cookbook.resources.post_made_it_count
 import io.github.stableboy1.cookbook.resources.post_unlike
 import io.github.stableboy1.cookbook.resources.section_extra_info
@@ -851,8 +851,8 @@ private fun PostActions(
     madeIt: Boolean,
     extra: @Composable () -> Unit = {},
 ) {
-    val tight = PaddingValues(horizontal = 10.dp)
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(start = 4.dp, end = 10.dp, bottom = 2.dp)) {
+    val tight = PaddingValues(horizontal = 6.dp)
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 10.dp, bottom = 2.dp)) {
         YumButton(
             liked = post.likedByMe,
             count = post.likes,
@@ -879,7 +879,8 @@ private fun PostActions(
                         label = "madeIt",
                     ) { n ->
                         Text(
-                            if (n > 0) stringResource(Res.string.post_made_it_count, n) else stringResource(Res.string.post_made_it),
+                            if (n > 0) stringResource(Res.string.post_made_it_count, n) else stringResource(Res.string.post_made_it_short),
+                            style = MaterialTheme.typography.labelMedium,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -953,7 +954,7 @@ private fun PostCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.fillMaxWidth()
                         .clickable(onClickLabel = stringResource(Res.string.chat_view_recipe), onClick = onOpen)
-                        .heightIn(min = 48.dp).then(padding),
+                        .heightIn(min = 48.dp).then(padding).padding(vertical = 8.dp),
                 ) {
                     Text(
                         post.title,

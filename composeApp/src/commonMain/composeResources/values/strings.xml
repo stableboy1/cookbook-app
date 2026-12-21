@@ -717,4 +717,5 @@
         <item>Smoother movement everywhere: swipe between tabs and cooking steps, and pull a photo down to close it.</item>
     </string-array>
     <string name="plan_week_listed">This week is already on your list</string>
+    <string name="post_made_it_short">I made this</string>
 </resources>
