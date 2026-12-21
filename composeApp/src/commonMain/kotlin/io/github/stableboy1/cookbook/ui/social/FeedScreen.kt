@@ -72,6 +72,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.width
+import io.github.stableboy1.cookbook.ui.components.TappablePhoto
+import io.github.stableboy1.cookbook.resources.chat_photo
+import androidx.compose.material.icons.filled.PhotoCamera
 import io.github.stableboy1.cookbook.resources.search_clear
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.ui.draw.clip
@@ -493,6 +497,22 @@ private fun ChatRow(chat: Chat, onClick: () -> Unit) {
 private fun ChatView(chat: Chat, viewModel: FeedViewModel, onDeletePost: (FeedPost) -> Unit, onComments: (FeedPost) -> Unit) {
     var text by rememberSaveable(chat.with.id) { mutableStateOf("") }
     var deleting by remember { mutableStateOf<ChatMessage?>(null) }
+    // A photo for this chat: camera or gallery, then send it (with the typed text, if any).
+    var choosingPhoto by remember { mutableStateOf(false) }
+    val photoPicker = rememberPhotoPicker(
+        onPhoto = { path ->
+            viewModel.sendPhotoMessage(chat.with, path, text)
+            text = ""
+        },
+        onError = {},
+    )
+    if (choosingPhoto) {
+        NewPostSourceSheet(
+            onCamera = { choosingPhoto = false; photoPicker.takePicture() },
+            onGallery = { choosingPhoto = false; photoPicker.pickFromGallery() },
+            onDismiss = { choosingPhoto = false },
+        )
+    }
     Column(Modifier.fillMaxSize()) {
         LazyColumn(
             reverseLayout = true,
@@ -528,8 +548,15 @@ private fun ChatView(chat: Chat, viewModel: FeedViewModel, onDeletePost: (FeedPo
         }
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(start = 12.dp, end = 4.dp, bottom = 8.dp),
+            modifier = Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(start = 4.dp, end = 4.dp, bottom = 8.dp),
         ) {
+            IconButton(onClick = { choosingPhoto = true }, enabled = !viewModel.sending) {
+                if (viewModel.sending) {
+                    CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(22.dp))
+                } else {
+                    Icon(Icons.Filled.PhotoCamera, contentDescription = stringResource(Res.string.chat_photo), tint = MaterialTheme.colorScheme.primary)
+                }
+            }
             OutlinedTextField(
                 value = text,
                 onValueChange = { text = it.take(2000) },
@@ -576,12 +603,25 @@ private fun Bubble(message: ChatMessage, onLongPress: () -> Unit) {
             contentColor = if (message.mine) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.widthIn(max = 300.dp).combinedClickable(onClick = {}, onLongClick = onLongPress),
         ) {
-            Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
-                Text(message.body, style = MaterialTheme.typography.bodyLarge)
+            Column(Modifier.padding(horizontal = if (message.photoUrl != null) 4.dp else 14.dp, vertical = if (message.photoUrl != null) 4.dp else 8.dp)) {
+                if (message.photoUrl != null) {
+                    TappablePhoto(
+                        model = message.photoUrl,
+                        contentDescription = message.text.ifBlank { null },
+                        modifier = Modifier.width(240.dp).aspectRatio(1f).clip(MaterialTheme.shapes.medium),
+                    )
+                }
+                if (message.text.isNotBlank()) {
+                    Text(
+                        message.text,
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = if (message.photoUrl != null) Modifier.padding(horizontal = 10.dp, vertical = 4.dp) else Modifier,
+                    )
+                }
                 Text(
                     timeAgo(message.createdAt),
                     style = MaterialTheme.typography.labelSmall,
-                    modifier = Modifier.align(Alignment.End).padding(top = 2.dp),
+                    modifier = Modifier.align(Alignment.End).padding(top = 2.dp, end = if (message.photoUrl != null) 10.dp else 0.dp),
                 )
             }
         }

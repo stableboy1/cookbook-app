@@ -1,6 +1,21 @@
 package io.github.stableboy1.cookbook.ui.shopping
 
 import io.github.stableboy1.cookbook.resources.cancel
+import io.github.stableboy1.cookbook.resources.save
+import io.github.stableboy1.cookbook.resources.shopping_edit
+import io.github.stableboy1.cookbook.resources.shopping_edit_hint
+import io.github.stableboy1.cookbook.resources.shopping_edit_title
+import io.github.stableboy1.cookbook.resources.aisle_bakery
+import io.github.stableboy1.cookbook.resources.aisle_dairy
+import io.github.stableboy1.cookbook.resources.aisle_drinks
+import io.github.stableboy1.cookbook.resources.aisle_frozen
+import io.github.stableboy1.cookbook.resources.aisle_meat_fish
+import io.github.stableboy1.cookbook.resources.aisle_other
+import io.github.stableboy1.cookbook.resources.aisle_pantry
+import io.github.stableboy1.cookbook.resources.aisle_produce
+import io.github.stableboy1.cookbook.data.Aisle
+import androidx.compose.material.icons.outlined.Edit
+import org.jetbrains.compose.resources.StringResource
 import io.github.stableboy1.cookbook.resources.shopping_clear_all_body
 import io.github.stableboy1.cookbook.resources.shopping_clear_all_title
 import io.github.stableboy1.cookbook.resources.shopping_clear_list
@@ -124,8 +139,10 @@ fun ShoppingTab(
     }
     var picking by rememberSaveable { mutableStateOf(false) }
     var newItem by rememberSaveable { mutableStateOf("") }
-    val open = lines.filter { !it.checked }
+    // Open items by shop aisle (typed-in items first within each aisle).
+    val open = lines.filter { !it.checked }.sortedBy { it.aisle.ordinal }
     val done = lines.filter { it.checked }
+    var editing by remember { mutableStateOf<ShoppingLine?>(null) }
 
     LazyColumn(
         modifier = modifier.fillMaxSize().navigationBarsPadding(),
@@ -204,8 +221,24 @@ fun ShoppingTab(
                 )
             }
         }
-        items(open, key = { it.key }) { line ->
-            LineRow(line, Modifier.animateItem(), onToggle = { viewModel.setChecked(line.ids, true) }, onDelete = { viewModel.delete(line.ids) })
+        val aisles = open.groupBy { it.aisle }
+        aisles.forEach { (aisle, group) ->
+            if (aisles.size > 1) item(key = "aisle-" + aisle.name) {
+                Text(
+                    stringResource(aisleLabel(aisle)),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = LocalAccent.current,
+                    modifier = Modifier.animateItem().padding(top = 12.dp, start = 4.dp),
+                )
+            }
+            items(group, key = { it.key }) { line ->
+                LineRow(
+                    line, Modifier.animateItem(),
+                    onToggle = { viewModel.setChecked(line.ids, true) },
+                    onDelete = { viewModel.delete(line.ids) },
+                    onEdit = { editing = line },
+                )
+            }
         }
         if (done.isNotEmpty()) {
             item(key = "basket") {
@@ -223,6 +256,14 @@ fun ShoppingTab(
                 LineRow(line, Modifier.animateItem(), onToggle = { viewModel.setChecked(line.ids, false) }, onDelete = { viewModel.delete(line.ids) })
             }
         }
+    }
+
+    editing?.let { line ->
+        EditLineDialog(
+            line = line,
+            onSave = { text -> viewModel.replace(line.ids, text); editing = null },
+            onDismiss = { editing = null },
+        )
     }
 
     if (confirmClearAll) {
@@ -246,7 +287,7 @@ fun ShoppingTab(
 }
 
 @Composable
-private fun LineRow(line: ShoppingLine, modifier: Modifier, onToggle: () -> Unit, onDelete: () -> Unit) {
+private fun LineRow(line: ShoppingLine, modifier: Modifier, onToggle: () -> Unit, onDelete: () -> Unit, onEdit: (() -> Unit)? = null) {
     // Ticking off: the circle fills and a pen line crosses the item out first, then it glides
     // down to the basket (the list only changes once the line is drawn).
     var ticking by remember { mutableStateOf(false) }
@@ -310,6 +351,11 @@ private fun LineRow(line: ShoppingLine, modifier: Modifier, onToggle: () -> Unit
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+            }
+        }
+        if (onEdit != null) {
+            IconButton(onClick = onEdit) {
+                Icon(Icons.Outlined.Edit, contentDescription = stringResource(Res.string.shopping_edit, line.name), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         IconButton(onClick = onDelete) {
@@ -430,6 +476,43 @@ internal fun ClearListDialog(count: Int, onClear: () -> Unit, onDismiss: () -> U
         confirmButton = {
             TextButton(onClick = onClear) { Text(stringResource(Res.string.shopping_clear_list), color = MaterialTheme.colorScheme.error) }
         },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) } },
+    )
+}
+
+
+private fun aisleLabel(aisle: Aisle): StringResource = when (aisle) {
+    Aisle.PRODUCE -> Res.string.aisle_produce
+    Aisle.MEAT_FISH -> Res.string.aisle_meat_fish
+    Aisle.DAIRY -> Res.string.aisle_dairy
+    Aisle.BAKERY -> Res.string.aisle_bakery
+    Aisle.PANTRY -> Res.string.aisle_pantry
+    Aisle.FROZEN -> Res.string.aisle_frozen
+    Aisle.DRINKS -> Res.string.aisle_drinks
+    Aisle.OTHER -> Res.string.aisle_other
+}
+
+/** Correct a line by hand: one text field with "amount name", like adding an item. */
+@Composable
+private fun EditLineDialog(line: ShoppingLine, onSave: (String) -> Unit, onDismiss: () -> Unit) {
+    var text by rememberSaveable { mutableStateOf(listOf(line.amount, line.name).filter { it.isNotBlank() }.joinToString(" ")) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(Res.string.shopping_edit_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(Res.string.shopping_edit_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { if (text.isNotBlank()) onSave(text) }),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = { onSave(text) }, enabled = text.isNotBlank()) { Text(stringResource(Res.string.save)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) } },
     )
 }

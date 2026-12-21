@@ -88,7 +88,7 @@ data class Comment(
     val heartedByMe: Boolean = false,
 )
 
-/** A message between two friends (shown in Chats). */
+/** A message between two friends (shown in Chats), maybe with a photo. */
 data class ChatMessage(
     val id: String,
     val from: Profile,
@@ -96,7 +96,18 @@ data class ChatMessage(
     val body: String,
     val createdAt: Long,
     val mine: Boolean,
-)
+    val photoPath: String? = null,
+    /** A temporary link to the photo (valid about an hour). */
+    val photoUrl: String? = null,
+) {
+    /** The text to show: none for a photo sent without words. */
+    val text: String get() = if (photoPath != null && body == PHOTO_ONLY) "" else body
+
+    companion object {
+        /** The text of a photo sent without words (older app versions show this). */
+        const val PHOTO_ONLY = "\uD83D\uDCF7"
+    }
+}
 
 /** A recipe from a friend who shares their cookbook. */
 data class FriendRecipe(
@@ -162,10 +173,15 @@ internal data class MessageRow(
     val recipient: String,
     val body: String,
     @SerialName("created_at") val createdAt: String,
+    @SerialName("photo_path") val photoPath: String? = null,
 )
 
 @Serializable
 internal data class NewMessage(val recipient: String, val body: String)
+
+/** A message with a photo (only sent with a photo, so older servers never see the field otherwise). */
+@Serializable
+internal data class NewPhotoMessage(val recipient: String, val body: String, @SerialName("photo_path") val photoPath: String)
 
 @Serializable
 internal data class SharedRecipeRow(

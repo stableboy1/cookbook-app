@@ -1,6 +1,19 @@
 package io.github.stableboy1.cookbook.ui.social
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
+import androidx.compose.material3.ModalBottomSheet
+import io.github.stableboy1.cookbook.resources.person_showcase_pick
+import io.github.stableboy1.cookbook.resources.person_showcase_title
+import io.github.stableboy1.cookbook.resources.person_showcase_hint
+import io.github.stableboy1.cookbook.resources.person_showcase_latest
+import io.github.stableboy1.cookbook.resources.save
+import io.github.stableboy1.cookbook.resources.social_error_failed
+import io.github.stableboy1.cookbook.social.FeedPost
+import io.github.stableboy1.cookbook.ui.components.ShimmerImage
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -157,8 +170,11 @@ fun PersonScreen(
         }
     }
 
-    // Their latest Feed posts with a photo (what friends can see anyway).
-    val showcase = feed.orEmpty().filter { it.author.id == personId && it.sentTo == null && it.photoUrl != null }.take(3)
+    // The posts they picked, else their latest Feed posts with a photo (what friends can see anyway).
+    val photoPosts = feed.orEmpty().filter { it.author.id == personId && it.sentTo == null && it.photoUrl != null }
+    val picked = person?.showcase.orEmpty().mapNotNull { id -> photoPosts.firstOrNull { it.id == id } }
+    val showcase = picked.ifEmpty { photoPosts.take(3) }
+    var pickingShowcase by remember { mutableStateOf(false) }
     val showTabs = isMe || isFriend
 
     Scaffold(
@@ -268,7 +284,18 @@ fun PersonScreen(
                 if (showcase.isNotEmpty()) {
                     item(key = "showcase") {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-                            Text(stringResource(Res.string.person_showcase), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    stringResource(Res.string.person_showcase),
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                                    modifier = Modifier.weight(1f),
+                                )
+                                // Your own page: pick which 3 dishes friends see first.
+                                if (isMe) TextButton(onClick = { pickingShowcase = true }) {
+                                    Icon(Icons.Filled.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Text(stringResource(Res.string.person_showcase_pick), modifier = Modifier.padding(start = 6.dp))
+                                }
+                            }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 showcase.forEach { post ->
                                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -375,6 +402,23 @@ fun PersonScreen(
         }
     }
 
+    if (pickingShowcase) {
+        ShowcasePicker(
+            posts = photoPosts,
+            initial = picked.map { it.id },
+            onSave = { ids ->
+                pickingShowcase = false
+                scope.launch {
+                    try {
+                        viewModel.social.setShowcase(ids)
+                    } catch (e: SocialException) {
+                        snackbar.showSnackbar(getString(Res.string.social_error_failed))
+                    }
+                }
+            },
+            onDismiss = { pickingShowcase = false },
+        )
+    }
     if (photoOpen) {
         FullScreenPhoto(person?.avatarUrl, person?.name) { photoOpen = false }
     }
@@ -391,5 +435,60 @@ fun PersonScreen(
             },
             dismissButton = { TextButton(onClick = { removing = false }) { Text(stringResource(Res.string.cancel)) } },
         )
+    }
+}
+
+
+/** Pick up to 3 of your Feed photos for your profile page (none picked = the latest 3). */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ShowcasePicker(posts: List<FeedPost>, initial: List<String>, onSave: (List<String>) -> Unit, onDismiss: () -> Unit) {
+    var chosen by remember { mutableStateOf(initial) }
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(Modifier.padding(horizontal = 16.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(stringResource(Res.string.person_showcase_title), style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(Res.string.person_showcase_hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(3),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.heightIn(max = 420.dp),
+            ) {
+                gridItems(posts, key = { it.id }) { post ->
+                    val index = chosen.indexOf(post.id)
+                    Box(
+                        Modifier
+                            .aspectRatio(1f)
+                            .clip(MaterialTheme.shapes.medium)
+                            .clickable {
+                                chosen = when {
+                                    index >= 0 -> chosen - post.id
+                                    chosen.size < 3 -> chosen + post.id
+                                    else -> chosen
+                                }
+                            },
+                    ) {
+                        ShimmerImage(model = post.photoUrl, contentDescription = post.title, modifier = Modifier.fillMaxSize())
+                        if (index >= 0) {
+                            Box(
+                                Modifier.align(Alignment.TopEnd).padding(6.dp).size(28.dp).clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.primary),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text("${index + 1}", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(bottom = 16.dp)) {
+                OutlinedButton(onClick = { onSave(emptyList()) }, shape = MaterialTheme.shapes.large, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) {
+                    Text(stringResource(Res.string.person_showcase_latest))
+                }
+                Button(onClick = { onSave(chosen) }, shape = MaterialTheme.shapes.large, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) {
+                    Text(stringResource(Res.string.save))
+                }
+            }
+        }
     }
 }

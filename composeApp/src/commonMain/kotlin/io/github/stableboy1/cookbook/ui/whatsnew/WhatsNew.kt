@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.stableboy1.cookbook.resources.Res
 import io.github.stableboy1.cookbook.resources.whats_new_1
+import io.github.stableboy1.cookbook.resources.whats_new_2
 import io.github.stableboy1.cookbook.resources.whats_new_ok
 import io.github.stableboy1.cookbook.resources.whats_new_title
 import io.github.stableboy1.cookbook.ui.theme.LocalAccent
@@ -33,13 +34,14 @@ import org.jetbrains.compose.resources.stringResource
  */
 private val notes: List<Pair<Int, StringArrayResource>> = listOf(
     1 to Res.array.whats_new_1,
+    2 to Res.array.whats_new_2,
 )
 
 val LATEST_WHATS_NEW: Int get() = notes.last().first
 
-/** Notes newer than [seen], newest first (at most the last three updates). */
+/** The newest note when there is one newer than [seen]: one short note, even after skipping updates. */
 fun whatsNewSince(seen: Int): List<StringArrayResource> =
-    notes.filter { it.first > seen }.takeLast(3).reversed().map { it.second }
+    notes.filter { it.first > seen }.takeLast(1).map { it.second }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

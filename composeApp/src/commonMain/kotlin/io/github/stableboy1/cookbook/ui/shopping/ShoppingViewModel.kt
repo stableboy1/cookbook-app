@@ -53,6 +53,13 @@ class ShoppingViewModel(private val repository: RecipeRepository) : ViewModel() 
         viewModelScope.launch { repository.setShoppingChecked(ids, checked) }
     }
 
+    /** Replaces a line (all its [ids]) with what was typed. */
+    fun replace(ids: List<Long>, text: String) {
+        val old = items.value.orEmpty().filter { it.id in ids }
+        if (old.isEmpty() || text.isBlank()) return
+        viewModelScope.launch { repository.replaceShopping(old, text) }
+    }
+
     fun delete(ids: List<Long>) {
         viewModelScope.launch { repository.deleteShopping(ids) }
     }

@@ -58,6 +58,8 @@ data class Profile(
     @SerialName("share_recipes") val shareRecipes: Boolean = false,
     /** A short line about yourself, shown on your profile page. */
     val bio: String = "",
+    /** Up to 3 of your Feed posts (ids) picked for your profile page; empty = the latest 3. */
+    val showcase: List<String> = emptyList(),
 ) {
     /** The display name, or the username when there is none. */
     val name: String get() = displayName.ifBlank { username }
@@ -388,6 +390,14 @@ class SocialService {
         )
     }
 
+    /** Picks up to 3 of your Feed posts for your profile page (empty = the latest 3). */
+    suspend fun setShowcase(postIds: List<String>) = call {
+        val current = (account.value as? Account.SignedIn)?.profile ?: throw SocialException(SocialProblem.FAILED)
+        val ids = postIds.distinct().take(3)
+        client.from("profiles").update({ set("showcase", ids) }) { filter { eq("id", current.id) } }
+        _account.value = Account.SignedIn(current.copy(showcase = ids))
+    }
+
     /** One person's profile (anyone signed in can look people up), or null. */
     suspend fun profile(id: String): Profile? = call {
         client.from("profiles").select { filter { eq("id", id) } }.decodeList<Profile>().firstOrNull()
@@ -664,6 +674,7 @@ class SocialService {
             limit(MESSAGES_SIZE.toLong())
         }.decodeList<MessageRow>()
         val people = profiles(rows.flatMap { listOf(it.sender, it.recipient) })
+        val urls = signedUrls(POST_PHOTOS, rows.mapNotNull { it.photoPath })
         _messages.value = rows.mapNotNull { row ->
             ChatMessage(
                 id = row.id,
@@ -672,6 +683,8 @@ class SocialService {
                 body = row.body,
                 createdAt = millis(row.createdAt),
                 mine = row.sender == me,
+                photoPath = row.photoPath,
+                photoUrl = row.photoPath?.let { urls[it] },
             )
         }
     }
@@ -719,8 +732,25 @@ class SocialService {
         refreshMessages()
     }
 
+    /** Sends a photo ([jpeg], already made small) with optional [text] to a friend. */
+    @OptIn(ExperimentalUuidApi::class)
+    suspend fun sendPhotoMessage(to: Profile, jpeg: ByteArray, text: String) = call {
+        val me = myId()
+        val path = "$me/${Uuid.random()}.jpg"
+        client.storage.from(POST_PHOTOS).upload(path, jpeg) { upsert = false }
+        val body = text.trim().take(2000).ifEmpty { ChatMessage.PHOTO_ONLY }
+        try {
+            client.from("messages").insert(NewPhotoMessage(to.id, body, path))
+        } catch (e: Exception) {
+            runCatching { client.storage.from(POST_PHOTOS).delete(path) }
+            throw e
+        }
+        refreshMessages()
+    }
+
     suspend fun deleteMessage(message: ChatMessage) = call {
         client.from("messages").delete { filter { eq("id", message.id) } }
+        if (message.mine) message.photoPath?.let { runCatching { client.storage.from(POST_PHOTOS).delete(it) } }
         _messages.value = _messages.value?.filterNot { it.id == message.id }
     }
 

@@ -20,7 +20,7 @@ suspend fun fetchVideoCaption(link: String): VideoInfo? {
     val host = link.removePrefix("https://").substringBefore('/').lowercase()
     return try {
         if (host == "tiktok.com" || host.endsWith(".tiktok.com")) {
-            tiktokOEmbed(link) ?: fromPage(link)
+            tiktok(link)
         } else {
             fromPage(link)
         }
@@ -43,6 +43,30 @@ private suspend fun tiktokOEmbed(link: String): VideoInfo? = try {
     null
 }
 
+/**
+ * TikTok's share links are short (vm.tiktok.com/…, tiktok.com/t/…) and its caption service only
+ * knows full video addresses. So: a full address goes straight to it; otherwise the page is read
+ * (redirects followed) for its full address, and for the caption in the page itself.
+ */
+private suspend fun tiktok(link: String): VideoInfo? {
+    if ("/video/" in link) tiktokOEmbed(link.substringBefore('?'))?.let { return it }
+    val html = try {
+        fetchWebPage(link)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        return null
+    }
+    val page = VideoPage.read(html)
+    val full = VideoPage.tiktokVideoUrl(html)
+    val fromOEmbed = full?.takeIf { it != link }?.let { tiktokOEmbed(it) }
+    return when {
+        fromOEmbed != null && fromOEmbed.caption.isNotBlank() -> fromOEmbed.copy(coverUrl = fromOEmbed.coverUrl ?: page?.coverUrl)
+        page != null && page.caption.isNotBlank() -> page.copy(coverUrl = page.coverUrl ?: fromOEmbed?.coverUrl)
+        else -> fromOEmbed ?: page
+    }
+}
+
 private suspend fun fromPage(link: String): VideoInfo? {
     val html = fetchWebPage(link)
     return VideoPage.read(html)
@@ -52,6 +76,12 @@ private suspend fun fromPage(link: String): VideoInfo? {
 object VideoPage {
     private val metaTag = Regex("""<meta\s[^>]*>""", RegexOption.IGNORE_CASE)
     private val shortDescription = Regex(""""shortDescription":"((?:[^"\\]|\\.)*)"""")
+    private val tiktokDesc = Regex(""""desc":"((?:[^"\\]|\\.)*)"""")
+    private val tiktokVideo = Regex("""https:(?:\\u002F|/){2}(?:www\.)?tiktok\.com(?:\\u002F|/)@[\w.\-]+(?:\\u002F|/)video(?:\\u002F|/)\d+""")
+
+    /** The full address of a TikTok video in its page (canonical link or page data), or null. */
+    fun tiktokVideoUrl(html: String): String? =
+        tiktokVideo.find(html)?.value?.replace("\\u002F", "/")
 
     fun read(html: String): VideoInfo? {
         val meta = metaTag.findAll(html).mapNotNull { m ->
@@ -66,7 +96,15 @@ object VideoPage {
         val youtube = shortDescription.find(html)?.groupValues?.get(1)?.let { raw ->
             runCatching { Json.parseToJsonElement("\"$raw\"").jsonPrimitive.content }.getOrNull()
         }
-        val description = youtube?.takeIf { it.isNotBlank() } ?: value("og:description", "description", "twitter:description")
+        // TikTok keeps the caption in its page data as "desc".
+        val tiktok = if (youtube == null) {
+            tiktokDesc.find(html)?.groupValues?.get(1)?.let { raw ->
+                runCatching { Json.parseToJsonElement("\"$raw\"").jsonPrimitive.content }.getOrNull()
+            }?.takeIf { it.isNotBlank() }
+        } else {
+            null
+        }
+        val description = youtube?.takeIf { it.isNotBlank() } ?: tiktok ?: value("og:description", "description", "twitter:description")
         val caption = listOfNotNull(
             value("og:title", "twitter:title")?.takeIf { youtube != null }, // a YouTube title is the dish name
             description?.let(::instagramCaption),

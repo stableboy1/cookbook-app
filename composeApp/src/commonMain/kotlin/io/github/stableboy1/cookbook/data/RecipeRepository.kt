@@ -375,6 +375,24 @@ class RecipeRepository(
         dao.insertShopping(listOf(ShoppingItemEntity(quantity = i.quantity, unit = i.unit, name = i.name, createdAt = Clock.System.now().toEpochMilliseconds())))
     }
 
+    /**
+     * A line corrected by hand: its items become one typed line ("3 onions"). It stays with
+     * the first recipe it was for, so removing that recipe still removes it.
+     */
+    @OptIn(ExperimentalTime::class)
+    suspend fun replaceShopping(old: List<ShoppingItemEntity>, text: String) {
+        val line = text.trim().takeIf { it.isNotEmpty() } ?: return
+        val i = IngredientParser.parseLine(line)
+        val first = old.firstOrNull()
+        dao.deleteShopping(old.map { it.id })
+        dao.insertShopping(listOf(ShoppingItemEntity(
+            quantity = i.quantity, unit = i.unit, name = i.name,
+            recipeId = first?.recipeId, recipeTitle = first?.recipeTitle,
+            checked = first?.checked ?: false,
+            createdAt = first?.createdAt ?: Clock.System.now().toEpochMilliseconds(),
+        )))
+    }
+
     suspend fun setShoppingChecked(ids: List<Long>, checked: Boolean) = dao.setShoppingChecked(ids, checked)
 
     suspend fun deleteShopping(ids: List<Long>) = dao.deleteShopping(ids)

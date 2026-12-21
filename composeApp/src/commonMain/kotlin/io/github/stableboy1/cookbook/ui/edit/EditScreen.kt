@@ -108,6 +108,7 @@ import io.github.stableboy1.cookbook.resources.video_reading
 import io.github.stableboy1.cookbook.resources.video_filled
 import io.github.stableboy1.cookbook.resources.video_caption_only
 import io.github.stableboy1.cookbook.resources.video_not_found
+import io.github.stableboy1.cookbook.resources.video_not_found_instagram
 import io.github.stableboy1.cookbook.resources.video_paste
 import io.github.stableboy1.cookbook.resources.video_paste_title
 import io.github.stableboy1.cookbook.resources.video_paste_hint
@@ -658,7 +659,8 @@ private fun VideoCard(viewModel: EditViewModel) {
                             VideoStatus.READING, VideoStatus.NONE -> Res.string.video_reading
                             VideoStatus.FILLED -> Res.string.video_filled
                             VideoStatus.CAPTION_ONLY -> Res.string.video_caption_only
-                            VideoStatus.NOT_FOUND -> Res.string.video_not_found
+                            VideoStatus.NOT_FOUND ->
+                                if ("instagram.com" in viewModel.videoLink.orEmpty()) Res.string.video_not_found_instagram else Res.string.video_not_found
                         },
                     ),
                     style = MaterialTheme.typography.bodyMedium,

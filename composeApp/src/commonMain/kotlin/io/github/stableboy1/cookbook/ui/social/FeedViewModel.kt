@@ -10,6 +10,7 @@ import io.github.stableboy1.cookbook.data.Ingredient
 import io.github.stableboy1.cookbook.data.RecipeRepository
 import io.github.stableboy1.cookbook.platform.downloadPhoto
 import io.github.stableboy1.cookbook.resources.Res
+import io.github.stableboy1.cookbook.resources.photo_error
 import io.github.stableboy1.cookbook.resources.feed_already_have
 import io.github.stableboy1.cookbook.social.ChatMessage
 import io.github.stableboy1.cookbook.social.Comment
@@ -182,6 +183,27 @@ class FeedViewModel(
                 social.share(title, PostRecipe(photoOnly = true), jpeg, text, toFeed = true, to = emptyList())
                 repository.deletePhoto(photoPath)
                 onDone()
+            } catch (e: SocialException) {
+                _messages.send(SocialViewModel.Message(e.problem.message(), e.detail.takeIf { e.problem == SocialProblem.FAILED }))
+            } finally {
+                sending = false
+            }
+        }
+    }
+
+    /** Sends a photo (in app storage) in a chat; the local copy is removed afterwards. */
+    fun sendPhotoMessage(to: Profile, photoPath: String, text: String) {
+        if (sending) return
+        viewModelScope.launch {
+            sending = true
+            try {
+                val jpeg = shareJpeg(photoPath)
+                if (jpeg == null) {
+                    _messages.send(SocialViewModel.Message(Res.string.photo_error))
+                } else {
+                    social.sendPhotoMessage(to, jpeg, text)
+                }
+                repository.deletePhoto(photoPath)
             } catch (e: SocialException) {
                 _messages.send(SocialViewModel.Message(e.problem.message(), e.detail.takeIf { e.problem == SocialProblem.FAILED }))
             } finally {

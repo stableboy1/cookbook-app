@@ -18,6 +18,7 @@
     <string name="show_as_grid">Show as grid</string>
     <string name="show_3_per_row">Show 3 per row</string>
     <string name="more_options">More options</string>
+    <string name="chat_photo">Send a photo</string>
     <string name="delete_recipe">Delete recipe</string>
     <string name="search_placeholder">Search recipes or ingredients</string>
     <string name="search_clear">Clear search</string>
@@ -176,7 +177,8 @@
     <string name="video_reading">Reading the video’s caption…</string>
     <string name="video_filled">Filled in from the video’s caption. Check the ingredients and steps.</string>
     <string name="video_caption_only">The video’s caption is in Extra info. It had no ingredient list to pick out.</string>
-    <string name="video_not_found">Couldn’t read this video’s caption (Instagram often asks to log in). Copy the caption in the app and paste it here.</string>
+    <string name="video_not_found">Couldn’t read this video’s caption. Copy the caption in the app and paste it here.</string>
+    <string name="video_not_found_instagram">Couldn’t read this video’s caption (Instagram often asks to log in). Copy the caption in Instagram and paste it here.</string>
     <string name="video_paste">Paste text</string>
     <string name="video_paste_title">Paste the caption</string>
     <string name="video_paste_hint">Paste the text under the video. Yummi picks out the title, ingredients and steps, and only fills in empty fields.</string>
@@ -324,6 +326,10 @@
     <string name="share_friends_button">Share</string>
     <string name="share_friends_done">Shared with your friends</string>
     <string name="person_showcase">Showcase</string>
+    <string name="person_showcase_pick">Choose</string>
+    <string name="person_showcase_title">Your showcase</string>
+    <string name="person_showcase_hint">Pick up to 3 photos from your Feed posts. Friends see them first on your page.</string>
+    <string name="person_showcase_latest">Use my latest</string>
     <string name="person_recipes_tab">Recipes · %1$d</string>
     <string name="person_friends_tab">Friends · %1$d</string>
     <string name="person_message">Message</string>
@@ -636,4 +642,20 @@
         <item>Share a TikTok, Instagram or YouTube Shorts video to Yummi (or paste its link in Import from a link): it fills in the recipe from the caption.</item>
     </string-array>
     <string name="tags_fitting">Fits this recipe</string>
+    <string-array name="whats_new_2">
+        <item>Profile pages: tap a friend’s name to see their favourite dishes, recipes and friends. Your own page: Friends → tap your name. Write a line about yourself in Edit profile.</item>
+        <item>A smarter shopping list: items are sorted by shop aisle (vegetables, dairy…), equal items are added up (2 onions + 1 onion = 3 onions), and the pen button lets you correct an item.</item>
+        <item>Something not working? Tap ⚙ Settings (top right on Home) → Help → Report a problem. Or tap Report when you see an error message.</item>
+    </string-array>
+    <string name="shopping_edit">Change %1$s</string>
+    <string name="shopping_edit_title">Change item</string>
+    <string name="shopping_edit_hint">Type the amount and the name, for example “3 onions” or “500 gr minced meat”.</string>
+    <string name="aisle_produce">Vegetables &amp; fruit</string>
+    <string name="aisle_meat_fish">Meat &amp; fish</string>
+    <string name="aisle_dairy">Dairy &amp; eggs</string>
+    <string name="aisle_bakery">Bread</string>
+    <string name="aisle_pantry">Pantry &amp; spices</string>
+    <string name="aisle_frozen">Frozen</string>
+    <string name="aisle_drinks">Drinks</string>
+    <string name="aisle_other">Other</string>
 </resources>

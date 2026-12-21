@@ -20,6 +20,7 @@
     <string name="show_as_grid">Toon als raster</string>
     <string name="show_3_per_row">Toon 3 per rij</string>
     <string name="more_options">Meer opties</string>
+    <string name="chat_photo">Foto sturen</string>
     <string name="delete_recipe">Recept verwijderen</string>
     <string name="search_placeholder">Zoek recepten of ingrediënten</string>
     <string name="search_clear">Zoekopdracht wissen</string>
@@ -174,7 +175,8 @@
     <string name="video_reading">Het bijschrift van de video lezen…</string>
     <string name="video_filled">Ingevuld vanuit het bijschrift van de video. Kijk de ingrediënten en stappen even na.</string>
     <string name="video_caption_only">Het bijschrift van de video staat bij Extra info. Er stond geen ingrediëntenlijst in.</string>
-    <string name="video_not_found">Kon het bijschrift van deze video niet lezen (Instagram vraagt vaak om in te loggen). Kopieer het bijschrift in de app en plak het hier.</string>
+    <string name="video_not_found">Kon het bijschrift van deze video niet lezen. Kopieer het bijschrift in de app en plak het hier.</string>
+    <string name="video_not_found_instagram">Kon het bijschrift van deze video niet lezen (Instagram vraagt vaak om in te loggen). Kopieer het bijschrift in Instagram en plak het hier.</string>
     <string name="video_paste">Tekst plakken</string>
     <string name="video_paste_title">Plak het bijschrift</string>
     <string name="video_paste_hint">Plak de tekst onder de video. Yummi haalt er de titel, ingrediënten en stappen uit en vult alleen lege velden in.</string>
@@ -322,6 +324,10 @@
     <string name="share_friends_button">Delen</string>
     <string name="share_friends_done">Gedeeld met je vrienden</string>
     <string name="person_showcase">Uitgelicht</string>
+    <string name="person_showcase_pick">Kiezen</string>
+    <string name="person_showcase_title">Jouw uitgelichte gerechten</string>
+    <string name="person_showcase_hint">Kies tot 3 foto’s uit je Feed-berichten. Vrienden zien ze als eerste op je pagina.</string>
+    <string name="person_showcase_latest">Mijn nieuwste</string>
     <string name="person_recipes_tab">Recepten · %1$d</string>
     <string name="person_friends_tab">Vrienden · %1$d</string>
     <string name="person_message">Bericht</string>
@@ -634,4 +640,20 @@
         <item>Deel een TikTok-, Instagram- of YouTube Shorts-video met Yummi (of plak de link bij Importeren via een link): het recept wordt ingevuld vanuit het bijschrift.</item>
     </string-array>
     <string name="tags_fitting">Past bij dit recept</string>
+    <string-array name="whats_new_2">
+        <item>Profielpagina’s: tik op de naam van een vriend om hun favoriete gerechten, recepten en vrienden te zien. Je eigen pagina: Vrienden → tik op je naam. Schrijf een regel over jezelf bij Profiel bewerken.</item>
+        <item>Een slimmere boodschappenlijst: alles staat per afdeling (groenten, zuivel…), dezelfde dingen worden opgeteld (2 uien + 1 ui = 3 uien), en met het potloodje pas je een item aan.</item>
+        <item>Werkt iets niet? Tik op ⚙ Instellingen (rechtsboven op Home) → Hulp → Probleem melden. Of tik op Melden bij een foutmelding.</item>
+    </string-array>
+    <string name="shopping_edit">%1$s aanpassen</string>
+    <string name="shopping_edit_title">Item aanpassen</string>
+    <string name="shopping_edit_hint">Typ de hoeveelheid en de naam, bijvoorbeeld “3 uien” of “500 gr gehakt”.</string>
+    <string name="aisle_produce">Groenten &amp; fruit</string>
+    <string name="aisle_meat_fish">Vlees &amp; vis</string>
+    <string name="aisle_dairy">Zuivel &amp; eieren</string>
+    <string name="aisle_bakery">Brood</string>
+    <string name="aisle_pantry">Voorraad &amp; kruiden</string>
+    <string name="aisle_frozen">Diepvries</string>
+    <string name="aisle_drinks">Dranken</string>
+    <string name="aisle_other">Overig</string>
 </resources>

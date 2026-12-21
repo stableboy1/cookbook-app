@@ -80,4 +80,20 @@ class CaptionParserTest {
         val info = VideoPage.read(html)!!
         assertEquals("Garlic noodles\nIngredients:\n200g noodles\n\"best\" ever", info.caption)
     }
+
+    @Test
+    fun tiktokPage() {
+        val html = """<link rel="canonical" href="https://www.tiktok.com/@chef.anna/video/7312345678901234567">
+            <script>{"itemStruct":{"desc":"Garlic noodles\nIngredients:\n200g noodles #pasta"}}</script>
+            <meta property="og:image" content="https://p16.tiktokcdn.com/cover.jpeg">"""
+        assertEquals("https://www.tiktok.com/@chef.anna/video/7312345678901234567", VideoPage.tiktokVideoUrl(html))
+        val info = VideoPage.read(html)!!
+        assertEquals("Garlic noodles\nIngredients:\n200g noodles #pasta", info.caption)
+        assertEquals("https://p16.tiktokcdn.com/cover.jpeg", info.coverUrl)
+        // Page data spells slashes as \u002F.
+        assertEquals(
+            "https://www.tiktok.com/@a.b/video/123",
+            VideoPage.tiktokVideoUrl("x \"canonical\":\"https:\\u002F\\u002Fwww.tiktok.com\\u002F@a.b\\u002Fvideo\\u002F123\""),
+        )
+    }
 }
