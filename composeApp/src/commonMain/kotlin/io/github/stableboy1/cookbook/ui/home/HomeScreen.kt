@@ -490,8 +490,8 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit, viewMode
 }
 
 /** How long the old layout takes to fade out, and after that the new one to fade in. */
-private const val LAYOUT_LEAVES = 140
-private const val LAYOUT_ARRIVES = 200
+private const val LAYOUT_LEAVES = 220
+private const val LAYOUT_ARRIVES = 320
 
 /** The recipes in the top row (the row below it when that one is mostly scrolled away). */
 private fun LazyGridState.topRow(): IntRange {
