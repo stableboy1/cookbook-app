@@ -1,6 +1,7 @@
 package io.github.stableboy1.cookbook.platform
 
 import android.net.Uri
+import android.os.Build
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
@@ -10,7 +11,8 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import kotlin.coroutines.resume
 
-actual val canReadPageText: Boolean = true
+// The text reader is left out for x86 (emulators), to keep the download small.
+actual val canReadPageText: Boolean = Build.SUPPORTED_ABIS.firstOrNull()?.startsWith("arm") == true
 
 /** ML Kit text recognition (Latin script: English, Dutch, …), fully on the phone. */
 actual suspend fun readPageText(path: String): List<TextBlock>? {

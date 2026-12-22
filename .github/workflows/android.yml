@@ -85,6 +85,11 @@ jobs:
           mkdir -p out
           cp composeApp/build/outputs/apk/release/composeApp-release.apk out/Cookbook.apk
           ls -la out
+          # The website (Cloudflare Pages) refuses larger files: fail now, not after the tests.
+          if [ "$(stat -c %s out/Cookbook.apk)" -gt 26214400 ]; then
+            echo "::error::Cookbook.apk is larger than 25 MiB, too big for the website."
+            exit 1
+          fi
 
       - uses: actions/upload-artifact@v4
         with:

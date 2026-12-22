@@ -185,6 +185,12 @@ android {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
+        jniLibs {
+            // Cloudflare Pages takes files up to 25 MiB: libraries are compressed in the APK, and
+            // page scanning (ML Kit) is only for ARM, so all real phones (see canReadPageText).
+            useLegacyPackaging = true
+            excludes += "lib/x86*/libmlkit_google_ocr_pipeline.so"
+        }
     }
 
     compileOptions {
