@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -15,26 +16,49 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.layout.ContentScale
 import coil3.compose.AsyncImage
+import coil3.compose.LocalPlatformContext
+import coil3.memory.MemoryCache
+import coil3.request.ImageRequest
+import coil3.size.Precision
 import io.github.stableboy1.cookbook.ui.theme.LocalPlaceholder
 import kotlin.math.max
 import kotlin.math.min
 
-/** Shows the recipe photo, or the food-silhouette placeholder when there is none. */
+/** The copy in memory of each photo shown so far, by path. */
+private val seen = mutableMapOf<String, MemoryCache.Key>()
+
+/** Big enough to be used from memory after Home's smallest card, small enough to read quickly. */
+private const val QUICK = 200
+
+/**
+ * Shows the recipe photo, or the food-silhouette placeholder when there is none. While [sharp] is
+ * false a small copy will do: the one Home already has in memory, so nothing has to be read or decoded.
+ */
 @Composable
 fun RecipeImage(
     photoPath: String?,
     contentDescription: String?,
     modifier: Modifier = Modifier,
     onPainter: (Painter) -> Unit = {},
+    sharp: Boolean = true,
 ) {
     Box(modifier) {
         FoodPlaceholder(Modifier.fillMaxSize())
         if (photoPath != null) {
+            val context = LocalPlatformContext.current
+            val request = remember(photoPath, sharp) {
+                ImageRequest.Builder(context).data(photoPath)
+                    .apply { if (sharp) placeholderMemoryCacheKey(seen[photoPath]) else size(QUICK).precision(Precision.INEXACT) }
+                    .build()
+            }
             AsyncImage(
-                model = photoPath,
+                model = request,
                 contentDescription = contentDescription,
                 contentScale = ContentScale.Crop,
-                onSuccess = { onPainter(it.painter) },
+                onSuccess = {
+                    it.result.memoryCacheKey?.let { key -> seen[photoPath] = key }
+                    onPainter(it.painter)
+                },
                 modifier = Modifier.fillMaxSize(),
             )
         }

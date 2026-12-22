@@ -187,6 +187,11 @@ class HomeViewModel(private val repository: RecipeRepository) : ViewModel() {
         viewModelScope.launch { repository.deleteCollection(id) }
     }
 
+    /** A finger is on this recipe: read it already, so its page opens at once. */
+    fun readAhead(id: Long) {
+        viewModelScope.launch { repository.readAhead(id) }
+    }
+
     fun toggleViewMode() {
         // 2 per row -> 3 per row -> list -> 2 per row.
         val next = when (viewMode.value) {

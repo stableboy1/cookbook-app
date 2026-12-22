@@ -12,9 +12,13 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Rect
@@ -35,9 +39,6 @@ val LocalNavAnimation = compositionLocalOf<AnimatedVisibilityScope?> { null }
 /** True while the page follows a finger back (web app): then it slides as a whole, photo included. */
 val LocalSwipingBack = compositionLocalOf { false }
 
-/** True while Home switches between its grids and the list. */
-val LocalSwitchingLayout = compositionLocalOf { false }
-
 /** Which corners of the photo are rounded on a Home card. */
 enum class CardCorners(val topLeft: Boolean, val topRight: Boolean, val bottomLeft: Boolean, val bottomRight: Boolean) {
     TOP(true, true, false, false),
@@ -51,7 +52,7 @@ enum class CardCorners(val topLeft: Boolean, val topRight: Boolean, val bottomLe
     }
 }
 
-private const val FLIGHT = 400
+private const val FLIGHT = 280
 private val CORNER = 16.dp
 
 /**
@@ -65,19 +66,18 @@ fun Modifier.sharedRecipePhoto(recipeId: Long, card: CardCorners? = null): Modif
     if (LocalSwipingBack.current) return this
     val shared = LocalSharedTransition.current ?: return this
     val anim = LocalNavAnimation.current ?: return this
-    val switching = LocalSwitchingLayout.current
     // 0 = on the recipe page, 1 = on the Home card.
     val toCard = anim.transition.animateFloat({ tween(FLIGHT, easing = LinearEasing) }, label = "photo corners") { state ->
         if ((state == EnterExitState.Visible) == (card != null)) 1f else 0f
     }
-    val clip = remember(toCard, card, switching) { PhotoClip(toCard, card, switching) }
+    val clip = remember(toCard, card) { PhotoClip(toCard, card) }
     val arriving = anim.transition.targetState == EnterExitState.Visible
     return with(shared) {
         this@sharedRecipePhoto.sharedBounds(
             sharedContentState = rememberSharedContentState(key = "recipe-photo-$recipeId"),
             animatedVisibilityScope = anim,
             // The arriving photo fades in on top; the leaving one stays solid below it, so nothing shines through.
-            enter = fadeIn(tween(220, delayMillis = 80)),
+            enter = fadeIn(tween(160, delayMillis = 40)),
             exit = ExitTransition.None,
             boundsTransform = { _, _ -> tween(FLIGHT, easing = FastOutSlowInEasing) },
             resizeMode = scaleToBounds(ContentScale.Crop),
@@ -92,7 +92,6 @@ fun Modifier.sharedRecipePhoto(recipeId: Long, card: CardCorners? = null): Modif
 private class PhotoClip(
     private val toCard: State<Float>,
     private val card: CardCorners?,
-    private val switching: Boolean,
 ) : SharedTransitionScope.OverlayClip {
     private val path = Path()
 
@@ -104,8 +103,8 @@ private class PhotoClip(
     ): Path {
         val full = with(density) { CORNER.toPx() }
         val progress = toCard.value
-        val round = if (switching) full else full * (progress / 0.35f).coerceIn(0f, 1f)
-        val square = if (switching) full else round * ((1f - progress) / 0.35f).coerceIn(0f, 1f)
+        val round = full * (progress / 0.35f).coerceIn(0f, 1f)
+        val square = round * ((1f - progress) / 0.35f).coerceIn(0f, 1f)
         val corners = card ?: CardCorners.onHome
         fun radius(rounded: Boolean) = CornerRadius(if (rounded) round else square)
         path.reset()
@@ -122,16 +121,12 @@ private class PhotoClip(
     }
 }
 
-/** Any element that should move between two layouts of the same screen (e.g. a title in grid and list view). */
-@OptIn(ExperimentalSharedTransitionApi::class)
+/** False while this screen is still arriving; from then on true, also while it leaves. */
 @Composable
-fun Modifier.sharedElement(key: String): Modifier {
-    val shared = LocalSharedTransition.current ?: return this
-    val anim = LocalNavAnimation.current ?: return this
-    return with(shared) {
-        this@sharedElement.sharedBounds(
-            sharedContentState = rememberSharedContentState(key = key),
-            animatedVisibilityScope = anim,
-        )
-    }
+fun rememberScreenOpened(): Boolean {
+    val transition = LocalNavAnimation.current?.transition ?: return true
+    var opened by remember { mutableStateOf(false) }
+    val arrived = !transition.isRunning && transition.currentState == EnterExitState.Visible
+    LaunchedEffect(arrived) { if (arrived) opened = true }
+    return opened
 }

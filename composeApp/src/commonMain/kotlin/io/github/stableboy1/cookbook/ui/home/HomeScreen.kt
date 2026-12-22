@@ -3,10 +3,8 @@ package io.github.stableboy1.cookbook.ui.home
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.State
-import io.github.stableboy1.cookbook.ui.components.LocalSwitchingLayout
 import io.github.stableboy1.cookbook.ui.components.CardCorners
 import androidx.compose.runtime.SideEffect
-import io.github.stableboy1.cookbook.ui.components.sharedElement
 import io.github.stableboy1.cookbook.ui.components.justSavedGlow
 import io.github.stableboy1.cookbook.ui.components.Motion
 import io.github.stableboy1.cookbook.ui.components.LocalNavAnimation
@@ -15,6 +13,11 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.scaleIn
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -162,6 +165,20 @@ fun HomeScreen(
     val listState = rememberLazyListState()
     val gridState = rememberLazyGridState()
     val compactState = rememberLazyGridState()
+    // Another layout starts at the recipe that is on top now, instead of where that layout was last time.
+    var topRecipe by remember { mutableStateOf(0) }
+    val switchLayout = {
+        val row = when (viewMode) {
+            ViewMode.LIST -> listState.topRow()
+            ViewMode.GRID3 -> compactState.topRow()
+            else -> gridState.topRow()
+        }
+        if (topRecipe !in row) topRecipe = row.first
+        if (viewMode != ViewMode.LIST) listState.requestScrollToItem(topRecipe)
+        if (viewMode != ViewMode.GRID3) compactState.requestScrollToItem(topRecipe)
+        if (viewMode == ViewMode.LIST || viewMode == ViewMode.GRID3) gridState.requestScrollToItem(topRecipe)
+        viewModel.toggleViewMode()
+    }
     var scrollToTop by remember { mutableStateOf(false) }
     val filterKey = filter.copy(query = "") to sort
     LaunchedEffect(filterKey) { if (viewModel.filterChanged(filterKey)) scrollToTop = true }
@@ -247,7 +264,7 @@ fun HomeScreen(
                 .fillMaxSize()
                 .nestedScroll(barScroll),
         ) {
-            SearchField(viewModel.query, viewModel::onQueryChange, viewMode, onToggleViewMode = viewModel::toggleViewMode)
+            SearchField(viewModel.query, viewModel::onQueryChange, viewMode, onToggleViewMode = switchLayout)
             TagSuggestions(viewModel.query, tags, filter.tagIds) { id ->
                 viewModel.toggleTag(id)
                 viewModel.onQueryChange("")
@@ -320,22 +337,24 @@ fun HomeScreen(
                     viewModel.clearChips()
                     viewModel.selectCollection(null)
                 })
-                // Switching view: photos and titles glide from the grid into the list and back.
+                // Switching layout: the old one makes way for the new one, and nothing moves over the bars.
                 else -> AnimatedContent(
                     targetState = viewMode,
-                    transitionSpec = { fadeIn(tween(Motion.MEDIUM)).togetherWith(fadeOut(tween(Motion.MEDIUM))).using(null) },
+                    transitionSpec = {
+                        (fadeIn(tween(Motion.SHORT, delayMillis = LAYOUT_ARRIVES)) +
+                            scaleIn(tween(Motion.SHORT, delayMillis = LAYOUT_ARRIVES, easing = Motion.Soft), initialScale = 0.97f))
+                            .togetherWith(fadeOut(tween(LAYOUT_LEAVES)))
+                            .using(null)
+                    },
                     modifier = Modifier.fillMaxSize(),
                 ) { mode ->
                     val navAnimation = LocalNavAnimation.current
-                    val switching = transition.isRunning
-                    CompositionLocalProvider(
-                        LocalNavAnimation provides if (switching) this else navAnimation,
-                        LocalSwitchingLayout provides switching,
-                    ) {
+                    // Both layouts hold the same photos for a moment: they must not fly to each other.
+                    CompositionLocalProvider(LocalNavAnimation provides navAnimation.takeUnless { transition.isRunning }) {
                         when (mode) {
-                            ViewMode.GRID -> RecipeGrid(list, gridState, arrival, bottom, onOpenRecipe)
-                            ViewMode.GRID3 -> CompactGrid(list, compactState, arrival, bottom, onOpenRecipe)
-                            else -> RecipeList(list, listState, arrival, bottom, onOpenRecipe)
+                            ViewMode.GRID -> RecipeGrid(list, gridState, arrival, bottom, viewModel::readAhead, onOpenRecipe)
+                            ViewMode.GRID3 -> CompactGrid(list, compactState, arrival, bottom, viewModel::readAhead, onOpenRecipe)
+                            else -> RecipeList(list, listState, arrival, bottom, viewModel::readAhead, onOpenRecipe)
                         }
                     }
                 }
@@ -464,11 +483,37 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit, viewMode
     }
 }
 
+/** The old layout fades away quickly; the new one starts just before it is gone, so the list never looks empty. */
+private const val LAYOUT_LEAVES = 100
+private const val LAYOUT_ARRIVES = 50
+
+/** The recipes in the top row (the row below it when that one is mostly scrolled away). */
+private fun LazyGridState.topRow(): IntRange {
+    if (!canScrollBackward) return 0..0
+    val items = layoutInfo.visibleItemsInfo
+    val first = items.firstOrNull { it.offset.y + it.size.height / 2 >= 0 } ?: return 0..0
+    return first.index..items.last { it.offset.y == first.offset.y }.index
+}
+
+private fun LazyListState.topRow(): IntRange {
+    if (!canScrollBackward) return 0..0
+    val first = layoutInfo.visibleItemsInfo.firstOrNull { it.offset + it.size / 2 >= 0 }?.index ?: 0
+    return first..first
+}
+
+/** The moment a finger lands on a card, before it is a tap: time to read the recipe. */
+private fun Modifier.onFirstTouch(action: () -> Unit): Modifier = pointerInput(Unit) {
+    awaitEachGesture {
+        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        action()
+    }
+}
+
 /** Room at the end of the search bar for the grid/list button. */
 private val LayoutButtonRoom = 55.dp
 
 @Composable
-private fun RecipeGrid(recipes: List<RecipeSummary>, state: LazyGridState, arrival: State<Float>, bottom: Dp, onOpen: (Long) -> Unit) {
+private fun RecipeGrid(recipes: List<RecipeSummary>, state: LazyGridState, arrival: State<Float>, bottom: Dp, onTouch: (Long) -> Unit, onOpen: (Long) -> Unit) {
     LazyVerticalGrid(
         state = state,
         columns = GridCells.Adaptive(minSize = 156.dp),
@@ -481,7 +526,8 @@ private fun RecipeGrid(recipes: List<RecipeSummary>, state: LazyGridState, arriv
             val press = remember { MutableInteractionSource() }
             Card(
                 onClick = { onOpen(recipe.id) },
-                modifier = Modifier.animateItem().arriving(arrival, index).justSavedGlow(recipe.id, MaterialTheme.shapes.medium).pressFeedback(press),
+                modifier = Modifier.animateItem().arriving(arrival, index).justSavedGlow(recipe.id, MaterialTheme.shapes.medium)
+                    .pressFeedback(press, inList = true).onFirstTouch { onTouch(recipe.id) },
                 interactionSource = press,
                 shape = MaterialTheme.shapes.medium,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
@@ -503,7 +549,6 @@ private fun RecipeGrid(recipes: List<RecipeSummary>, state: LazyGridState, arriv
                         style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp, lineHeight = 21.sp),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.sharedElement("home-title-${recipe.id}"),
                     )
                     if (recipe.tags.isNotEmpty()) {
                         Text(
@@ -523,7 +568,7 @@ private fun RecipeGrid(recipes: List<RecipeSummary>, state: LazyGridState, arriv
 
 /** 3 per row: square photos with the title under them, to see many recipes at once. */
 @Composable
-private fun CompactGrid(recipes: List<RecipeSummary>, state: LazyGridState, arrival: State<Float>, bottom: Dp, onOpen: (Long) -> Unit) {
+private fun CompactGrid(recipes: List<RecipeSummary>, state: LazyGridState, arrival: State<Float>, bottom: Dp, onTouch: (Long) -> Unit, onOpen: (Long) -> Unit) {
     LazyVerticalGrid(
         state = state,
         columns = GridCells.Adaptive(minSize = 100.dp),
@@ -538,8 +583,9 @@ private fun CompactGrid(recipes: List<RecipeSummary>, state: LazyGridState, arri
                 Modifier
                     .animateItem()
                     .arriving(arrival, index)
+                    .onFirstTouch { onTouch(recipe.id) }
                     .clickable(interactionSource = press, indication = null) { onOpen(recipe.id) }
-                    .pressFeedback(press),
+                    .pressFeedback(press, inList = true),
             ) {
                 Box(Modifier.justSavedGlow(recipe.id, MaterialTheme.shapes.medium).sharedRecipePhoto(recipe.id, CardCorners.ALL).clip(MaterialTheme.shapes.medium)) {
                     RecipeImage(
@@ -554,7 +600,7 @@ private fun CompactGrid(recipes: List<RecipeSummary>, state: LazyGridState, arri
                     style = MaterialTheme.typography.labelLarge,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(start = 2.dp, top = 4.dp, end = 2.dp, bottom = 2.dp).sharedElement("home-title-${recipe.id}"),
+                    modifier = Modifier.padding(start = 2.dp, top = 4.dp, end = 2.dp, bottom = 2.dp),
                 )
             }
         }
@@ -562,7 +608,7 @@ private fun CompactGrid(recipes: List<RecipeSummary>, state: LazyGridState, arri
 }
 
 @Composable
-private fun RecipeList(recipes: List<RecipeSummary>, state: LazyListState, arrival: State<Float>, bottom: Dp, onOpen: (Long) -> Unit) {
+private fun RecipeList(recipes: List<RecipeSummary>, state: LazyListState, arrival: State<Float>, bottom: Dp, onTouch: (Long) -> Unit, onOpen: (Long) -> Unit) {
     LazyColumn(
         state = state,
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = bottom),
@@ -573,7 +619,8 @@ private fun RecipeList(recipes: List<RecipeSummary>, state: LazyListState, arriv
             val press = remember { MutableInteractionSource() }
             Card(
                 onClick = { onOpen(recipe.id) },
-                modifier = Modifier.animateItem().arriving(arrival, index).justSavedGlow(recipe.id, MaterialTheme.shapes.medium).pressFeedback(press),
+                modifier = Modifier.animateItem().arriving(arrival, index).justSavedGlow(recipe.id, MaterialTheme.shapes.medium)
+                    .pressFeedback(press, inList = true).onFirstTouch { onTouch(recipe.id) },
                 interactionSource = press,
                 shape = MaterialTheme.shapes.medium,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
@@ -591,7 +638,6 @@ private fun RecipeList(recipes: List<RecipeSummary>, state: LazyListState, arriv
                             style = MaterialTheme.typography.titleMedium,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.sharedElement("home-title-${recipe.id}"),
                         )
                         recipe.totalMinutes?.let { minutes ->
                             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {

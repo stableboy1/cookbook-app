@@ -8,7 +8,10 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 
 data class Ingredient(val quantity: String, val unit: String, val name: String)
 
@@ -247,6 +250,17 @@ class RecipeRepository(
         dao.insertPlannedAll(recipeIds.mapIndexed { i, id -> PlannedMealEntity(day = firstDay + i, recipeId = id) })
 
     fun observeRecipe(id: Long): Flow<Recipe?> = dao.observeRecipe(id).map { it?.toRecipe() }
+
+    private var ahead: Pair<Recipe, TimeMark>? = null
+
+    /** Reads a recipe that is probably about to be opened. */
+    suspend fun readAhead(id: Long) {
+        ahead = getRecipe(id)?.let { it to TimeSource.Monotonic.markNow() }
+    }
+
+    /** The recipe from [readAhead], only if it was read just now. */
+    fun takeReadAhead(id: Long): Recipe? =
+        ahead?.takeIf { (recipe, read) -> recipe.id == id && read.elapsedNow() < 2.seconds }?.first.also { ahead = null }
 
     suspend fun getRecipe(id: Long): Recipe? = dao.getRecipe(id)?.toRecipe()
 

@@ -167,6 +167,7 @@ import io.github.stableboy1.cookbook.ui.components.ConverterSheet
 import io.github.stableboy1.cookbook.resources.metric_toggle
 import io.github.stableboy1.cookbook.resources.converter_title
 import io.github.stableboy1.cookbook.ui.components.formatMinutes
+import io.github.stableboy1.cookbook.ui.components.rememberScreenOpened
 import io.github.stableboy1.cookbook.ui.components.sharedRecipePhoto
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -624,10 +625,12 @@ private fun RecipeContent(
             Box(Modifier.sharedRecipePhoto(recipe.id)) {
                 var viewer by remember { mutableStateOf(false) }
                 val origin = rememberPhotoOrigin()
+                val opened = rememberScreenOpened()
                 RecipeImage(
                     photoPath = recipe.photoPath,
                     contentDescription = recipe.title,
                     onPainter = { origin.painter = it },
+                    sharp = opened,
                     modifier = Modifier.fillMaxWidth().aspectRatio(4f / 3f)
                         .photoOrigin(origin)
                         .clickable(onClickLabel = stringResource(if (recipe.photoPath != null) Res.string.photo_view else Res.string.photo_change)) {

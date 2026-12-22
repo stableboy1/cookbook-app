@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -26,10 +27,14 @@ class DetailViewModel(
 
     val state: StateFlow<DetailState> = repository.observeRecipe(recipeId)
         .map { recipe -> if (recipe == null) DetailState.Missing else DetailState.Loaded(recipe) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DetailState.Loading)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), repository.takeReadAhead(recipeId)?.let { DetailState.Loaded(it) } ?: DetailState.Loading)
 
     init {
-        viewModelScope.launch { repository.markOpened(recipeId) }
+        viewModelScope.launch {
+            // Writing makes every list read again: not while the page is still opening.
+            delay(OPENING)
+            repository.markOpened(recipeId)
+        }
     }
 
     /** All collections, for the "Add to collection" sheet. */
@@ -116,3 +121,6 @@ class DetailViewModel(
         }
     }
 }
+
+/** Longer than the page takes to open. */
+private const val OPENING = 700L

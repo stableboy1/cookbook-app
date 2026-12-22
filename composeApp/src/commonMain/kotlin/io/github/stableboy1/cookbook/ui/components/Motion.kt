@@ -59,13 +59,13 @@ object Motion {
 
 /** A new screen (or a chat, or cooking mode) arrives once the old one has left: see [screenLeaves]. */
 fun screenArrives(forward: Boolean): EnterTransition =
-    fadeIn(tween(170, delayMillis = 80, easing = LinearEasing)) +
-        slideInHorizontally(tween(300, delayMillis = 80, easing = Motion.Soft)) { if (forward) it / 12 else -it / 12 }
+    fadeIn(tween(160, delayMillis = 60, easing = LinearEasing)) +
+        slideInHorizontally(tween(260, delayMillis = 60, easing = Motion.Soft)) { if (forward) it / 12 else -it / 12 }
 
 /** The old screen is gone before the new one shows, so you never read two at once. */
 fun screenLeaves(forward: Boolean): ExitTransition =
-    fadeOut(tween(90, easing = LinearEasing)) +
-        slideOutHorizontally(tween(90, easing = LinearEasing)) { if (forward) -it / 28 else it / 28 }
+    fadeOut(tween(70, easing = LinearEasing)) +
+        slideOutHorizontally(tween(70, easing = LinearEasing)) { if (forward) -it / 28 else it / 28 }
 
 /** Slides to [page], for a tapped tab or a Next button. */
 suspend fun PagerState.slideTo(page: Int) = animateScrollToPage(page, animationSpec = tween(Motion.PUSH, easing = Motion.Soft))
