@@ -255,12 +255,14 @@ open_settings_item() {
 
 # For parts that run without "core": a favorite recipe called "Test pancakes".
 # Opens the add-recipe screen. The first tap after a cold start can get lost: try again.
-# The bowl on Home (Add recipe) opens the New recipe page straight away.
+# The bowl on Home (Add recipe) opens the New recipe page straight away. Build 154, which the
+# update test may start from, shows a menu first.
 new_recipe() {
   sleep 2
   for _ in 1 2 3; do
     tap "Add recipe"
     sleep 1.5
+    if [ -n "$(find_node "Type it yourself")" ]; then tap "Type it yourself"; sleep 1.5; fi
     [ -n "$(find_node "New recipe")" ] && return 0
   done
   wait_for "New recipe"
