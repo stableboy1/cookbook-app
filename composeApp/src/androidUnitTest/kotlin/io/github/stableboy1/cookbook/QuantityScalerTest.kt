@@ -40,4 +40,14 @@ class QuantityScalerTest {
         assertEquals("", scale("", 2.0))
         assertEquals("200", scale("200", 1.0))
     }
+
+    @Test
+    fun halvesReadAsFractions() {
+        assertEquals("½", QuantityScaler.pretty("0.5"))
+        assertEquals("1½ l melk", QuantityScaler.pretty("1,5 l melk"))
+        assertEquals("2¼", QuantityScaler.pretty("2.25"))
+        assertEquals("1.55", QuantityScaler.pretty("1.55"))
+        assertEquals("12.50.3", QuantityScaler.pretty("12.50.3"))
+        assertEquals("200", QuantityScaler.pretty("200"))
+    }
 }

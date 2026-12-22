@@ -59,7 +59,7 @@
     <string name="keep_screen_on_hint">Alleen zolang een recept open staat</string>
     <string name="settings_language">Taal</string>
     <string name="backup_share_subject">Back-up van Yummi</string>
-    <string name="backup_share_body">Een back-up van %1$d recepten, met foto’s. Terugzetten: open de app, Instellingen, Back-up terugzetten, en kies dit bestand.</string>
+    <string name="backup_share_body">Een back-up van %1$d recepten, met foto’s. Terugzetten: open de app, Instellingen, Terugzetten, en kies dit bestand.</string>
     <string name="share_chooser_backup">Back-up sturen via</string>
     <string name="app_version">Yummi · versie %1$s</string>
 
@@ -545,7 +545,7 @@
     <string name="welcome_skip">Overslaan</string>
     <string name="welcome_next">Volgende</string>
     <string name="welcome_done">Aan de slag</string>
-    <string name="welcome_row">Welkomstrondleiding</string>
+    <string name="welcome_row">Rondleiding</string>
     <!-- Push notifications -->
     <string name="push_title">Meldingen op dit toestel</string>
     <string name="push_hint">Likes, reacties, vriendschapsverzoeken en berichten, ook als de app dicht is</string>
@@ -764,10 +764,10 @@
         <item quantity="other">Laatste back-up: %1$d weken geleden</item>
     </plurals>
     <string name="backup_make">Nu back-uppen</string>
-    <string name="backup_restore">Back-up terugzetten</string>
-    <string name="backup_send">Stuur een back-up per mail of naar Drive</string>
+    <string name="backup_restore">Terugzetten</string>
+    <string name="backup_send">Back-up mailen of naar Drive</string>
     <string name="settings_you">Jij en de app</string>
-    <string name="settings_look">Uiterlijk</string>
+    <string name="settings_look">Thema</string>
     <string name="settings_text_size">Tekstgrootte</string>
     <string name="settings_notifications">Meldingen</string>
     <string name="settings_cook_recipes">Koken en recepten</string>

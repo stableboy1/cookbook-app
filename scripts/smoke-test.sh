@@ -288,7 +288,7 @@ quick_recipe() {
 # Sort lives in the Filter sheet (as chips); Back closes the sheet.
 sort_by() {
   tap "Filter"
-  wait_for "Filter recipes"
+  wait_for "Filter and sort"
   tap "$1"
   sleep 1
   adb shell input keyevent 4
@@ -463,6 +463,7 @@ check_alive
 shot detail
 
 # Timer: the timer sheet starts a 1 minute timer; it shows at the bottom; stop it.
+tap "More options"   # the timer sits behind the three dots, except while cooking
 tap "Timer"
 wait_for "New timer"
 shot timer-sheet
@@ -491,16 +492,15 @@ else
   echo "WARNING: could not confirm keep-screen-on from dumpsys."
 fi
 
-wait_for "4 servings"
-
-# Cooking mode: one step at a time; scale chips double the amounts.
+# Cooking mode: one step at a time; + and - change the number of people and every amount.
 adb shell input swipe 540 1800 540 700 300
 sleep 1
-if [ -n "$(find_node "2×")" ]; then
-  tap "2×"; sleep 1; shot scaled-x2
-  adb shell input swipe 540 700 540 1800 300; wait_for "8 servings"
-  adb shell input swipe 540 1800 540 700 300; sleep 1; tap "1×"
-fi
+wait_for "For 4 people"
+tap "More people"
+wait_for "For 5 people"
+shot scaled-people
+tap "Back to 4"
+wait_for "For 4 people"
 # "Start cooking" is always at the bottom of the page.
 tap "Start cooking"
 wait_for "Ingredients"
@@ -508,6 +508,8 @@ shot cooking-ingredients
 tap "Steps"
 wait_for_prefix "Step 1 of"
 shot cooking-mode
+tap "Next step"
+wait_for_prefix "Step 2 of"
 tap "Stop cooking"
 sleep 1
 # The page is where you left it; the heart sits in the top bar only near the top of the page.
@@ -628,7 +630,7 @@ if has_part backup; then
 
 # Import the demo recipes (best effort: depends on the system file picker).
 adb push "$(dirname "$0")/../demo/demo-recipes.json" /sdcard/Download/demo-recipes.json >/dev/null || true
-open_settings_item "Import recipes"
+open_settings_item "Put back a backup"
 shot import-picker
 if [ -z "$(find_node "demo-recipes.json")" ]; then
   [ -n "$(find_node "Show roots")" ] && adb shell input tap $(find_node "Show roots") && sleep 2
@@ -654,7 +656,7 @@ fi
 shot settings-after-import
 
 # Export (best effort).
-tap_in_settings "Export recipes"
+tap_in_settings "Back up now"
 sleep 3
 shot export-picker
 POS="$(find_node "SAVE")"
@@ -672,7 +674,7 @@ else
 fi
 
 # Share backup (best effort): the share sheet should open with the zip.
-tap_in_settings "Share backup"
+tap_in_settings "Send a backup by mail or to Drive"
 sleep 4
 shot share-backup-chooser
 if [ -n "$(find_node "Send backup via")" ]; then echo "Backup share sheet opened."; else echo "WARNING: backup share sheet not confirmed."; fi
@@ -685,7 +687,7 @@ tap "Back"
 launch
 wait_for "Yummi"
 tap "Filter"
-wait_for "Filter recipes"
+wait_for "Filter and sort"
 if [ -n "$(find_node "Find a tag")" ]; then
   tap "Find a tag"
   type_text "Break"
@@ -694,23 +696,27 @@ fi
 tap "Breakfast"
 sleep 1
 shot filter-sheet
-tap_prefix "Show recipes"
+# The button counts along: "Show 1 recipe", "Show 3 recipes"... ("Show first" is a title.)
+for n in "1 recipe" "2 recipes" "3 recipes" "4 recipes" "5 recipes" "6 recipes"; do
+  if [ -n "$(find_node "Show $n")" ]; then tap "Show $n"; break; fi
+done
 wait_for "Clear filters"
 shot filter-one-tag
 tap "Clear filters"
 sleep 1
 shot filters-cleared
 
-sort_by "Newest first"
+sort_by "Newest"
 shot sort-newest-first
-sort_by "Favorites first"
+sort_by "Favorites"
 
 # Rating, a new collection and the meal plan on the recipe page.
 open_recipe "Test pancakes"
 wait_for "Edit"
 tap "4 stars"
+wait_for "4 out of 5"
 sleep 1
-tap "Add to collection"
+tap "Collection"
 wait_for "Collections"
 tap "E.g. Fancy dinner"
 type_text "Weeknight"
@@ -755,7 +761,7 @@ tap "Meal plan"
 wait_for "Today"
 shot meal-plan
 # The wheel: spin a 5-day menu and put it on the calendar from next Monday.
-tap "Not sure what to cook? Spin the wheel"
+tap "Spin"
 wait_for "What shall I cook?"
 tap "5 days"
 tap "Spin 5 times"
@@ -830,13 +836,16 @@ open_recipe "Test pancakes"
 wait_for "Edit"
 shot detail-dark
 tap "Back"
-open_settings_item "Like my phone"
+open_settings_item "Phone"
 check_alive
 
-# Keep screen on can be switched off.
-tap_in_settings "Keep screen on"
+# Keep screen on can be switched off (on its own page).
+tap_in_settings "Timer and screen"
+tap "Keep screen on"
 sleep 1
 shot keep-screen-off
+tap "Back"
+wait_for "Settings"
 tap "Back"
 open_recipe "Test pancakes"
 wait_for "Edit"
@@ -846,7 +855,10 @@ else
   echo "Keep-screen-on switched off."
 fi
 tap "Back"
-open_settings_item "Keep screen on"   # back on for the next run
+open_settings_item "Timer and screen"
+tap "Keep screen on"   # back on for the next run
+tap "Back"
+wait_for "Settings"
 
 # Dutch: the whole app switches, then back to English.
 tap_in_settings "Nederlands"
@@ -869,7 +881,8 @@ check_alive
 
 # Import from web pages / other apps' HTML exports (best effort: the file picker varies).
 adb push "$(dirname "$0")/../demo/demo-import.html" /sdcard/Download/demo-import.html >/dev/null || true
-open_settings_item "Import web pages or exports"
+open_settings_item "Bring in recipes"
+tap "Import web pages or exports"
 if [ -z "$(find_node "demo-import.html")" ]; then
   [ -n "$(find_node "Show roots")" ] && adb shell input tap $(find_node "Show roots") && sleep 2
   [ -n "$(find_node "Downloads")" ] && adb shell input tap $(find_node "Downloads") && sleep 3

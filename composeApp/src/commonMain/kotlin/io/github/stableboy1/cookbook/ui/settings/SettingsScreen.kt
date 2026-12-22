@@ -411,7 +411,7 @@ private fun BackupCard(recipes: Int?, lastBackup: Long?, onBackup: () -> Unit, o
                 Column {
                     val count = recipes ?: 0
                     Text(pluralStringResource(Res.plurals.backup_recipes_here, count, count), style = MaterialTheme.typography.titleMedium)
-                    Text(lastBackupLabel(lastBackup), style = MaterialTheme.typography.bodyMedium)
+                    if (count > 0 || lastBackup != null) Text(lastBackupLabel(lastBackup), style = MaterialTheme.typography.bodyMedium)
                 }
             }
             FlowRow(
@@ -419,8 +419,8 @@ private fun BackupCard(recipes: Int?, lastBackup: Long?, onBackup: () -> Unit, o
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.padding(top = 14.dp),
             ) {
-                Button(onClick = onBackup, shape = MaterialTheme.shapes.medium, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
-                    Text(stringResource(Res.string.backup_make), maxLines = 1, softWrap = false)
+                Button(onClick = onBackup, shape = MaterialTheme.shapes.medium, contentPadding = PaddingValues(8.dp), modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+                    Text(stringResource(Res.string.backup_make), textAlign = TextAlign.Center)
                 }
                 OutlinedButton(
                     onClick = onRestore,
@@ -430,9 +430,10 @@ private fun BackupCard(recipes: Int?, lastBackup: Long?, onBackup: () -> Unit, o
                         contentColor = LocalAccent.current,
                     ),
                     border = null,
+                    contentPadding = PaddingValues(8.dp),
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                 ) {
-                    Text(stringResource(Res.string.backup_restore), maxLines = 1, softWrap = false)
+                    Text(stringResource(Res.string.backup_restore), textAlign = TextAlign.Center)
                 }
             }
             TextButton(onClick = onSend, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
@@ -512,7 +513,7 @@ private fun <T> ChoiceRow(icon: ImageVector, title: StringResource, options: Lis
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.heightIn(min = 48.dp)) {
             Icon(icon, contentDescription = null, tint = LocalAccent.current)
-            Text(stringResource(title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(end = 12.dp))
+            Text(stringResource(title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(end = 8.dp))
         }
         Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.secondaryContainer) {
             Row(Modifier.selectableGroup().padding(3.dp)) {
@@ -526,7 +527,7 @@ private fun <T> ChoiceRow(icon: ImageVector, title: StringResource, options: Lis
                             .clip(MaterialTheme.shapes.medium)
                             .background(background)
                             .selectable(selected = on, role = Role.RadioButton) { onSelect(option.value) }
-                            .padding(horizontal = 12.dp),
+                            .padding(horizontal = 9.dp),
                     ) {
                         val word = option.letter.isUnspecified
                         Text(

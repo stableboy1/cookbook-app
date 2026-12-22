@@ -108,6 +108,7 @@ internal fun CookingMode(
     scale: Double,
     checked: Set<Int>,
     onToggle: (Int) -> Unit,
+    runningTimers: @Composable () -> Unit,
     isTiming: (step: Int, seconds: Int) -> Boolean,
     onStartTimer: (step: Int, seconds: Int) -> Unit,
     step: Int,
@@ -138,6 +139,7 @@ internal fun CookingMode(
                             IngredientLine(ingredient, scale, index in checked) { onToggle(index) }
                         }
                     }
+                    runningTimers()
                     Button(
                         onClick = { scope.launch { tabs.slideTo(1) } },
                         shape = MaterialTheme.shapes.large,
@@ -169,7 +171,8 @@ internal fun CookingMode(
                             )
                             StepTimes.find(text).distinctBy { it.seconds }.forEach { time ->
                                 StepTimer(
-                                    time = text.substring(time.range).trim(),
+                                    // "15min" as "15 min".
+                                    time = text.substring(time.range).trim().replace(Regex("(\\d)(\\p{L})"), "$1 $2"),
                                     started = isTiming(index + 1, time.seconds),
                                     onStart = { onStartTimer(index + 1, time.seconds) },
                                 )
@@ -181,6 +184,7 @@ internal fun CookingMode(
                             }
                         }
                     }
+                    runningTimers()
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(horizontal = 20.dp)) {
                         if (current < last) {
                             Text(stringResource(Res.string.cook_next), style = MaterialTheme.typography.titleSmall, color = LocalAccent.current)

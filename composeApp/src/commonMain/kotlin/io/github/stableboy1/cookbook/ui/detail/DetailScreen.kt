@@ -137,6 +137,7 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -170,6 +171,7 @@ import io.github.stableboy1.cookbook.ui.components.sharedRecipePhoto
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.stableboy1.cookbook.data.BackupService
@@ -371,7 +373,8 @@ fun DetailScreen(
             },
             bottomBar = {
                 Column(Modifier.background(MaterialTheme.colorScheme.background).navigationBarsPadding()) {
-                    RunningTimers(runningTimers, timers)
+                    // While cooking they're above the Next step button, so that one never moves.
+                    if (!cooking) RunningTimers(runningTimers, timers)
                     // Always in reach, however far you scroll.
                     if (recipe != null && !cooking) {
                         val people = recipe.peopleFor(scale)
@@ -418,6 +421,7 @@ fun DetailScreen(
                         scale = scale,
                         checked = checked.toSet(),
                         onToggle = toggle,
+                        runningTimers = { RunningTimers(runningTimers, timers) },
                         isTiming = { step, seconds -> runningTimers.any { it.label == timerName(step) && it.total == seconds.toLong() } },
                         onStartTimer = { step, seconds -> setTimer(step, seconds, true) },
                         step = cookStep,
@@ -702,7 +706,7 @@ private fun RecipeContent(
     }
     val ingredientsPart: LazyListScope.() -> Unit = {
         if (recipe.ingredients.isNotEmpty()) {
-            item { SectionTitle(stringResource(Res.string.section_ingredients)) { onEditStep(1) } }
+            item { SectionTitle(stringResource(Res.string.section_ingredients), top = 8.dp) { onEditStep(1) } }
             val scales = recipe.scales()
             // American amounts (cups, oz, °F) can be shown in metric.
             val convertible = recipe.ingredients.any { UnitConverter.convert(it) != null } ||
@@ -795,10 +799,10 @@ private fun RecipeContent(
 }
 
 @Composable
-private fun SectionTitle(text: String, onEdit: (() -> Unit)? = null) {
+private fun SectionTitle(text: String, top: Dp = 24.dp, onEdit: (() -> Unit)? = null) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 24.dp, bottom = 8.dp),
+        modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = top, bottom = 4.dp),
     ) {
         Text(
             text,
@@ -826,6 +830,8 @@ internal fun IngredientLine(original: Ingredient, scale: Double, checked: Boolea
     // A free-text line ("200 gr flour") is split only when scaled, so its amount can change.
     val metric = if (LocalMetric.current) UnitConverter.convert(original, scale) else null
     val ingredient = metric ?: if (scale != 1.0) scalable(original, scale) else original
+    // Halves also read better in a line typed as one text ("0.5 l milk").
+    val name = if (ingredient.quantity.isBlank()) QuantityScaler.pretty(ingredient.name) else ingredient.name
     // A converted amount is already scaled.
     val amount = amountText(ingredient, if (metric != null) 1.0 else scale)
     // Ticking off fades the line and fills the circle, softly.
@@ -874,7 +880,7 @@ internal fun IngredientLine(original: Ingredient, scale: Double, checked: Boolea
                 modifier = Modifier.widthIn(min = 80.dp, max = 140.dp).padding(end = 12.dp),
             )
         }
-        Text(ingredient.name, style = MaterialTheme.typography.bodyLarge, color = faded, textDecoration = strike, modifier = Modifier.weight(1f))
+        Text(name, style = MaterialTheme.typography.bodyLarge, color = faded, textDecoration = strike, modifier = Modifier.weight(1f))
     }
 }
 
@@ -998,7 +1004,7 @@ private fun ShareBar(collection: String, onShare: () -> Unit, onCollections: () 
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 6.dp).fillMaxWidth(),
     ) {
-        Row(Modifier.height(52.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.height(44.dp), verticalAlignment = Alignment.CenterVertically) {
             @Composable
             fun Part(icon: ImageVector, label: String, onClick: () -> Unit) = Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -1047,6 +1053,10 @@ private fun VegetarianButton(on: Boolean, onChange: (Boolean) -> Unit, modifier:
 @Composable
 private fun PeoplePicker(written: Int, scale: Double, onScale: (Double) -> Unit) {
     val people = (written * scale).roundToInt().coerceAtLeast(1)
+    val green = IconButtonDefaults.filledTonalIconButtonColors(
+        containerColor = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+    )
     // Back on the written number the scale is exactly 1, so the amounts are as you typed them.
     val set = { n: Int -> onScale(if (n == written) 1.0 else n.toDouble() / written) }
     Column(Modifier.padding(horizontal = 16.dp)) {
@@ -1066,10 +1076,10 @@ private fun PeoplePicker(written: Int, scale: Double, onScale: (Double) -> Unit)
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.weight(1f),
                 )
-                FilledTonalIconButton(onClick = { set(people - 1) }, enabled = people > 1, shape = MaterialTheme.shapes.medium, modifier = Modifier.size(48.dp)) {
+                FilledTonalIconButton(onClick = { set(people - 1) }, enabled = people > 1, colors = green, shape = MaterialTheme.shapes.medium, modifier = Modifier.size(48.dp)) {
                     Icon(Icons.Outlined.Remove, contentDescription = stringResource(Res.string.servings_fewer))
                 }
-                FilledTonalIconButton(onClick = { set(people + 1) }, enabled = people < 99, shape = MaterialTheme.shapes.medium, modifier = Modifier.size(48.dp)) {
+                FilledTonalIconButton(onClick = { set(people + 1) }, enabled = people < 99, colors = green, shape = MaterialTheme.shapes.medium, modifier = Modifier.size(48.dp)) {
                     Icon(Icons.Outlined.Add, contentDescription = stringResource(Res.string.servings_more))
                 }
             }

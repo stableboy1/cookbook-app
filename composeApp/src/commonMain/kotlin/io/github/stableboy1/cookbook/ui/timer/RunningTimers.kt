@@ -15,6 +15,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -137,7 +138,7 @@ private fun TimerBar(timer: KitchenTimer, manager: TimerManager) {
                         Icon(Icons.Outlined.Replay, contentDescription = stringResource(Res.string.timer_reset))
                     }
                 } else {
-                    FilledTonalButton(onClick = { manager.addMinute(timer.id) }) { Text("+1 min") }
+                    FilledTonalButton(onClick = { manager.addMinute(timer.id) }, contentPadding = PaddingValues(horizontal = 12.dp)) { Text("+1 min") }
                 }
                 IconButton(onClick = { if (timer.paused) manager.resume(timer.id) else manager.pause(timer.id) }) {
                     Icon(

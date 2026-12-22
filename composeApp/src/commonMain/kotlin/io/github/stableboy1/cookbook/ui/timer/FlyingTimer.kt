@@ -55,7 +55,7 @@ fun FlyingTimer(flight: TimerFlight, onLanded: () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val density = LocalDensity.current
         val sizePx = with(density) { 40.dp.toPx() }
-        val end = with(density) { Offset(constraints.maxWidth / 2f, constraints.maxHeight - 56.dp.toPx()) }
+        val end = with(density) { Offset(constraints.maxWidth / 2f, constraints.maxHeight - 130.dp.toPx()) }
         // Up a little first, then down to the bar (a quadratic curve).
         val control = Offset((flight.from.x + end.x) / 2f, minOf(flight.from.y, end.y) - with(density) { 80.dp.toPx() })
         val t = progress.value

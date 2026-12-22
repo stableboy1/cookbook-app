@@ -6,6 +6,7 @@ import io.github.stableboy1.cookbook.resources.time_hours
 import io.github.stableboy1.cookbook.resources.time_minutes
 import io.github.stableboy1.cookbook.resources.filter_time_longer
 import io.github.stableboy1.cookbook.resources.filter_show_count
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material.icons.outlined.Eco
@@ -200,7 +201,7 @@ internal fun CollectionRow(
             val name = stringResource(Res.string.filter_favorites)
             val heart = @Composable {
                 Icon(
-                    Icons.Filled.Favorite,
+                    if (chosen) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
                     contentDescription = if (chosen) null else name,
                     tint = if (chosen) MaterialTheme.colorScheme.onPrimary else LocalAccent.current,
                     modifier = Modifier.size(FilterChipDefaults.IconSize),
