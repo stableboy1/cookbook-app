@@ -281,7 +281,6 @@
     <string name="account_google">Doorgaan met Google</string>
     <string name="account_or">of met e-mail</string>
     <string name="feed_title">Feed</string>
-    <string name="feed_news_badge">Feed (iets nieuws)</string>
     <string name="feed_sign_in">Inloggen of een account maken</string>
     <string name="feed_empty">Nog niets te zien. Tik op Nieuw bericht om een foto of een van je recepten te delen.</string>
     <string name="feed_time_now">net nu</string>
@@ -701,13 +700,6 @@
     <string name="aisle_move">Naar andere afdeling</string>
     <string name="aisle_move_title">Waar ligt %1$s in de winkel?</string>
     <string name="aisle_move_hint">Yummi onthoudt dit voor de volgende keer.</string>
-    <string name="add_menu_title">Recept toevoegen</string>
-    <string name="add_menu_type">Zelf typen</string>
-    <string name="add_menu_type_hint">Begin met een leeg recept</string>
-    <string name="add_menu_link">Via een link</string>
-    <string name="add_menu_link_hint">Een receptensite, TikTok, Instagram of YouTube</string>
-    <string name="add_menu_scan">Kookboekpagina scannen</string>
-    <string name="add_menu_scan_hint">Neem een foto; Yummi vult het recept in</string>
     <string name="scan_title">Kookboekpagina scannen</string>
     <string name="scan_intro">Neem een foto van het recept</string>
     <string name="scan_tip">Leg het boek plat in goed licht en zet de hele pagina op de foto. Twee pagina’s naast elkaar op één foto kan ook.</string>
@@ -783,4 +775,21 @@
     <string name="shopping_added_for">Op je boodschappenlijst, voor %1$d</string>
     <string name="collection_one">Collectie</string>
     <string name="photo_view">Foto bekijken</string>
+    <!-- Home (bottom buttons) and the top of New recipe -->
+    <string name="home_week">Week</string>
+    <string name="home_shopping">Lijst</string>
+    <string name="home_feed">Feed</string>
+    <string name="home_friends">Vrienden</string>
+    <string name="new_from_link">Via een link</string>
+    <string name="new_scan_page">Pagina scannen</string>
+    <string name="new_scan_soon">In de maak</string>
+    <string-array name="whats_new_5">
+        <item>Startscherm: Week, Lijst, Feed en Vrienden staan onderaan. Tik op de noedelkom om een recept toe te voegen.</item>
+        <item>Nieuw recept: opent nu meteen. Voor een recept van een website of video tik je bovenaan op Via een link.</item>
+        <item>Receptpagina: tik op de sterren voor je score, en kies met + en − het aantal personen.</item>
+        <item>Koken: grotere tekst, een timerknop bij de stap en alvast een blik op de volgende stap.</item>
+        <item>Delen: tik op wie het recept krijgt. WhatsApp en mail staan onder Een andere app.</item>
+        <item>Boodschappenlijst: betere afdelingen, en één knop zet de hele week op de lijst.</item>
+        <item>Instellingen: alles op één scherm, met je back-up bovenaan.</item>
+    </string-array>
 </resources>

@@ -112,12 +112,21 @@ class WebImport internal constructor() {
     internal var stage by mutableStateOf<Stage>(Stage.Idle)
     internal var pickFiles: () -> Unit = {}
 
+    /** The New recipe page the link was asked from, if any: it fills itself in, or closes after an import. */
+    class NewRecipePage(val onVideo: (String) -> Unit, val onImported: () -> Unit)
+
+    internal var page: NewRecipePage? = null
+
     /** Opens the "Import from a link" dialog, optionally filled in (e.g. a link shared from Chrome). */
-    fun askLink(initial: String = "") {
+    fun askLink(initial: String = "", from: NewRecipePage? = null) {
+        page = from
         stage = Stage.AskLink(initial)
     }
 
-    fun chooseFiles() = pickFiles()
+    fun chooseFiles() {
+        page = null
+        pickFiles()
+    }
 }
 
 @Composable
@@ -146,7 +155,7 @@ fun rememberWebImport(backup: BackupService, onVideo: (String) -> Unit): WebImpo
             val video = findVideoLink(link)
             if (video != null) {
                 import.stage = WebImport.Stage.Idle
-                onVideo(video)
+                import.page?.onVideo?.invoke(video) ?: onVideo(video)
                 return@WebImportDialogs
             }
             import.stage = WebImport.Stage.Reading
@@ -178,6 +187,7 @@ fun rememberWebImport(backup: BackupService, onVideo: (String) -> Unit): WebImpo
                     }
                 }
                 val result = backup.importParsed(withPhotos)
+                if (result.imported > 0) import.page?.onImported?.invoke()
                 import.stage = WebImport.Stage.Message(
                     if (result.skipped == 0) {
                         getPluralString(Res.plurals.import_done, result.imported, result.imported)

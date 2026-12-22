@@ -1,7 +1,5 @@
 package io.github.stableboy1.cookbook.ui.home
 
-import androidx.compose.material.icons.outlined.ShoppingBasket
-import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.State
@@ -19,25 +17,18 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -51,29 +42,22 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ViewList
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Backup
-import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.outlined.Apps
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import io.github.stableboy1.cookbook.ui.components.OutlinedButton
 import io.github.stableboy1.cookbook.ui.components.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
@@ -96,27 +80,32 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.material3.VerticalDivider
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.stableboy1.cookbook.data.RecipeCollection
 import io.github.stableboy1.cookbook.data.RecipeSummary
 import io.github.stableboy1.cookbook.data.ViewMode
 import io.github.stableboy1.cookbook.resources.Res
-import io.github.stableboy1.cookbook.resources.add_recipe
 import io.github.stableboy1.cookbook.resources.app_title
 import io.github.stableboy1.cookbook.resources.backup_later
 import io.github.stableboy1.cookbook.resources.backup_now
 import io.github.stableboy1.cookbook.resources.backup_reminder
 import io.github.stableboy1.cookbook.resources.clear_filter
 import io.github.stableboy1.cookbook.resources.favorite
-import io.github.stableboy1.cookbook.resources.feed_news_badge
-import io.github.stableboy1.cookbook.resources.feed_title
 import io.github.stableboy1.cookbook.resources.home_no_results
-import io.github.stableboy1.cookbook.resources.plan_title
 import io.github.stableboy1.cookbook.resources.search_clear
 import io.github.stableboy1.cookbook.resources.search_placeholder
 import io.github.stableboy1.cookbook.resources.settings_title
-import io.github.stableboy1.cookbook.resources.shopping_title
 import io.github.stableboy1.cookbook.resources.show_as_grid
 import io.github.stableboy1.cookbook.resources.show_as_list
 import io.github.stableboy1.cookbook.resources.show_3_per_row
@@ -139,7 +128,9 @@ fun HomeScreen(
     onAddRecipe: () -> Unit,
     onOpenRecipe: (Long) -> Unit,
     onSettings: () -> Unit,
-    hasFriendRequests: Boolean,
+    feedCount: Int,
+    onFeed: () -> Unit,
+    friendsCount: Int,
     onFriends: () -> Unit,
     timers: TimerManager,
     onPlan: () -> Unit,
@@ -187,6 +178,19 @@ fun HomeScreen(
     LaunchedEffect(tags) { viewModel.dropMissingTags(tags) }
     LaunchedEffect(collections) { viewModel.dropMissingCollection(collections) }
 
+    // Scrolling down the recipes slides the bottom away; at the top of the list it's always there.
+    val density = LocalDensity.current
+    val barScroll = remember(density) { HomeBarScroll(with(density) { 24.dp.toPx() }) }
+    val barHidden by remember(barScroll) {
+        derivedStateOf {
+            barScroll.hidden && !recipes.isNullOrEmpty() && when (viewMode) {
+                ViewMode.GRID -> gridState.canScrollBackward
+                ViewMode.GRID3 -> compactState.canScrollBackward
+                else -> listState.canScrollBackward
+            }
+        }
+    }
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
@@ -207,101 +211,43 @@ fun HomeScreen(
                     )
                 },
                 actions = {
-                    IconButton(onClick = onFriends) {
-                        BadgedBox(badge = {
-                            // The dot pops in with a little bounce when something new arrives.
-                            androidx.compose.animation.AnimatedVisibility(
-                                hasFriendRequests,
-                                enter = scaleIn(spring(dampingRatio = 0.35f, stiffness = Spring.StiffnessMediumLow)),
-                                exit = scaleOut(),
-                            ) { Badge() }
-                        }) {
-                            Icon(
-                                Icons.Outlined.Forum,
-                                contentDescription = stringResource(
-                                    if (hasFriendRequests) Res.string.feed_news_badge else Res.string.feed_title,
-                                ),
-                            )
-                        }
-                    }
-                    IconButton(onClick = onPlan) {
-                        Icon(Icons.Outlined.CalendarMonth, contentDescription = stringResource(Res.string.plan_title))
-                    }
                     IconButton(onClick = onSettings) {
                         Icon(Icons.Outlined.Settings, contentDescription = stringResource(Res.string.settings_title))
                     }
                 },
+                expandedHeight = 54.dp,
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
         },
         bottomBar = {
-            Surface(color = MaterialTheme.colorScheme.background) {
-              Column {
-                RunningTimers(runningTimers, timers)
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.readableWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp),
-                ) {
-                    // Shopping list, one tap from Home (count = items still to buy).
-                    OutlinedButton(
-                        onClick = onShopping,
-                        shape = MaterialTheme.shapes.large,
-                        contentPadding = PaddingValues(0.dp),
-                        modifier = Modifier.size(60.dp),
-                    ) {
-                        BadgedBox(badge = { if (shoppingOpen > 0) Badge { Text(if (shoppingOpen > 99) "99+" else "$shoppingOpen") } }) {
-                            Icon(Icons.Outlined.ShoppingBasket, contentDescription = stringResource(Res.string.shopping_title))
-                        }
-                    }
-                    val addPress = remember { MutableInteractionSource() }
-                    Button(
-                        onClick = onAddRecipe,
-                        shape = MaterialTheme.shapes.large,
-                        contentPadding = PaddingValues(horizontal = 12.dp),
-                        interactionSource = addPress,
-                        modifier = Modifier.weight(1f).height(60.dp).pressFeedback(addPress, lift = false),
-                    ) {
-                        Icon(Icons.Outlined.Add, contentDescription = null)
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            stringResource(Res.string.add_recipe),
-                            style = MaterialTheme.typography.titleSmall,
-                            maxLines = 1,
-                            softWrap = false,
-                            autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = MaterialTheme.typography.titleSmall.fontSize),
-                        )
-                    }
-                    // Layout: each tap goes 2 per row -> 3 per row -> list -> 2 per row (remembered).
-                    if (viewMode != null) {
-                        FilledTonalButton(
-                            onClick = viewModel::toggleViewMode,
-                            shape = MaterialTheme.shapes.large,
-                            contentPadding = PaddingValues(0.dp),
-                            modifier = Modifier.size(60.dp),
-                        ) {
-                            Icon(
-                                imageVector = when (viewMode) {
-                                    ViewMode.GRID -> Icons.Outlined.GridView
-                                    ViewMode.GRID3 -> Icons.Outlined.Apps
-                                    else -> Icons.AutoMirrored.Outlined.ViewList
-                                },
-                                contentDescription = stringResource(
-                                    when (viewMode) {
-                                        ViewMode.GRID -> Res.string.show_3_per_row
-                                        ViewMode.GRID3 -> Res.string.show_as_list
-                                        else -> Res.string.show_as_grid
-                                    },
-                                ),
-                            )
-                        }
-                    }
-                }
-              }
-            }
+            HomeBar(
+                hidden = barHidden,
+                shoppingCount = shoppingOpen,
+                feedCount = feedCount,
+                friendsCount = friendsCount,
+                onWeek = onPlan,
+                onShopping = onShopping,
+                onAddRecipe = onAddRecipe,
+                onFeed = onFeed,
+                onFriends = onFriends,
+                timers = { RunningTimers(runningTimers, timers) },
+            )
         },
     ) { padding ->
-        Column(Modifier.padding(padding).fillMaxSize()) {
-            SearchField(query = viewModel.query, onQueryChange = viewModel::onQueryChange)
+        // The recipes scroll behind the bottom; its height is only extra room at the end of the list.
+        val direction = LocalLayoutDirection.current
+        val bottom = padding.calculateBottomPadding() + 8.dp
+        Column(
+            Modifier
+                .padding(
+                    start = padding.calculateStartPadding(direction),
+                    top = padding.calculateTopPadding(),
+                    end = padding.calculateEndPadding(direction),
+                )
+                .fillMaxSize()
+                .nestedScroll(barScroll),
+        ) {
+            SearchField(viewModel.query, viewModel::onQueryChange, viewMode, onToggleViewMode = viewModel::toggleViewMode)
             TagSuggestions(viewModel.query, tags, filter.tagIds) { id ->
                 viewModel.toggleTag(id)
                 viewModel.onQueryChange("")
@@ -367,7 +313,8 @@ fun HomeScreen(
             }
             when {
                 list == null || viewMode == null -> Unit
-                list.isEmpty() && filter.query.isBlank() && filter.count == 0 && filter.collectionId == null -> EmptyCookbook(onTryDemo = onTryDemo, onImportLink = onImportLink)
+                list.isEmpty() && filter.query.isBlank() && filter.count == 0 && filter.collectionId == null ->
+                    Box(Modifier.padding(bottom = bottom)) { EmptyCookbook(onTryDemo = onTryDemo, onImportLink = onImportLink) }
                 list.isEmpty() -> NoResults(onClear = {
                     viewModel.onQueryChange("")
                     viewModel.clearChips()
@@ -386,9 +333,9 @@ fun HomeScreen(
                         LocalSwitchingLayout provides switching,
                     ) {
                         when (mode) {
-                            ViewMode.GRID -> RecipeGrid(list, gridState, arrival, onOpenRecipe)
-                            ViewMode.GRID3 -> CompactGrid(list, compactState, arrival, onOpenRecipe)
-                            else -> RecipeList(list, listState, arrival, onOpenRecipe)
+                            ViewMode.GRID -> RecipeGrid(list, gridState, arrival, bottom, onOpenRecipe)
+                            ViewMode.GRID3 -> CompactGrid(list, compactState, arrival, bottom, onOpenRecipe)
+                            else -> RecipeList(list, listState, arrival, bottom, onOpenRecipe)
                         }
                     }
                 }
@@ -458,43 +405,76 @@ private fun BackupReminder(count: Int, onBackup: () -> Unit, onLater: () -> Unit
 }
 
 @Composable
-private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
+private fun SearchField(query: String, onQueryChange: (String) -> Unit, viewMode: ViewMode?, onToggleViewMode: () -> Unit) {
     val focusManager = LocalFocusManager.current
-    OutlinedTextField(
-        value = query,
-        onValueChange = onQueryChange,
-        singleLine = true,
-        placeholder = { Text(stringResource(Res.string.search_placeholder), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
-        trailingIcon = {
-            if (query.isNotEmpty()) {
-                IconButton(onClick = { onQueryChange("") }) {
-                    Icon(Icons.Outlined.Close, contentDescription = stringResource(Res.string.search_clear))
+    Box(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 4.dp)) {
+        OutlinedTextField(
+            value = query,
+            onValueChange = onQueryChange,
+            singleLine = true,
+            placeholder = { Text(stringResource(Res.string.search_placeholder), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+            trailingIcon = {
+                Row {
+                    if (query.isNotEmpty()) {
+                        IconButton(onClick = { onQueryChange("") }) {
+                            Icon(Icons.Outlined.Close, contentDescription = stringResource(Res.string.search_clear))
+                        }
+                    }
+                    Spacer(Modifier.width(LayoutButtonRoom))
+                }
+            },
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
+            shape = CircleShape,
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+            ),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        // On top of the field instead of inside it: in the web app a tap inside opens the keyboard.
+        if (viewMode != null) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.align(Alignment.CenterEnd).width(LayoutButtonRoom),
+            ) {
+                VerticalDivider(Modifier.height(26.dp))
+                // Each tap goes 2 per row -> 3 per row -> list -> 2 per row (remembered).
+                IconButton(onClick = onToggleViewMode) {
+                    Icon(
+                        imageVector = when (viewMode) {
+                            ViewMode.GRID -> Icons.Outlined.GridView
+                            ViewMode.GRID3 -> Icons.Outlined.Apps
+                            else -> Icons.AutoMirrored.Outlined.ViewList
+                        },
+                        contentDescription = stringResource(
+                            when (viewMode) {
+                                ViewMode.GRID -> Res.string.show_3_per_row
+                                ViewMode.GRID3 -> Res.string.show_as_list
+                                else -> Res.string.show_as_grid
+                            },
+                        ),
+                        tint = LocalAccent.current,
+                    )
                 }
             }
-        },
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
-        shape = CircleShape,
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-        ),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp),
-    )
+        }
+    }
 }
 
+/** Room at the end of the search bar for the grid/list button. */
+private val LayoutButtonRoom = 55.dp
+
 @Composable
-private fun RecipeGrid(recipes: List<RecipeSummary>, state: LazyGridState, arrival: State<Float>, onOpen: (Long) -> Unit) {
+private fun RecipeGrid(recipes: List<RecipeSummary>, state: LazyGridState, arrival: State<Float>, bottom: Dp, onOpen: (Long) -> Unit) {
     LazyVerticalGrid(
         state = state,
         columns = GridCells.Adaptive(minSize = 156.dp),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = bottom),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
         itemsIndexed(recipes, key = { _, it -> it.id }) { index, recipe ->
@@ -511,16 +491,16 @@ private fun RecipeGrid(recipes: List<RecipeSummary>, state: LazyGridState, arriv
                     RecipeImage(
                         photoPath = recipe.photoPath,
                         contentDescription = null,
-                        modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+                        modifier = Modifier.fillMaxWidth().aspectRatio(1.2f),
                     )
                     if (recipe.isFavorite) FavoriteBadge(Modifier.align(Alignment.TopEnd).padding(8.dp))
                     if (recipe.vegetarian) VegetarianBadge(Modifier.align(Alignment.TopStart).padding(8.dp))
                     recipe.totalMinutes?.let { TimePill(it, Modifier.align(Alignment.BottomStart).padding(8.dp)) }
                 }
-                Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+                Column(Modifier.padding(horizontal = 12.dp, vertical = 7.dp)) {
                     Text(
                         recipe.title,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp, lineHeight = 21.sp),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.sharedElement("home-title-${recipe.id}"),
@@ -532,7 +512,7 @@ private fun RecipeGrid(recipes: List<RecipeSummary>, state: LazyGridState, arriv
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(top = 4.dp),
+                            modifier = Modifier.padding(top = 1.dp),
                         )
                     }
                 }
@@ -543,11 +523,11 @@ private fun RecipeGrid(recipes: List<RecipeSummary>, state: LazyGridState, arriv
 
 /** 3 per row: square photos with the title under them, to see many recipes at once. */
 @Composable
-private fun CompactGrid(recipes: List<RecipeSummary>, state: LazyGridState, arrival: State<Float>, onOpen: (Long) -> Unit) {
+private fun CompactGrid(recipes: List<RecipeSummary>, state: LazyGridState, arrival: State<Float>, bottom: Dp, onOpen: (Long) -> Unit) {
     LazyVerticalGrid(
         state = state,
         columns = GridCells.Adaptive(minSize = 100.dp),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = bottom),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
         modifier = Modifier.fillMaxSize(),
@@ -582,10 +562,10 @@ private fun CompactGrid(recipes: List<RecipeSummary>, state: LazyGridState, arri
 }
 
 @Composable
-private fun RecipeList(recipes: List<RecipeSummary>, state: LazyListState, arrival: State<Float>, onOpen: (Long) -> Unit) {
+private fun RecipeList(recipes: List<RecipeSummary>, state: LazyListState, arrival: State<Float>, bottom: Dp, onOpen: (Long) -> Unit) {
     LazyColumn(
         state = state,
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = bottom),
         verticalArrangement = Arrangement.spacedBy(10.dp),
         modifier = Modifier.fillMaxSize().readableWidth(840.dp),
     ) {

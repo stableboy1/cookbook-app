@@ -142,6 +142,15 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.github.stableboy1.cookbook.resources.new_scan_soon
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.material.icons.outlined.DocumentScanner
+import androidx.compose.material.icons.outlined.Link
+import io.github.stableboy1.cookbook.resources.new_scan_page
+import io.github.stableboy1.cookbook.resources.new_from_link
+import io.github.stableboy1.cookbook.platform.canReadPageText
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.stableboy1.cookbook.platform.PlatformBackHandler
 import io.github.stableboy1.cookbook.platform.rememberPhotoPicker
@@ -220,7 +229,11 @@ fun EditScreen(
     viewModel: EditViewModel,
     onClose: () -> Unit,
     onSaved: (Long) -> Unit,
+    onFromLink: () -> Unit,
+    onScan: () -> Unit,
 ) {
+    // Back from "Scan a page" with a recipe.
+    LaunchedEffect(Unit) { viewModel.takeScan() }
     val snackbar = remember { SnackbarHostState() }
     val reportProblem = io.github.stableboy1.cookbook.ui.report.LocalReportProblem.current
     LaunchedEffect(viewModel.restoredDraft) {
@@ -325,7 +338,13 @@ fun EditScreen(
                     modifier = Modifier.fillMaxSize(),
                 ) { step ->
                     when (step) {
-                        0 -> BasicsStep(viewModel, onTakePicture = picker::takePicture, onPickFromGallery = picker::pickFromGallery)
+                        0 -> BasicsStep(
+                            viewModel,
+                            onTakePicture = picker::takePicture,
+                            onPickFromGallery = picker::pickFromGallery,
+                            onFromLink = { focusManager.clearFocus(); onFromLink() },
+                            onScan = { focusManager.clearFocus(); onScan() },
+                        )
                         1 -> IngredientsStep(viewModel)
                         2 -> StepsStep(viewModel)
                         3 -> ExtraInfoStep(viewModel)
@@ -539,13 +558,61 @@ private fun PillButton(
     }
 }
 
+/** Scanning cookbook pages doesn't read well enough yet: its button is there, but can't be tapped. */
+private const val PAGE_SCAN_READY = false
+
+/** [notReady]: shown under the text, and the button can't be tapped. */
 @Composable
-private fun BasicsStep(viewModel: EditViewModel, onTakePicture: () -> Unit, onPickFromGallery: () -> Unit) {
+private fun RowScope.StartButton(icon: ImageVector, text: String, onClick: () -> Unit, notReady: String? = null) {
+    Button(
+        onClick = onClick,
+        enabled = notReady == null,
+        shape = RoundedCornerShape(17.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+            disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        ),
+        contentPadding = PaddingValues(horizontal = 10.dp),
+        modifier = Modifier.weight(1f).height(52.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = if (notReady == null) LocalAccent.current else LocalContentColor.current, modifier = Modifier.size(22.dp))
+        Spacer(Modifier.width(8.dp))
+        Column {
+            Text(text, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            notReady?.let { Text(it, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        }
+    }
+}
+
+@Composable
+private fun BasicsStep(
+    viewModel: EditViewModel,
+    onTakePicture: () -> Unit,
+    onPickFromGallery: () -> Unit,
+    onFromLink: () -> Unit,
+    onScan: () -> Unit,
+) {
     val focusManager = LocalFocusManager.current
     Column(
         verticalArrangement = Arrangement.spacedBy(16.dp),
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
     ) {
+        // A new recipe can also start from a website, a video or a cookbook page.
+        if (viewModel.isNew && viewModel.videoLink == null) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                StartButton(Icons.Outlined.Link, stringResource(Res.string.new_from_link), onFromLink)
+                if (canReadPageText) {
+                    StartButton(
+                        Icons.Outlined.DocumentScanner,
+                        stringResource(Res.string.new_scan_page),
+                        onScan,
+                        notReady = if (PAGE_SCAN_READY) null else stringResource(Res.string.new_scan_soon),
+                    )
+                }
+            }
+        }
         if (viewModel.videoLink != null) VideoCard(viewModel) else StepHint(stringResource(Res.string.basics_hint))
         Box(
             Modifier

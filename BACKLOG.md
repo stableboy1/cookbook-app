@@ -6,6 +6,7 @@ Roadmap and decisions: see the review doc linked in the project (Dec 21).
 ## Next
 1. Recipe card image to share on Instagram/TikTok, iPhone clipboard link import
 2. Add a `whats_new_N` note for each beta friends should hear about
+3. Cookbook page scan reads badly on real phones: improve it, then set `PAGE_SCAN_READY` (EditScreen.kt) to true
 
 ## Later
 - Keep the Supabase server awake from Cloudflare (scheduled Worker) once the repo is private

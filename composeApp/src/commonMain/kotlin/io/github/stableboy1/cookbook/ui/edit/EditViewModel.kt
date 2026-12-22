@@ -119,15 +119,7 @@ class EditViewModel(
             viewModelScope.launch {
                 restoreDraft()
                 // A video shared from TikTok/Instagram/YouTube: keep the link, fill in from its caption.
-                start?.let {
-                    if (it.link.isNotBlank()) {
-                        startFromVideo(it)
-                    } else {
-                        // Scanned cookbook pages: fill in from their text; the page can be the photo.
-                        if (it.scanText.isNotBlank()) applyCaption(it.scanText)
-                        it.scanPhoto?.let { photo -> if (photoPath == null) setPhoto(photo) }
-                    }
-                }
+                start?.let { fillFrom(it) }
             }
         } else {
             viewModelScope.launch {
@@ -154,6 +146,30 @@ class EditViewModel(
                 loading = false
             }
         }
+    }
+
+    /** Fills in what's still empty from a video or scanned cookbook pages. */
+    private suspend fun fillFrom(start: Prefill) {
+        if (start.link.isNotBlank()) {
+            // Keep the link, fill in from the video's caption.
+            startFromVideo(start)
+        } else {
+            // Fill in from the pages' text; the page can be the photo.
+            if (start.scanText.isNotBlank()) applyCaption(start.scanText)
+            start.scanPhoto?.let { photo -> if (photoPath == null) setPhoto(photo) }
+        }
+    }
+
+    /** "From a link" on this page turned out to be a video. */
+    fun fillFromVideo(link: String) {
+        viewModelScope.launch { fillFrom(Prefill(link, "")) }
+    }
+
+    /** Back from "Scan a page": fill in this page from what was read. */
+    fun takeScan() {
+        val scan = scanned ?: return
+        scanned = null
+        viewModelScope.launch { fillFrom(scan) }
     }
 
     private fun newKey() = nextKey++
@@ -592,6 +608,9 @@ class EditViewModel(
     companion object {
         /** A video for the next new recipe: its link and any text shared with it. */
         var prefill: Prefill? = null
+
+        /** Scanned cookbook pages for the New recipe page that is open underneath. */
+        var scanned: Prefill? = null
 
         const val SAVED_TICK_MS = 550L
         const val LAST_STEP = 4

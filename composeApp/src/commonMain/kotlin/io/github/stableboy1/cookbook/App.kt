@@ -61,7 +61,7 @@ import io.github.stableboy1.cookbook.ui.edit.EditViewModel
 import io.github.stableboy1.cookbook.ui.home.HomeScreen
 import io.github.stableboy1.cookbook.ui.home.HomeViewModel
 import io.github.stableboy1.cookbook.ui.importer.rememberWebImport
-import io.github.stableboy1.cookbook.ui.scan.AddRecipeSheet
+import io.github.stableboy1.cookbook.ui.importer.WebImport
 import io.github.stableboy1.cookbook.ui.scan.ScanScreen
 import io.github.stableboy1.cookbook.ui.scan.ScanViewModel
 import io.github.stableboy1.cookbook.ui.plan.PlanScreen
@@ -207,16 +207,6 @@ private fun AppContent(
         }
         // A page shared from the browser: offer to import it (the link dialog shows it first).
         val webImport = rememberWebImport(container.backup, onVideo = { startVideoRecipe(it, "") })
-        // "Add recipe": type it, import a link, or scan a cookbook page.
-        var showAddMenu by remember { mutableStateOf(false) }
-        if (showAddMenu) {
-            AddRecipeSheet(
-                onType = { showAddMenu = false; nav.navigate(EditRoute()) },
-                onLink = { showAddMenu = false; webImport.askLink() },
-                onScan = { showAddMenu = false; nav.navigate(ScanRoute) },
-                onDismiss = { showAddMenu = false },
-            )
-        }
 
         LaunchedEffect(Unit) { container.recipeSharing.run() }
         // Photo names instead of full paths, and photos no recipe uses anymore are removed.
@@ -267,8 +257,10 @@ private fun AppContent(
         val feedSeen by feedSeenFlow.collectAsState(initial = Long.MAX_VALUE)
         val chatMessages by container.social.messages.collectAsState()
         val notifications by container.social.notifications.collectAsState()
-        val newPosts = feed.orEmpty().any { !it.mine && it.createdAt > feedSeen } ||
-            chatMessages.orEmpty().any { !it.mine && it.createdAt > feedSeen }
+        // Friend requests count at Friends, everything else at the Feed.
+        val feedNews = feed.orEmpty().count { !it.mine && it.createdAt > feedSeen } +
+            chatMessages.orEmpty().count { !it.mine && it.createdAt > feedSeen } +
+            notifications.count { !it.read && it.kind != "friend_request" }
         var swipePop by remember { mutableStateOf(false) }
         // The welcome tour: once in a new cookbook, and again from Settings.
         val showWelcomeFlow = remember { container.repository.observeShowWelcome() }
@@ -318,11 +310,13 @@ private fun AppContent(
                 }
                 HomeScreen(
                     viewModel = viewModel { HomeViewModel(container.repository) },
-                    onAddRecipe = { if (entry.isActive()) showAddMenu = true },
+                    onAddRecipe = { if (entry.isActive()) nav.navigate(EditRoute()) },
                     onOpenRecipe = { id -> if (entry.isActive()) nav.navigate(DetailRoute(id)) },
                     onSettings = { if (entry.isActive()) nav.navigate(SettingsRoute) },
-                    hasFriendRequests = friends.incoming.isNotEmpty() || newPosts || notifications.any { !it.read },
-                    onFriends = { if (entry.isActive()) nav.navigate(FeedRoute) },
+                    feedCount = feedNews,
+                    onFeed = { if (entry.isActive()) nav.navigate(FeedRoute) },
+                    friendsCount = friends.incoming.size,
+                    onFriends = { if (entry.isActive()) nav.navigate(FriendsRoute) },
                     timers = container.timers,
                     onPlan = { if (entry.isActive()) nav.navigate(PlanRoute()) },
                     onOpenDraft = { id -> if (entry.isActive()) nav.navigate(EditRoute(id)) },
@@ -471,8 +465,9 @@ private fun AppContent(
                     onBack = { nav.popIfActive(entry) },
                     onDone = { text, photo ->
                         if (entry.isActive()) {
-                            EditViewModel.prefill = EditViewModel.Prefill("", "", text, photo)
-                            nav.navigate(EditRoute()) { popUpTo<ScanRoute> { inclusive = true } }
+                            // Back to the New recipe page this was opened from; it fills itself in.
+                            EditViewModel.scanned = EditViewModel.Prefill("", "", text, photo)
+                            nav.popBackStack()
                         }
                     },
                 )
@@ -480,8 +475,19 @@ private fun AppContent(
             composable<EditRoute> { entry ->
                 val route = entry.toRoute<EditRoute>()
                 val id = route.id
+                val editor = viewModel { EditViewModel(container.repository, id, route.step) }
                 EditScreen(
-                    viewModel = viewModel { EditViewModel(container.repository, id, route.step) },
+                    viewModel = editor,
+                    onFromLink = {
+                        webImport.askLink(
+                            from = WebImport.NewRecipePage(
+                                onVideo = editor::fillFromVideo,
+                                // The recipe is in the cookbook now: an empty page has no use anymore.
+                                onImported = { if (!editor.hasChanges) nav.popIfActive(entry) },
+                            ),
+                        )
+                    },
+                    onScan = { if (entry.isActive()) nav.navigate(ScanRoute) },
                     onClose = { nav.popIfActive(entry) },
                     onSaved = { savedId ->
                         if (entry.isActive()) {

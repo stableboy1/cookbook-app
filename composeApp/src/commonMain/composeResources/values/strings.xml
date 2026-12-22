@@ -283,7 +283,6 @@
     <string name="account_google">Continue with Google</string>
     <string name="account_or">or with email</string>
     <string name="feed_title">Feed</string>
-    <string name="feed_news_badge">Feed (something new)</string>
     <string name="feed_sign_in">Sign in or create an account</string>
     <string name="feed_empty">Nothing here yet. Tap New post to share a photo or one of your recipes.</string>
     <string name="feed_time_now">just now</string>
@@ -703,13 +702,6 @@
     <string name="aisle_move">Move to another aisle</string>
     <string name="aisle_move_title">Where is %1$s in the shop?</string>
     <string name="aisle_move_hint">Yummi remembers this for next time.</string>
-    <string name="add_menu_title">Add a recipe</string>
-    <string name="add_menu_type">Type it yourself</string>
-    <string name="add_menu_type_hint">Start with an empty recipe</string>
-    <string name="add_menu_link">From a link</string>
-    <string name="add_menu_link_hint">A recipe website, TikTok, Instagram or YouTube</string>
-    <string name="add_menu_scan">Scan a cookbook page</string>
-    <string name="add_menu_scan_hint">Take a photo; Yummi fills in the recipe</string>
     <string name="scan_title">Scan a cookbook page</string>
     <string name="scan_intro">Take a photo of the recipe</string>
     <string name="scan_tip">Lay the book flat in good light and fit the whole page in the photo. Two facing pages in one photo work too.</string>
@@ -785,4 +777,21 @@
     <string name="shopping_added_for">On your shopping list, for %1$d</string>
     <string name="collection_one">Collection</string>
     <string name="photo_view">View photo</string>
+    <!-- Home (bottom buttons) and the top of New recipe -->
+    <string name="home_week">Week</string>
+    <string name="home_shopping">Shopping</string>
+    <string name="home_feed">Feed</string>
+    <string name="home_friends">Friends</string>
+    <string name="new_from_link">From a link</string>
+    <string name="new_scan_page">Scan a page</string>
+    <string name="new_scan_soon">In the making</string>
+    <string-array name="whats_new_5">
+        <item>Home: Week, Shopping, Feed and Friends are at the bottom. Tap the noodle bowl to add a recipe.</item>
+        <item>New recipe: it opens straight away. For a recipe from a website or video, tap From a link at the top.</item>
+        <item>Recipe page: tap the stars to rate, and use + and − to change the number of people.</item>
+        <item>Cooking: bigger text, a timer button at the step, and a look at the next step.</item>
+        <item>Share: tap who gets the recipe. WhatsApp and mail are under Another app.</item>
+        <item>Shopping list: better aisles, and one button puts the whole week on the list.</item>
+        <item>Settings: everything on one screen, with your backup at the top.</item>
+    </string-array>
 </resources>
