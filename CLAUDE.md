@@ -10,4 +10,6 @@
 - All user-facing text goes in `composeResources/values/strings.xml` and `values-nl/strings.xml`. Use ’ instead of escaped apostrophes.
 - Save usage: put `[quick]` in the commit message for low-risk changes (skips the emulator test); wait for CI with one blocking loop, not repeated polls.
 - Friends use production. Never change or remove existing Supabase tables/columns or Room data in a way older app versions can't handle: only add.
+- Server rules are tested by `supabase/tests/run.sh` (plain Postgres; CI runs it before every migration). A new table or rule gets a check in `rules.sql`.
+- Shared recipes carry the device in their number (`SharedIds`): a device only touches its own online copies.
 - Keep docs and BACKLOG.md concise.

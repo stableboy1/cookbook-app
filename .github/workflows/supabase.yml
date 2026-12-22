@@ -38,7 +38,25 @@ env:
   BETA_REF: qikjrlomkxblustvobyz
 
 jobs:
+  # Who may see and do what (supabase/tests), checked on an empty database before a server changes.
+  rules:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+      - name: Check the server rules
+        run: |
+          [ -f supabase/tests/run.sh ] || { echo "::notice::No rule tests in this (older) commit."; exit 0; }
+          sudo systemctl start postgresql
+          sudo -u postgres createuser --superuser "$USER"
+          PGHOST=/var/run/postgresql bash supabase/tests/run.sh > rules.log 2>&1 && { tail -3 rules.log; exit 0; }
+          grep -E "ERROR|FATAL" rules.log | head -5 | while IFS= read -r line; do echo "::error::${line:0:900}"; done
+          exit 1
+
   migrate:
+    needs: rules
     if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     env:

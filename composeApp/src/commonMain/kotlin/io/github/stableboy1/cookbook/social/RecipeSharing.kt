@@ -38,6 +38,7 @@ class RecipeSharing(private val social: SocialService, private val repository: R
 
     suspend fun sync() {
         social.syncMyRecipes(
+            repository.sharingDevice(),
             repository.getAllRecipes().map { recipe ->
                 RecipeUpload(
                     localId = recipe.id,

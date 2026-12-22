@@ -254,6 +254,9 @@ fun FeedScreen(
     val showTab = { page: Int -> if (openChat != null) pager.requestScrollToPage(page) else scope.launch { pager.slideTo(page) } }
     var commentsFor by rememberSaveable { mutableStateOf<String?>(null) }
     val notifications by viewModel.notifications.collectAsStateWithLifecycle()
+    LaunchedEffect(openChat?.with?.id, notifications) {
+        openChat?.let { viewModel.markChatNotificationsRead(it.with.id) }
+    }
     var showNotifications by rememberSaveable { mutableStateOf(false) }
     PlatformBackHandler(enabled = openChat != null && initialChat == null) { chatWith = null }
     // A photo post: take or pick a photo, then add some text in the sheet.

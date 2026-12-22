@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import android.content.pm.PackageManager
 import android.graphics.Color
@@ -115,8 +116,14 @@ class MainActivity : ComponentActivity() {
         if (intent.action != Intent.ACTION_VIEW || intent.data?.scheme != io.github.stableboy1.cookbook.social.AUTH_SCHEME) return
         val container = (application as CookbookApplication).container
         lifecycleScope.launch {
-            // Signed in: show Friends, where your new profile is.
-            if (container.social.signInFromLink(url)) container.push.opened.value = "friends"
+            val waitingFor = container.repository.observePendingSignUpEmail().first()
+            if (container.social.signInFromLink(url, waitingFor)) {
+                container.push.opened.value = "friends" // where your new profile is
+            } else if (!container.social.isSignedIn) {
+                // Not (or no longer) waiting for this mail: the address is confirmed, so the password works.
+                if (waitingFor.isBlank()) container.social.signInMode.value = false
+                container.push.opened.value = "friends"
+            }
         }
     }
 

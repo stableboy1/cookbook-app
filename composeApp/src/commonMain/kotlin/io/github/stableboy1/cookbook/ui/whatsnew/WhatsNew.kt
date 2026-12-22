@@ -3,6 +3,7 @@ package io.github.stableboy1.cookbook.ui.whatsnew
 import io.github.stableboy1.cookbook.resources.whats_new_3
 import io.github.stableboy1.cookbook.resources.whats_new_4
 import io.github.stableboy1.cookbook.resources.whats_new_5
+import io.github.stableboy1.cookbook.resources.whats_new_6
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -41,6 +42,7 @@ private val notes: List<Pair<Int, StringArrayResource>> = listOf(
     3 to Res.array.whats_new_3,
     4 to Res.array.whats_new_4,
     5 to Res.array.whats_new_5,
+    6 to Res.array.whats_new_6,
 )
 
 val LATEST_WHATS_NEW: Int get() = notes.last().first

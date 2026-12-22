@@ -7,6 +7,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import io.github.stableboy1.cookbook.social.SharedIds
+import kotlin.random.Random
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
@@ -542,6 +544,11 @@ class RecipeRepository(
 
     suspend fun setPendingSignUpEmail(email: String) = dao.putSetting(SettingEntity(KEY_PENDING_SIGN_UP, email))
 
+    /** This device's number among your devices that share recipes: random, made once (see SharedIds). */
+    suspend fun sharingDevice(): Long =
+        dao.observeSetting(KEY_SHARING_DEVICE).first()?.toLongOrNull()?.takeIf { it in 1..SharedIds.MAX_DEVICE }
+            ?: Random.nextLong(1, SharedIds.MAX_DEVICE + 1).also { dao.putSetting(SettingEntity(KEY_SHARING_DEVICE, it.toString())) }
+
     /** The update pop-up's "Later": which build, and when (millis); (0, 0) when never. */
     suspend fun updateSnooze(): Pair<Int, Long> {
         val v = dao.observeSetting(KEY_UPDATE_SNOOZE).first().orEmpty()
@@ -654,6 +661,7 @@ class RecipeRepository(
         private const val KEY_PLAN_PICKER_WEEK = "plan_picker_week"
         private const val KEY_SHOPPING_METRIC = "shopping_metric"
         private const val KEY_PENDING_SIGN_UP = "pending_sign_up_email"
+        private const val KEY_SHARING_DEVICE = "sharing_device"
         private const val KEY_UPDATE_SNOOZE = "update_snooze"
         private const val KEY_AISLE_MOVES = "aisle_moves"
         private const val KEY_AISLE_SHARED = "aisle_shared"

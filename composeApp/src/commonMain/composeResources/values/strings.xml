@@ -223,7 +223,7 @@
     <string name="sign_out">Sign out</string>
     <string name="account_delete">Delete account</string>
     <string name="account_delete_title">Delete your account?</string>
-    <string name="account_delete_body">Your profile, picture and friends are removed from the server. Your recipes on this phone stay.</string>
+    <string name="account_delete_body">Your profile, photos, friends, messages and everything you shared are removed from the server. Your recipes on this phone stay.</string>
     <string name="account_deleted">Account deleted</string>
     <string name="friends_invite">Invite a friend</string>
     <string name="friends_invite_text">Add me on Yummi, the recipe app: my username is @%1$s. Get the app here: %2$s</string>
@@ -793,5 +793,11 @@
         <item>Share: tap who gets the recipe. WhatsApp and mail are under Another app.</item>
         <item>Shopping list: better aisles, and one button puts the whole week on the list.</item>
         <item>Settings: everything on one screen, with your backup at the top.</item>
+    </string-array>
+    <string-array name="whats_new_6">
+        <item>Your recipes are safer: Android’s automatic backup now always keeps them, also when you have many photos.</item>
+        <item>Two devices on one account no longer remove each other’s shared recipes.</item>
+        <item>You get a notification for every chat message.</item>
+        <item>Delete account now removes everything you shared, also your showcase and reports.</item>
     </string-array>
 </resources>

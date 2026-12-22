@@ -912,6 +912,36 @@ wait_for "Import from a link"
 shot import-link-shared
 tap "Cancel"
 check_alive
+
+# Android's own backup (Google account) keeps nothing of an app over 25 MB. With 40 MB of photos the
+# recipes must still come back after removing and reinstalling the app (Android's test transport).
+adb root >/dev/null 2>&1 || true
+sleep 3
+adb wait-for-device
+OWNER="$(adb shell stat -c %u "/data/data/$PKG" | tr -d '\r')"
+adb shell "mkdir -p /data/data/$PKG/files/photos; for i in \$(seq 1 40); do head -c 1000000 /dev/urandom > /data/data/$PKG/files/photos/test\$i.jpg; done; chown -R $OWNER:$OWNER /data/data/$PKG/files; restorecon -R /data/data/$PKG/files"
+adb shell input keyevent 3
+sleep 2
+adb shell bmgr enable true
+adb shell bmgr transport com.android.localtransport/.LocalTransport
+adb shell settings put secure backup_local_transport_parameters 'is_encrypted=true'
+adb shell bmgr backupnow "$PKG" > "$SHOTS/bmgr.txt" 2>&1 || true
+if ! grep -q "$PKG with result: Success" "$SHOTS/bmgr.txt"; then
+  echo "FAILED: Android backup: $(tail -3 "$SHOTS/bmgr.txt")"
+  adb logcat -d | grep -iE "backup" | tail -60 > "$SHOTS/bmgr-log.txt" || true
+  exit 1
+fi
+adb uninstall "$PKG" >/dev/null
+adb install "$APK" >/dev/null
+adb shell "ls /data/data/$PKG/databases; ls /data/data/$PKG/files/photos | wc -l" >> "$SHOTS/bmgr.txt" 2>&1 || true
+launch
+shot restored-from-android-backup
+tap "Search recipes or ingredients"
+type_text "pancakes"
+wait_for_prefix "Test pancakes"
+shot restored-recipe
+echo "Android backup kept the recipes, with 40 MB of photos on the phone."
+check_alive
 fi
 
 if has_part social; then

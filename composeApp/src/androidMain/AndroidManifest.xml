@@ -20,6 +20,8 @@
     <application
         android:name=".CookbookApplication"
         android:allowBackup="true"
+        android:backupAgent=".platform.CookbookBackupAgent"
+        android:fullBackupOnly="true"
         android:icon="${appIcon}"
         android:roundIcon="${appIcon}"
         android:label="${appLabel}"

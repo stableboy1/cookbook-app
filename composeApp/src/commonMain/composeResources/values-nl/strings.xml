@@ -221,7 +221,7 @@
     <string name="sign_out">Uitloggen</string>
     <string name="account_delete">Account verwijderen</string>
     <string name="account_delete_title">Je account verwijderen?</string>
-    <string name="account_delete_body">Je profiel, foto en vrienden worden van de server verwijderd. Je recepten op deze telefoon blijven.</string>
+    <string name="account_delete_body">Je profiel, foto’s, vrienden, berichten en alles wat je deelde worden van de server verwijderd. Je recepten op deze telefoon blijven.</string>
     <string name="account_deleted">Account verwijderd</string>
     <string name="friends_invite">Nodig een vriend uit</string>
     <string name="friends_invite_text">Voeg me toe in Yummi, de recepten-app: mijn gebruikersnaam is @%1$s. Download de app hier: %2$s</string>
@@ -791,5 +791,11 @@
         <item>Delen: tik op wie het recept krijgt. WhatsApp en mail staan onder Een andere app.</item>
         <item>Boodschappenlijst: betere afdelingen, en één knop zet de hele week op de lijst.</item>
         <item>Instellingen: alles op één scherm, met je back-up bovenaan.</item>
+    </string-array>
+    <string-array name="whats_new_6">
+        <item>Je recepten zijn veiliger: de automatische back-up van Android bewaart ze nu altijd, ook als je veel foto’s hebt.</item>
+        <item>Twee toestellen met één account verwijderen elkaars gedeelde recepten niet meer.</item>
+        <item>Je krijgt een melding voor elk chatbericht.</item>
+        <item>Account verwijderen wist nu alles wat je deelde, ook je uitgelichte foto’s en meldingen van problemen.</item>
     </string-array>
 </resources>

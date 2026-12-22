@@ -54,6 +54,11 @@ class FeedViewModel(
     val chatsSeen = repository.observeChatsSeen()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
+    /** The chat with [person] is open: its notifications are read too. */
+    fun markChatNotificationsRead(person: String) {
+        viewModelScope.launch { runCatching { social.markChatNotificationsRead(person) } }
+    }
+
     /** [key] is a friend's id, or "*" for the moment counting unread messages started. */
     fun markChatSeen(key: String, time: Long) {
         viewModelScope.launch {

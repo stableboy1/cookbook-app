@@ -95,6 +95,9 @@ data class FriendsState(
 private data class IdRow(val id: String)
 
 @Serializable
+private data class PathRow(val path: String)
+
+@Serializable
 private data class AisleRow(val name: String, val aisle: String)
 
 @Serializable
@@ -291,12 +294,13 @@ class SocialService {
     }
 
     /**
-     * The confirmation link opened the app (yummi://login#access_token=… or ?code=…):
-     * signs in with it. Returns false for any other address.
+     * The confirmation link opened the app (yummi://login#access_token=… or ?code=…): signs in with
+     * it. Any website can open such a link, so it only counts while this phone waits for the mail of
+     * [expectedEmail] and the link is for that address. Returns false otherwise.
      */
     @OptIn(io.github.jan.supabase.annotations.SupabaseInternal::class) // the same parser the library uses for its own links
-    suspend fun signInFromLink(url: String): Boolean {
-        if (!url.startsWith("$AUTH_SCHEME://$AUTH_HOST")) return false
+    suspend fun signInFromLink(url: String, expectedEmail: String): Boolean {
+        if (!url.startsWith("$AUTH_SCHEME://$AUTH_HOST") || expectedEmail.isBlank()) return false
         return runCatching {
             call {
                 val fragment = url.substringAfter('#', "")
@@ -304,6 +308,10 @@ class SocialService {
                     .firstOrNull { it.startsWith("code=") }?.removePrefix("code=")
                 when {
                     "access_token=" in fragment -> {
+                        val token = fragment.substringAfter("access_token=").substringBefore('&')
+                        if (!emailInToken(token).equals(expectedEmail.trim(), ignoreCase = true)) {
+                            throw SocialException(SocialProblem.CODE_INVALID, detail = "link for another account")
+                        }
                         client.auth.parseFragmentAndImportSession(fragment)
                         awaitMyId()
                     }
@@ -417,7 +425,6 @@ class SocialService {
         }
     }.getOrNull()
 
-    /** Removes your photos, then your account (and with it your profile and friendships). */
     /** Shopping list: you moved [name] to [aisle]; counts towards the aisle everyone gets. */
     suspend fun voteAisle(name: String, aisle: String) = call {
         client.postgrest.rpc("vote_aisle", buildJsonObject { put("item", name.take(60)); put("choice", aisle) })
@@ -428,22 +435,34 @@ class SocialService {
         client.postgrest.rpc("shared_aisles").decodeList<AisleRow>().associate { it.name to it.aisle }
     }
 
+    /**
+     * Removes all your photos, then your account (and with it your profile, friendships and all you
+     * shared). Stops when photos can't be removed: without the account nobody could remove them later.
+     */
     suspend fun deleteAccount() = call {
         val id = myId()
-        for (name in listOf(POST_PHOTOS, RECIPE_PHOTOS)) {
-            runCatching {
-                val bucket = client.storage.from(name)
-                val mine = bucket.list(id).map { "$id/${it.name}" }
-                if (mine.isNotEmpty()) bucket.delete(mine)
-            }
-        }
-        val bucket = client.storage.from(AVATARS)
-        val files = bucket.list(id).map { "$id/${it.name}" }
-        if (files.isNotEmpty()) bucket.delete(files)
+        removeFolder(POST_PHOTOS, id)
+        removeFolder(RECIPE_PHOTOS, id)
+        removeFolder(AVATARS, "$id/showcase")
+        removeFolder(AVATARS, id)
+        // Screenshots sent with "Report a problem" (their names don't start with your id).
+        val screenshots = client.postgrest.rpc("my_report_screenshots").decodeList<PathRow>().map { it.path }
+        if (screenshots.isNotEmpty()) client.storage.from(REPORTS).delete(screenshots)
         client.postgrest.rpc("delete_my_account")
         pushToken = null
         runCatching { client.auth.signOut() }
         _account.value = Account.SignedOut
+    }
+
+    /** Deletes every file in [folder] (not its subfolders). The server lists at most 100 at a time. */
+    private suspend fun removeFolder(bucketName: String, folder: String) {
+        val bucket = client.storage.from(bucketName)
+        repeat(MAX_FOLDER_PAGES) {
+            // Subfolders are in the list too, without an id.
+            val files = bucket.list(folder).filter { it.id != null }.map { "$folder/${it.name}" }
+            if (files.isEmpty()) return
+            bucket.delete(files)
+        }
     }
 
     private suspend fun isUsernameTaken(username: String): Boolean =
@@ -830,6 +849,21 @@ class SocialService {
         _notifications.value = _notifications.value.map { it.copy(read = true) }
     }
 
+    /** You opened the chat with [person]: their message notifications count as read. */
+    @OptIn(ExperimentalTime::class)
+    suspend fun markChatNotificationsRead(person: String) = call {
+        fun AppNotification.fromChat() = !read && actor.id == person && kind in CHAT_KINDS
+        if (_notifications.value.none { it.fromChat() }) return@call
+        client.from("notifications").update({ set("read_at", kotlin.time.Clock.System.now().toString()) }) {
+            filter {
+                exact("read_at", null)
+                eq("actor", person)
+                isIn("kind", CHAT_KINDS)
+            }
+        }
+        _notifications.value = _notifications.value.map { if (it.fromChat()) it.copy(read = true) else it }
+    }
+
     suspend fun clearNotifications() = call {
         client.from("notifications").delete { filter { neq("id", "00000000-0000-0000-0000-000000000000") } }
         _notifications.value = emptyList()
@@ -885,28 +919,32 @@ class SocialService {
     /**
      * Brings your shared copy up to date with [recipes]: uploads new and changed ones (by
      * updatedAt), removes deleted ones. Does nothing unless sharing is on.
+     *
+     * Every device numbers its recipes from 1, so the server number also holds the [device]
+     * (see [SharedIds]): a device only changes its own copies, never those of your other devices.
      */
-    suspend fun syncMyRecipes(recipes: List<RecipeUpload>) = call {
+    suspend fun syncMyRecipes(device: Long, recipes: List<RecipeUpload>) = call {
         val profile = (account.value as? Account.SignedIn)?.profile ?: return@call
         if (!profile.shareRecipes) return@call
         val me = profile.id
         val server = client.from("shared_recipes").select { filter { eq("owner", me) } }
             .decodeList<SharedRecipeRow>().associateBy { it.localId }
-        val local = recipes.associateBy { it.localId }
+        val plan = SharedIds.plan(device, recipes, server.values.map { SharedIds.Copy(it.localId, it.updatedAt, it.title) })
         for (recipe in recipes) {
-            val old = server[recipe.localId]
+            val id = SharedIds.serverId(device, recipe.localId)
+            val old = server[id]
             if (old != null && old.updatedAt == recipe.updatedAt) continue
             val photoPath = recipe.photo()?.let { jpeg ->
-                "$me/${recipe.localId}-${recipe.updatedAt}.jpg".also {
+                "$me/$id-${recipe.updatedAt}.jpg".also {
                     client.storage.from(RECIPE_PHOTOS).upload(it, jpeg) { upsert = true }
                 }
             }
             client.from("shared_recipes").upsert(
-                SharedRecipeRow(me, recipe.localId, recipe.title.trim().take(200).ifEmpty { "?" }, recipe.recipe, photoPath, recipe.updatedAt),
+                SharedRecipeRow(me, id, SharedIds.title(recipe.title), recipe.recipe, photoPath, recipe.updatedAt),
             )
             old?.photoPath?.takeIf { it != photoPath }?.let { runCatching { client.storage.from(RECIPE_PHOTOS).delete(it) } }
         }
-        val gone = server.values.filter { it.localId !in local }
+        val gone = server.values.filter { it.localId in plan }
         if (gone.isNotEmpty()) {
             client.from("shared_recipes").delete {
                 filter {
@@ -923,7 +961,8 @@ class SocialService {
     suspend fun friendRecipes(friend: Profile): List<FriendRecipe> = call {
         val rows = client.from("shared_recipes").select { filter { eq("owner", friend.id) } }.decodeList<SharedRecipeRow>()
         val urls = signedUrls(RECIPE_PHOTOS, rows.mapNotNull { it.photoPath })
-        rows.map { FriendRecipe(friend, it.localId, it.title, it.recipe, it.photoPath?.let { p -> urls[p] }) }
+        SharedIds.withoutDoubles(rows, { it.localId }, { it.title }, { it.updatedAt })
+            .map { FriendRecipe(friend, it.localId, it.title, it.recipe, it.photoPath?.let { p -> urls[p] }) }
             .sortedBy { it.title.lowercase() }
     }
 
@@ -968,7 +1007,12 @@ class SocialService {
         platform: String,
     ) = call {
         val path = screenshotJpeg?.let { jpeg ->
-            "${Uuid.random()}.jpg".also { client.storage.from(REPORTS).upload(it, jpeg) { upsert = false } }
+            try {
+                "${Uuid.random()}.jpg".also { client.storage.from(REPORTS).upload(it, jpeg) { upsert = false } }
+            } catch (e: RestException) {
+                log(e)
+                null // refused (too many in a short time): the words matter most
+            }
         }
         client.from("problem_reports").insert(
             NewProblemReport(message.trim().take(4000), details?.take(20000), path, appVersion.take(40), platform.take(200)),
@@ -1063,6 +1107,9 @@ class SocialService {
         private const val POST_PHOTOS = "post-photos"
         private const val RECIPE_PHOTOS = "recipe-photos"
         private const val REPORTS = "problem-reports"
+        /** Notifications that are about a chat: messages, and recipes sent there. */
+        private val CHAT_KINDS = listOf("message", "share")
+        private const val MAX_FOLDER_PAGES = 100
         private const val FEED_SIZE = 60
         private const val MESSAGES_SIZE = 300
         private const val NOTIFICATIONS_SIZE = 60
