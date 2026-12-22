@@ -51,20 +51,23 @@ fun whatsNewSince(seen: Int): List<StringArrayResource> =
 @Composable
 fun WhatsNewSheet(items: List<StringArrayResource>, onDone: () -> Unit) {
     ModalBottomSheet(onDismissRequest = onDone, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 24.dp).navigationBarsPadding(),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(stringResource(Res.string.whats_new_title), style = MaterialTheme.typography.headlineSmall)
-            items.forEach { array ->
-                stringArrayResource(array).forEach { line ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("•", color = LocalAccent.current, style = MaterialTheme.typography.titleMedium)
-                        Text(line, style = MaterialTheme.typography.bodyLarge)
+        Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).navigationBarsPadding().padding(bottom = 16.dp)) {
+            Column(
+                Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(stringResource(Res.string.whats_new_title), style = MaterialTheme.typography.headlineSmall)
+                items.forEach { array ->
+                    stringArrayResource(array).forEach { line ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text("•", color = LocalAccent.current, style = MaterialTheme.typography.titleMedium)
+                            Text(line, style = MaterialTheme.typography.bodyLarge)
+                        }
                     }
                 }
             }
-            Button(onClick = onDone, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(top = 8.dp)) {
+            // Always in view, also under a long note.
+            Button(onClick = onDone, modifier = Modifier.padding(top = 16.dp).fillMaxWidth().heightIn(min = 52.dp)) {
                 Text(stringResource(Res.string.whats_new_ok))
             }
         }

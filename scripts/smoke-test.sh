@@ -223,6 +223,8 @@ launch() {
       continue
     fi
     [ -n "$shown" ] && break
+    # After an update the What's new card covers Home.
+    if [ -n "$(find_node "Got it")" ]; then shot whats-new; tap "Got it"; sleep 1.5; break; fi
     # The tour can appear a moment after the home screen: wait a little before deciding there is none.
     [ "$i" -ge 10 ] && [ -n "$(find_node "Add recipe")" ] && break
     sleep 1
@@ -790,18 +792,18 @@ tap_prefix "Add this week"
 sleep 2
 shot shopping-week
 tap "Add an item"
-type_text "Bread"
+type_text "Napkins"
 adb shell input keyevent 66
 sleep 1
 hide_keyboard
 # It goes to its own aisle, which can be below the screen when the list is long.
 for _ in 1 2 3 4 5; do
-  [ -n "$(find_node "Bread")" ] && break
+  [ -n "$(find_node "Napkins")" ] && break
   adb shell input swipe 540 1700 540 900 300; sleep 1
 done
-wait_for "Bread"
+wait_for "Napkins"
 # Ticking it off moves it down into "In your basket" (below the screen).
-tap "Bread"
+tap "Napkins"
 sleep 2
 shot shopping-ticked
 check_alive

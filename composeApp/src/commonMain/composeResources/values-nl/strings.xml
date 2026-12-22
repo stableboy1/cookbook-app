@@ -706,15 +706,13 @@
         <item quantity="other">Voor %1$d recepten</item>
     </plurals>
     <string-array name="whats_new_4">
-        <item>Delen: tik op wie het recept krijgt. Niemand is vooraf gekozen; WhatsApp en mail staan onder Een andere app.</item>
-        <item>Feed: kortere berichten. Tik op de titel voor het hele recept. Met Nieuw bericht deel je ook een van je eigen recepten.</item>
-        <item>Chats: een cijfer toont wat je nog niet gelezen hebt. Tik op de naam van je vriend voor diens pagina.</item>
-        <item>De pagina van een vriend toont recepten als foto’s. Tik op de bladwijzer om er een te bewaren.</item>
-        <item>Weekmenu: de hele week op één scherm. Eén knop zet alles op je boodschappenlijst. Verplaats of verwijder een maaltijd met ⋮.</item>
-        <item>Receptpagina: Begin met koken staat altijd onderaan.</item>
-        <item>Alles beweegt vloeiender: veeg tussen tabs en kookstappen, en trek een foto omlaag om hem te sluiten.</item>
-        <item>Recept toevoegen → Kookboekpagina scannen: neem een foto van een recept in een boek en Yummi vult het in. Meerdere pagina’s kan ook.</item>
-        <item>Boodschappenlijst: producten komen vaker in de juiste afdeling. Verkeerde afdeling? Tik op ⋮ naast het product → Naar andere afdeling, en Yummi onthoudt het.</item>
+        <item>Recept toevoegen → Kookboekpagina scannen: neem een foto en Yummi vult het recept in.</item>
+        <item>Delen: tik op wie het recept krijgt. WhatsApp en mail staan onder Een andere app.</item>
+        <item>Feed: kortere berichten. Tik op de titel voor het hele recept. Met Nieuw bericht deel je ook een eigen recept.</item>
+        <item>Chats tonen hoeveel berichten je nog niet las. De pagina van een vriend toont recepten als foto’s.</item>
+        <item>Weekmenu: de hele week op één scherm, en één knop zet alles op je boodschappenlijst.</item>
+        <item>Boodschappenlijst: betere afdelingen. Klopt er een niet? Tik op ⋮ → Naar andere afdeling.</item>
+        <item>Veeg tussen tabs en kookstappen. Begin met koken staat altijd onderaan een recept.</item>
     </string-array>
     <string name="plan_week_listed">Deze week staat al op je lijst</string>
     <string name="post_made_it_short">Ook gemaakt</string>

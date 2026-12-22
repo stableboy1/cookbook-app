@@ -708,15 +708,13 @@
         <item quantity="other">For %1$d recipes</item>
     </plurals>
     <string-array name="whats_new_4">
-        <item>Share: tap who should get the recipe. Nobody is chosen beforehand, and WhatsApp and mail are under Another app.</item>
-        <item>Feed: shorter posts. Tap the title for the whole recipe. New post can also share one of your own recipes.</item>
-        <item>Chats: a number shows what you haven’t read yet. Tap your friend’s name to open their page.</item>
-        <item>A friend’s page shows their recipes as photos. Tap the bookmark to save one.</item>
-        <item>Meal plan: the whole week on one screen. One button puts it on your shopping list. Move or remove a meal with ⋮.</item>
-        <item>Recipe page: Start cooking is always at the bottom.</item>
-        <item>Smoother movement everywhere: swipe between tabs and cooking steps, and pull a photo down to close it.</item>
-        <item>Add recipe → Scan a cookbook page: take a photo of a recipe in a book and Yummi fills it in. Several pages work too.</item>
-        <item>Shopping list: items land in the right aisle more often. Wrong aisle? Tap ⋮ next to the item → Move to another aisle, and Yummi remembers it.</item>
+        <item>Add recipe → Scan a cookbook page: take a photo and Yummi fills in the recipe.</item>
+        <item>Share: tap who gets the recipe. WhatsApp and mail are under Another app.</item>
+        <item>Feed: shorter posts. Tap the title for the whole recipe. New post can also share your own recipe.</item>
+        <item>Chats show how many messages you haven’t read. A friend’s page shows their recipes as photos.</item>
+        <item>Meal plan: the whole week on one screen, and one button puts it on your shopping list.</item>
+        <item>Shopping list: better aisles. Wrong one? Tap ⋮ → Move to another aisle.</item>
+        <item>Swipe between tabs and cooking steps. Start cooking is always at the bottom of a recipe.</item>
     </string-array>
     <string name="plan_week_listed">This week is already on your list</string>
     <string name="post_made_it_short">I made this</string>
