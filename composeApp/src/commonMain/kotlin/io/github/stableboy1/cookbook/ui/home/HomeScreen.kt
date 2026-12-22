@@ -11,9 +11,9 @@ import io.github.stableboy1.cookbook.ui.components.LocalNavAnimation
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.togetherWith
-import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.fadeIn
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -82,6 +82,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Spacer
@@ -337,24 +338,24 @@ fun HomeScreen(
                     viewModel.clearChips()
                     viewModel.selectCollection(null)
                 })
-                // Switching layout: the new one blends in on top of the old one, which stays until it is covered.
-                // Nothing moves, and the screen never turns pale in between.
+                // Switching layout: the old one fades out, and only then the new one fades in. Nothing moves,
+                // and the two are never seen at the same time.
                 else -> AnimatedContent(
                     targetState = viewMode,
                     transitionSpec = {
-                        fadeIn(tween(Motion.SHORT)).togetherWith(ExitTransition.KeepUntilTransitionsFinished).using(null)
+                        fadeIn(tween(LAYOUT_ARRIVES, delayMillis = LAYOUT_LEAVES, easing = LinearEasing))
+                            .togetherWith(fadeOut(tween(LAYOUT_LEAVES, easing = LinearEasing)))
+                            .using(null)
                     },
                     modifier = Modifier.fillMaxSize(),
                 ) { mode ->
                     val navAnimation = LocalNavAnimation.current
                     // Both layouts hold the same photos for a moment: they must not fly to each other.
                     CompositionLocalProvider(LocalNavAnimation provides navAnimation.takeUnless { transition.isRunning }) {
-                        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-                            when (mode) {
-                                ViewMode.GRID -> RecipeGrid(list, gridState, arrival, bottom, viewModel::readAhead, onOpenRecipe)
-                                ViewMode.GRID3 -> CompactGrid(list, compactState, arrival, bottom, viewModel::readAhead, onOpenRecipe)
-                                else -> RecipeList(list, listState, arrival, bottom, viewModel::readAhead, onOpenRecipe)
-                            }
+                        when (mode) {
+                            ViewMode.GRID -> RecipeGrid(list, gridState, arrival, bottom, viewModel::readAhead, onOpenRecipe)
+                            ViewMode.GRID3 -> CompactGrid(list, compactState, arrival, bottom, viewModel::readAhead, onOpenRecipe)
+                            else -> RecipeList(list, listState, arrival, bottom, viewModel::readAhead, onOpenRecipe)
                         }
                     }
                 }
@@ -461,7 +462,12 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit, viewMode
             ) {
                 VerticalDivider(Modifier.height(26.dp))
                 // Each tap goes 2 per row -> 3 per row -> list -> 2 per row (remembered).
-                IconButton(onClick = onToggleViewMode) {
+                // No ripple: the whole list answers the tap, a grey circle on top of that only flickers.
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.size(48.dp)
+                        .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onToggleViewMode),
+                ) {
                     Icon(
                         imageVector = when (viewMode) {
                             ViewMode.GRID -> Icons.Outlined.GridView
@@ -482,6 +488,10 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit, viewMode
         }
     }
 }
+
+/** How long the old layout takes to fade out, and after that the new one to fade in. */
+private const val LAYOUT_LEAVES = 140
+private const val LAYOUT_ARRIVES = 200
 
 /** The recipes in the top row (the row below it when that one is mostly scrolled away). */
 private fun LazyGridState.topRow(): IntRange {
