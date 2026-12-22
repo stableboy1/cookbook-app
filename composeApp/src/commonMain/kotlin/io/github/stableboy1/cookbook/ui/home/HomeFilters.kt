@@ -1,15 +1,24 @@
 package io.github.stableboy1.cookbook.ui.home
 
+import org.jetbrains.compose.resources.pluralStringResource
+import io.github.stableboy1.cookbook.ui.components.DifficultyHats
+import io.github.stableboy1.cookbook.resources.time_hours
+import io.github.stableboy1.cookbook.resources.time_minutes
+import io.github.stableboy1.cookbook.resources.filter_time_longer
+import io.github.stableboy1.cookbook.resources.filter_show_count
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material.icons.outlined.Eco
+import androidx.compose.material.icons.outlined.CollectionsBookmark
 import io.github.stableboy1.cookbook.resources.more_options
 import io.github.stableboy1.cookbook.resources.collection_pick
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.MoreVert
 import io.github.stableboy1.cookbook.resources.continue_close
 import androidx.compose.material3.IconButton
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -32,16 +41,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.automirrored.outlined.ArrowForward
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.filled.Eco
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -98,7 +105,6 @@ import io.github.stableboy1.cookbook.resources.filter_button
 import io.github.stableboy1.cookbook.resources.filter_favorites
 import io.github.stableboy1.cookbook.resources.filter_rating
 import io.github.stableboy1.cookbook.resources.filter_rating_min
-import io.github.stableboy1.cookbook.resources.filter_show
 import io.github.stableboy1.cookbook.resources.filter_tags
 import io.github.stableboy1.cookbook.resources.filter_tags_search
 import io.github.stableboy1.cookbook.resources.filter_title
@@ -113,7 +119,6 @@ import io.github.stableboy1.cookbook.resources.filter_time_15
 import io.github.stableboy1.cookbook.resources.filter_time_30
 import io.github.stableboy1.cookbook.resources.filter_time_60
 import io.github.stableboy1.cookbook.resources.filter_time_long
-import androidx.compose.material.icons.filled.Schedule
 import io.github.stableboy1.cookbook.resources.sort_favorites_first
 import io.github.stableboy1.cookbook.resources.sort_newest_first
 import io.github.stableboy1.cookbook.resources.vegetarian
@@ -172,7 +177,7 @@ internal fun CollectionRow(
                 selected = n > 0,
                 onClick = onFilter,
                 label = { Text(if (n > 0) "${stringResource(Res.string.filter_button)} ($n)" else stringResource(Res.string.filter_button)) },
-                leadingIcon = { Icon(Icons.Filled.Tune, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) },
+                leadingIcon = { Icon(Icons.Outlined.Tune, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) },
                 colors = homeChipColors(),
                 modifier = Modifier.height(40.dp),
             )
@@ -230,7 +235,7 @@ internal fun CollectionRow(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 12.dp)) {
                         Icon(
-                            Icons.Filled.Folder,
+                            Icons.Outlined.CollectionsBookmark,
                             contentDescription = null,
                             tint = if (selected) MaterialTheme.colorScheme.onPrimary else LocalAccent.current,
                             modifier = Modifier.size(18.dp),
@@ -247,7 +252,7 @@ internal fun CollectionRow(
         }
     }
         IconButton(onClick = onNewCollection, modifier = Modifier.padding(end = 8.dp)) {
-            Icon(Icons.Filled.Add, contentDescription = stringResource(Res.string.collection_new), tint = LocalAccent.current)
+            Icon(Icons.Outlined.Add, contentDescription = stringResource(Res.string.collection_new), tint = LocalAccent.current)
         }
     }
 }
@@ -257,7 +262,7 @@ internal fun CollectionRow(
 internal fun OpenCollectionRow(collection: RecipeCollection, onPick: () -> Unit, onRename: () -> Unit, onDelete: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
         TextButton(onClick = onPick, modifier = Modifier.weight(1f, fill = false)) {
-            Icon(Icons.AutoMirrored.Filled.PlaylistAdd, contentDescription = null, modifier = Modifier.size(20.dp))
+            Icon(Icons.Outlined.CollectionsBookmark, contentDescription = null, modifier = Modifier.size(20.dp))
             Text(
                 stringResource(Res.string.collection_pick, collection.name),
                 maxLines = 1,
@@ -269,17 +274,17 @@ internal fun OpenCollectionRow(collection: RecipeCollection, onPick: () -> Unit,
         Box {
             var menu by remember { mutableStateOf(false) }
             IconButton(onClick = { menu = true }) {
-                Icon(Icons.Filled.MoreVert, contentDescription = stringResource(Res.string.more_options))
+                Icon(Icons.Outlined.MoreVert, contentDescription = stringResource(Res.string.more_options))
             }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 DropdownMenuItem(
                     text = { Text(stringResource(Res.string.rename)) },
-                    leadingIcon = { Icon(Icons.Filled.Edit, contentDescription = null) },
+                    leadingIcon = { Icon(Icons.Outlined.Edit, contentDescription = null) },
                     onClick = { menu = false; onRename() },
                 )
                 DropdownMenuItem(
                     text = { Text(stringResource(Res.string.collection_delete)) },
-                    leadingIcon = { Icon(Icons.Filled.Delete, contentDescription = null) },
+                    leadingIcon = { Icon(Icons.Outlined.Delete, contentDescription = null) },
                     onClick = { menu = false; onDelete() },
                 )
             }
@@ -311,7 +316,7 @@ internal fun ActiveFilters(
                 selected = true,
                 onClick = onRemove,
                 label = { Text(label) },
-                trailingIcon = { Icon(Icons.Filled.Close, contentDescription = null, modifier = Modifier.size(InputChipDefaults.IconSize)) },
+                trailingIcon = { Icon(Icons.Outlined.Close, contentDescription = null, modifier = Modifier.size(InputChipDefaults.IconSize)) },
                 colors = InputChipDefaults.inputChipColors(
                     selectedContainerColor = MaterialTheme.colorScheme.primary,
                     selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
@@ -342,7 +347,7 @@ private fun timeLabel(t: Int): String = when (t) {
 private fun ratingLabel(stars: Int): String =
     if (stars >= 5) "★★★★★" else stringResource(Res.string.filter_rating_min, stars)
 
-/** Everything to narrow the list down: vegetarian, rating, difficulty, tags (searchable) and sort. */
+/** Everything to order and narrow down the list; the button with the number of recipes stays in view. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun FilterSheet(
@@ -361,134 +366,99 @@ internal fun FilterSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
-        Column(
-            Modifier
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .navigationBarsPadding(),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(Res.string.filter_title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-                if (filter.sheetCount > 0) TextButton(onClick = onClear) { Text(stringResource(Res.string.clear_filters)) }
-            }
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 20.dp, end = 12.dp).heightIn(min = 48.dp)) {
+            Text(stringResource(Res.string.filter_title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+            if (filter.sheetCount > 0) TextButton(onClick = onClear) { Text(stringResource(Res.string.clear_filters)) }
+        }
+        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
+            @Composable
+            fun Choice(on: Boolean, label: String, icon: (@Composable () -> Unit)? = null, onClick: () -> Unit) = FilterChip(
+                selected = on,
+                onClick = onClick,
+                label = { Text(label) },
+                leadingIcon = icon,
+                colors = homeChipColors(),
+                modifier = Modifier.height(40.dp),
+            )
 
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-                FilterChip(
-                    selected = filter.vegetarianOnly,
-                    onClick = onVegetarian,
-                    label = { Text(stringResource(Res.string.vegetarian)) },
-                    leadingIcon = { Icon(Icons.Filled.Eco, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) },
-                    colors = homeChipColors(),
-                    modifier = Modifier.height(40.dp),
-                )
-            }
-
-            SectionTitle(stringResource(Res.string.filter_rating))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(3, 4, 5).forEach { n ->
-                    FilterChip(
-                        selected = filter.minRating == n,
-                        onClick = { onRating(n) },
-                        label = { Text(ratingLabel(n)) },
-                        leadingIcon = if (n < 5) {
-                            { Icon(Icons.Filled.Star, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
-                        } else null,
-                        colors = homeChipColors(),
-                        modifier = Modifier.height(40.dp),
-                    )
-                }
-            }
-
-            SectionTitle(stringResource(Res.string.filter_time))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(15, 30, 60, -1).forEach { t ->
-                    FilterChip(
-                        selected = filter.maxTime == t,
-                        onClick = { onTime(t) },
-                        label = { Text(timeLabel(t)) },
-                        leadingIcon = { Icon(Icons.Filled.Schedule, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) },
-                        colors = homeChipColors(),
-                        modifier = Modifier.height(40.dp),
-                    )
-                }
-            }
-
-            SectionTitle(stringResource(Res.string.difficulty_title))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(1, 2, 3).forEach { d ->
-                    FilterChip(
-                        selected = d in filter.difficulties,
-                        onClick = { onDifficulty(d) },
-                        label = { Text(stringResource(difficultyLabel(d)!!)) },
-                        colors = homeChipColors(),
-                        modifier = Modifier.height(40.dp),
-                    )
-                }
-            }
-
-            if (tags.isNotEmpty()) {
-                SectionTitle(stringResource(Res.string.filter_tags))
-                var find by remember { mutableStateOf("") }
-                if (tags.size > 8) {
-                    OutlinedTextField(
-                        value = find,
-                        onValueChange = { find = it },
-                        singleLine = true,
-                        placeholder = { Text(stringResource(Res.string.filter_tags_search)) },
-                        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-                        shape = CircleShape,
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-                    )
-                }
-                // Selected tags first, so they're never hidden by the search.
-                val shown = tags
-                    .filter { it.id in filter.tagIds || find.isBlank() || it.name.contains(find.trim(), ignoreCase = true) }
-                    .sortedByDescending { it.id in filter.tagIds }
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    shown.forEach { tag ->
-                        val on = tag.id in filter.tagIds
-                        FilterChip(
-                            selected = on,
-                            onClick = { onTag(tag.id) },
-                            label = { Text(tag.name) },
-                            // The tick slides in as the chip fills with colour.
-                            leadingIcon = { ChipTick(on) },
-                            colors = homeChipColors(),
-                            modifier = Modifier.height(40.dp),
-                        )
-                    }
-                }
-            }
+            @Composable
+            fun Choices(content: @Composable () -> Unit) = FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) { content() }
 
             SectionTitle(stringResource(Res.string.menu_sort))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Choices {
                 listOf(
                     RecipeSort.FAVORITES_FIRST to Res.string.sort_favorites_first,
                     RecipeSort.NEWEST_FIRST to Res.string.sort_newest_first,
                     RecipeSort.A_TO_Z to Res.string.sort_a_to_z,
                     RecipeSort.BEST_RATED to Res.string.sort_best_rated,
                     RecipeSort.QUICKEST to Res.string.sort_quickest,
-                ).forEach { (option, label) ->
-                    FilterChip(
-                        selected = sort == option,
-                        onClick = { onSort(option) },
-                        label = { Text(stringResource(label)) },
-                        colors = homeChipColors(),
-                        modifier = Modifier.height(40.dp),
-                    )
+                ).forEach { (option, label) -> Choice(sort == option, stringResource(label)) { onSort(option) } }
+            }
+
+            SectionTitle(stringResource(Res.string.filter_time))
+            Choices {
+                Choice(filter.maxTime == 15, stringResource(Res.string.time_minutes, 15)) { onTime(15) }
+                Choice(filter.maxTime == 30, stringResource(Res.string.time_minutes, 30)) { onTime(30) }
+                Choice(filter.maxTime == 60, stringResource(Res.string.time_hours, 1)) { onTime(60) }
+                Choice(filter.maxTime == -1, stringResource(Res.string.filter_time_longer)) { onTime(-1) }
+            }
+
+            SectionTitle(stringResource(Res.string.difficulty_title))
+            Choices {
+                listOf(1, 2, 3).forEach { d ->
+                    Choice(d in filter.difficulties, stringResource(difficultyLabel(d)!!), { DifficultyHats(d) }) { onDifficulty(d) }
                 }
             }
 
-            Button(
-                onClick = onDismiss,
-                shape = MaterialTheme.shapes.large,
-                modifier = Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 12.dp).height(56.dp),
-            ) {
-                Text(stringResource(Res.string.filter_show, resultCount ?: 0))
+            SectionTitle(stringResource(Res.string.filter_rating))
+            Choices {
+                listOf(3, 4, 5).forEach { n -> Choice(filter.minRating == n, ratingLabel(n)) { onRating(n) } }
             }
+
+            SectionTitle(stringResource(Res.string.filter_tags))
+            var find by remember { mutableStateOf("") }
+            if (tags.size > 8) {
+                OutlinedTextField(
+                    value = find,
+                    onValueChange = { find = it },
+                    singleLine = true,
+                    placeholder = { Text(stringResource(Res.string.filter_tags_search)) },
+                    leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                    shape = CircleShape,
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                )
+            }
+            // Selected tags first, so they're never hidden by the search.
+            val shown = tags
+                .filter { it.id in filter.tagIds || find.isBlank() || it.name.contains(find.trim(), ignoreCase = true) }
+                .sortedByDescending { it.id in filter.tagIds }
+            Choices {
+                Choice(
+                    filter.vegetarianOnly,
+                    stringResource(Res.string.vegetarian),
+                    { Icon(Icons.Outlined.Eco, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) },
+                    onVegetarian,
+                )
+                shown.forEach { tag ->
+                    val on = tag.id in filter.tagIds
+                    // The tick slides in as the chip fills with colour.
+                    Choice(on, tag.name, { ChipTick(on) }) { onTag(tag.id) }
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+        }
+        // Always in view, however many tags there are; the number follows every tap.
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        Button(
+            onClick = onDismiss,
+            shape = MaterialTheme.shapes.large,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp).navigationBarsPadding().fillMaxWidth().height(56.dp),
+        ) {
+            val count = resultCount ?: 0
+            Text(pluralStringResource(Res.plurals.filter_show_count, count, count), style = MaterialTheme.typography.titleMedium)
         }
     }
 }
@@ -516,16 +486,16 @@ internal fun ContinueCard(recipe: RecipeSummary, onOpen: () -> Unit, onClose: ()
             RecipeImage(photoPath = recipe.photoPath, contentDescription = null, modifier = Modifier.size(56.dp))
             Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.History, contentDescription = null, modifier = Modifier.size(14.dp))
+                    Icon(Icons.Outlined.History, contentDescription = null, modifier = Modifier.size(14.dp))
                     Spacer(Modifier.width(4.dp))
                     Text(stringResource(Res.string.continue_with), style = MaterialTheme.typography.labelMedium)
                 }
                 Text(recipe.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null)
+            Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = null)
             // Not interested: hide it until another recipe is opened.
             IconButton(onClick = onClose) {
-                Icon(Icons.Filled.Close, contentDescription = stringResource(Res.string.continue_close))
+                Icon(Icons.Outlined.Close, contentDescription = stringResource(Res.string.continue_close))
             }
         }
     }
@@ -588,7 +558,7 @@ internal fun TagSuggestions(query: String, tags: List<Tag>, selected: Set<Long>,
                     selected = false,
                     onClick = { onPick(tag.id) },
                     label = { Text(tag.name) },
-                    leadingIcon = { Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) },
+                    leadingIcon = { Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) },
                     colors = homeChipColors(),
                     modifier = Modifier.height(40.dp),
                 )
@@ -633,7 +603,7 @@ internal fun ChipTick(visible: Boolean) {
             enter = androidx.compose.animation.scaleIn() + androidx.compose.animation.fadeIn(),
             exit = androidx.compose.animation.scaleOut() + androidx.compose.animation.fadeOut(),
         ) {
-            Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize))
+            Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize))
         }
     }
 }

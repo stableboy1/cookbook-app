@@ -7,8 +7,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.automirrored.filled.MenuBook
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
@@ -28,9 +28,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AddAPhoto
-import androidx.compose.material.icons.filled.PhotoCamera
-import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.outlined.AddAPhoto
+import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -70,7 +70,7 @@ internal fun NewPostButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
         shape = MaterialTheme.shapes.large,
         modifier = modifier.fillMaxWidth().height(60.dp),
     ) {
-        Icon(Icons.Filled.AddAPhoto, contentDescription = null)
+        Icon(Icons.Outlined.AddAPhoto, contentDescription = null)
         Text(stringResource(Res.string.feed_new_post), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 10.dp))
     }
 }
@@ -89,11 +89,11 @@ internal fun NewPostSourceSheet(onCamera: () -> Unit, onGallery: () -> Unit, onD
                 style = MaterialTheme.typography.titleLarge,
                 color = LocalAccent.current,
             )
-            SourceRow(Icons.Filled.PhotoCamera, stringResource(Res.string.photo_take), onClick = onCamera)
-            SourceRow(Icons.Filled.PhotoLibrary, stringResource(Res.string.photo_from_gallery), onClick = onGallery)
+            SourceRow(Icons.Outlined.PhotoCamera, stringResource(Res.string.photo_take), onClick = onCamera)
+            SourceRow(Icons.Outlined.PhotoLibrary, stringResource(Res.string.photo_from_gallery), onClick = onGallery)
             if (onRecipe != null) {
                 SourceRow(
-                    Icons.AutoMirrored.Filled.MenuBook,
+                    Icons.AutoMirrored.Outlined.MenuBook,
                     stringResource(Res.string.new_post_recipe),
                     hint = stringResource(Res.string.new_post_recipe_hint),
                     onClick = onRecipe,
@@ -140,7 +140,7 @@ internal fun PickRecipeSheet(recipes: List<RecipeSummary>, onPick: (Long) -> Uni
                 value = query,
                 onValueChange = { query = it },
                 placeholder = { Text(stringResource(Res.string.search_recipes), maxLines = 1) },
-                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
                 singleLine = true,
                 shape = MaterialTheme.shapes.extraLarge,
                 modifier = Modifier.fillMaxWidth(),

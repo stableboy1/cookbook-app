@@ -1,7 +1,7 @@
 package io.github.stableboy1.cookbook.ui.update
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.SystemUpdate
+import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -58,7 +58,7 @@ fun UpdatePrompt(repository: RecipeRepository) {
     }
     AlertDialog(
         onDismissRequest = later,
-        icon = { Icon(Icons.Filled.SystemUpdate, contentDescription = null) },
+        icon = { Icon(Icons.Outlined.SystemUpdate, contentDescription = null) },
         title = { Text(stringResource(Res.string.update_available)) },
         text = { Text(stringResource(Res.string.update_available_body, build, current)) },
         confirmButton = {

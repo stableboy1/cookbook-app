@@ -1,6 +1,6 @@
 package io.github.stableboy1.cookbook.ui.social
 
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.outlined.Search
 import io.github.stableboy1.cookbook.resources.person_search
 import io.github.stableboy1.cookbook.ui.components.OutlinedTextField
 import io.github.stableboy1.cookbook.ui.components.SlidingRow
@@ -41,11 +41,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.Chat
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.PersonAdd
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.Chat
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -204,7 +204,7 @@ fun PersonScreen(
                 title = {},
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))
+                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(Res.string.back))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
@@ -255,16 +255,16 @@ fun PersonScreen(
                             val wide = Modifier.weight(1f).heightIn(min = 52.dp)
                             when {
                                 isMe -> OutlinedButton(onClick = onEditProfile, shape = MaterialTheme.shapes.large, modifier = wide) {
-                                    Icon(Icons.Filled.Edit, contentDescription = null)
+                                    Icon(Icons.Outlined.Edit, contentDescription = null)
                                     Text(stringResource(Res.string.person_edit), modifier = Modifier.padding(start = 8.dp))
                                 }
                                 isFriend -> {
                                     Button(onClick = { onMessage(person) }, shape = MaterialTheme.shapes.large, modifier = wide) {
-                                        Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = null)
+                                        Icon(Icons.AutoMirrored.Outlined.Chat, contentDescription = null)
                                         Text(stringResource(Res.string.person_message), modifier = Modifier.padding(start = 8.dp))
                                     }
                                     OutlinedButton(onClick = { removing = true }, shape = MaterialTheme.shapes.large, modifier = wide) {
-                                        Icon(Icons.Filled.Check, contentDescription = null)
+                                        Icon(Icons.Outlined.Check, contentDescription = null)
                                         Text(stringResource(Res.string.person_is_friend), modifier = Modifier.padding(start = 8.dp))
                                     }
                                 }
@@ -273,14 +273,14 @@ fun PersonScreen(
                                     shape = MaterialTheme.shapes.large,
                                     modifier = wide,
                                 ) {
-                                    Icon(Icons.Filled.Check, contentDescription = null)
+                                    Icon(Icons.Outlined.Check, contentDescription = null)
                                     Text(stringResource(Res.string.friend_accept), modifier = Modifier.padding(start = 8.dp))
                                 }
                                 outgoing -> OutlinedButton(onClick = {}, enabled = false, shape = MaterialTheme.shapes.large, modifier = wide) {
                                     Text(stringResource(Res.string.person_requested))
                                 }
                                 else -> Button(onClick = { viewModel.addFriend(person) }, shape = MaterialTheme.shapes.large, modifier = wide) {
-                                    Icon(Icons.Filled.PersonAdd, contentDescription = null)
+                                    Icon(Icons.Outlined.PersonAdd, contentDescription = null)
                                     Text(stringResource(Res.string.friend_add), modifier = Modifier.padding(start = 8.dp))
                                 }
                             }
@@ -300,7 +300,7 @@ fun PersonScreen(
                                 )
                                 // Your own page: pick which 3 dishes friends see first.
                                 if (isMe) TextButton(onClick = { pickingShowcase = true }) {
-                                    Icon(Icons.Filled.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Text(stringResource(Res.string.person_showcase_pick), modifier = Modifier.padding(start = 6.dp))
                                 }
                             }
@@ -385,7 +385,7 @@ fun PersonScreen(
                                     value = query,
                                     onValueChange = { query = it },
                                     placeholder = { Text(stringResource(Res.string.person_search, person.name), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                                    leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
                                     singleLine = true,
                                     shape = MaterialTheme.shapes.extraLarge,
                                     modifier = Modifier.fillMaxWidth(),

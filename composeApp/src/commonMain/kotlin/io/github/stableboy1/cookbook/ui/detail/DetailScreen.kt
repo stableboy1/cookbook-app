@@ -1,5 +1,36 @@
 package io.github.stableboy1.cookbook.ui.detail
 
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.VerticalDivider
+import io.github.stableboy1.cookbook.ui.social.NewPostSourceSheet
+import io.github.stableboy1.cookbook.resources.photo_view
+import io.github.stableboy1.cookbook.resources.collection_one
+import io.github.stableboy1.cookbook.resources.shopping_added_for
+import io.github.stableboy1.cookbook.resources.shopping_to_list
+import io.github.stableboy1.cookbook.resources.rating_of
+import io.github.stableboy1.cookbook.resources.rating_tap
+import androidx.compose.material3.TextButton
+import io.github.stableboy1.cookbook.resources.shopping_add_recipe_for
+import io.github.stableboy1.cookbook.resources.servings_back
+import io.github.stableboy1.cookbook.resources.servings_written
+import io.github.stableboy1.cookbook.resources.servings_more
+import io.github.stableboy1.cookbook.resources.servings_fewer
+import io.github.stableboy1.cookbook.resources.servings_for
+import io.github.stableboy1.cookbook.ui.components.NamedAction
+import io.github.stableboy1.cookbook.ui.components.DifficultyHats
+import io.github.stableboy1.cookbook.ui.components.KitchenIcons
+import kotlin.math.roundToInt
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.expandVertically
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Remove
+import androidx.compose.material.icons.outlined.ShoppingBasket
+import androidx.compose.material.icons.outlined.CollectionsBookmark
+import androidx.compose.material.icons.outlined.SoupKitchen
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import io.github.stableboy1.cookbook.ui.components.readableWidth
@@ -34,26 +65,19 @@ import io.github.stableboy1.cookbook.ui.plan.PlanDayDialog
 import io.github.stableboy1.cookbook.ui.plan.formatDay
 import io.github.stableboy1.cookbook.resources.plan_added
 import io.github.stableboy1.cookbook.resources.plan_button
-import io.github.stableboy1.cookbook.resources.collection_add
-import androidx.compose.material3.AssistChip
-import androidx.compose.material.icons.filled.BarChart
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.CreateNewFolder
-import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import io.github.stableboy1.cookbook.ui.components.Motion
-import androidx.compose.material.icons.filled.People
-import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.ui.graphics.vector.ImageVector
 import io.github.stableboy1.cookbook.resources.servings_count
 import org.jetbrains.compose.resources.pluralStringResource
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.outlined.Circle
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
@@ -70,7 +94,7 @@ import io.github.stableboy1.cookbook.resources.share_friends_done
 import io.github.stableboy1.cookbook.social.SocialService
 import io.github.stableboy1.cookbook.ui.share.ShareToFriendsSheet
 import io.github.stableboy1.cookbook.ui.social.message
-import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.outlined.Timer
 import io.github.stableboy1.cookbook.resources.timer_step_label
 import io.github.stableboy1.cookbook.resources.timer_title
 import io.github.stableboy1.cookbook.timer.TimerManager
@@ -97,13 +121,11 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -134,10 +156,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import io.github.stableboy1.cookbook.resources.delete_recipe
 import io.github.stableboy1.cookbook.resources.more_options
-import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.material.icons.filled.Straighten
-import androidx.compose.material.icons.filled.Calculate
+import androidx.compose.material.icons.outlined.Straighten
+import androidx.compose.material.icons.outlined.Calculate
 import io.github.stableboy1.cookbook.data.UnitConverter
 import io.github.stableboy1.cookbook.ui.components.LocalMetric
 import io.github.stableboy1.cookbook.ui.components.ConverterSheet
@@ -181,26 +203,18 @@ import io.github.stableboy1.cookbook.ui.share.rememberShareRecipe
 import io.github.stableboy1.cookbook.ui.theme.LocalAccent
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
-import androidx.compose.material.icons.filled.AddShoppingCart
-import androidx.compose.material3.AssistChipDefaults
 import io.github.stableboy1.cookbook.resources.shopping_add_recipe
 import io.github.stableboy1.cookbook.resources.shopping_added
 import io.github.stableboy1.cookbook.resources.shopping_open
 import androidx.compose.material.icons.filled.Eco
 import androidx.compose.material.icons.outlined.Eco
-import androidx.compose.material3.IconToggleButton
-import androidx.compose.ui.graphics.Color
 import io.github.stableboy1.cookbook.resources.vegetarian
 import io.github.stableboy1.cookbook.resources.vegetarian_off
 import io.github.stableboy1.cookbook.resources.vegetarian_on
-import androidx.compose.material.icons.filled.PhotoCamera
-import androidx.compose.material.icons.filled.PhotoLibrary
-import androidx.compose.material3.SmallFloatingActionButton
+import androidx.compose.material.icons.outlined.PhotoCamera
 import io.github.stableboy1.cookbook.platform.rememberPhotoPicker
 import io.github.stableboy1.cookbook.ui.edit.PhotoCropDialog
 import io.github.stableboy1.cookbook.resources.photo_change
-import io.github.stableboy1.cookbook.resources.photo_take
-import io.github.stableboy1.cookbook.resources.photo_from_gallery
 import io.github.stableboy1.cookbook.resources.edit_section
 import org.jetbrains.compose.resources.stringResource
 
@@ -248,6 +262,14 @@ fun DetailScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val runningTimers by timers.timers.collectAsStateWithLifecycle()
     var timerSheet by rememberSaveable { mutableStateOf(false) }
+    var photoSource by rememberSaveable { mutableStateOf(false) }
+    if (photoSource) {
+        NewPostSourceSheet(
+            onCamera = { photoSource = false; photoPicker.takePicture() },
+            onGallery = { photoSource = false; photoPicker.pickFromGallery() },
+            onDismiss = { photoSource = false },
+        )
+    }
     val tagUsage by viewModel.tagUsage.collectAsStateWithLifecycle()
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     var deleteTag by rememberSaveable { mutableStateOf<String?>(null) }
@@ -304,35 +326,28 @@ fun DetailScreen(
                     navigationIcon = {
                         IconButton(onClick = { if (cooking) closeCooking() else onBack() }) {
                             Icon(
-                                Icons.AutoMirrored.Filled.ArrowBack,
+                                Icons.AutoMirrored.Outlined.ArrowBack,
                                 contentDescription = stringResource(if (cooking) Res.string.cook_stop else Res.string.back),
                             )
                         }
                     },
                     actions = {
-                        if (recipe != null) {
-                            IconButton(onClick = { timerSheet = true }) {
-                                Icon(Icons.Filled.Timer, contentDescription = stringResource(Res.string.timer_title))
-                            }
+                        if (recipe != null && cooking) {
+                            NamedAction(Icons.Outlined.Timer, stringResource(Res.string.timer_title)) { timerSheet = true }
                         }
                         if (recipe != null && !cooking) {
                             val favoriteLabel = stringResource(if (recipe.isFavorite) Res.string.favorite_remove else Res.string.favorite_add)
-                            if (!scrolled) {
-                                IconButton(onClick = onShare) {
-                                    Icon(Icons.Filled.Share, contentDescription = stringResource(Res.string.share))
-                                }
-                                IconButton(onClick = viewModel::toggleFavorite) {
-                                    HeartIcon(liked = recipe.isFavorite, contentDescription = favoriteLabel, likedColor = LocalAccent.current)
-                                }
-                                IconButton(onClick = onEdit) {
-                                    Icon(Icons.Filled.Edit, contentDescription = stringResource(Res.string.edit))
-                                }
+                            IconButton(onClick = viewModel::toggleFavorite) {
+                                HeartIcon(liked = recipe.isFavorite, contentDescription = favoriteLabel, likedColor = LocalAccent.current)
+                            }
+                            IconButton(onClick = onEdit) {
+                                Icon(Icons.Outlined.Edit, contentDescription = stringResource(Res.string.edit))
                             }
                             // Delete sits behind ⋮, away from Edit, so one slip can't remove a recipe.
                             Box {
                                 var moreMenu by remember { mutableStateOf(false) }
                                 IconButton(onClick = { moreMenu = true }) {
-                                    Icon(Icons.Filled.MoreVert, contentDescription = stringResource(Res.string.more_options))
+                                    Icon(Icons.Outlined.MoreVert, contentDescription = stringResource(Res.string.more_options))
                                 }
                                 DropdownMenu(expanded = moreMenu, onDismissRequest = { moreMenu = false }) {
                                     @Composable
@@ -341,18 +356,12 @@ fun DetailScreen(
                                         leadingIcon = { Icon(icon, contentDescription = null) },
                                         onClick = { moreMenu = false; onClick() },
                                     )
-                                    // Scrolled down, the name takes the place of these buttons.
-                                    if (scrolled) {
-                                        Item(stringResource(Res.string.share), Icons.Filled.Share, onShare)
-                                        Item(
-                                            favoriteLabel,
-                                            if (recipe.isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                                            viewModel::toggleFavorite,
-                                        )
-                                        Item(stringResource(Res.string.edit), Icons.Filled.Edit, onEdit)
-                                    }
-                                    Item(stringResource(Res.string.converter_title), Icons.Filled.Calculate) { converter = true }
-                                    Item(stringResource(Res.string.delete_recipe), Icons.Filled.Delete) { confirmDelete = true }
+                                    // Scrolled down, the Share button on the page is out of sight.
+                                    if (scrolled) Item(stringResource(Res.string.share), Icons.Outlined.Share, onShare)
+                                    Item(stringResource(Res.string.photo_change), Icons.Outlined.PhotoCamera) { photoSource = true }
+                                    Item(stringResource(Res.string.timer_title), Icons.Outlined.Timer) { timerSheet = true }
+                                    Item(stringResource(Res.string.converter_title), Icons.Outlined.Calculate) { converter = true }
+                                    Item(stringResource(Res.string.delete_recipe), Icons.Outlined.Delete) { confirmDelete = true }
                                 }
                             }
                         }
@@ -363,29 +372,37 @@ fun DetailScreen(
             bottomBar = {
                 Column(Modifier.background(MaterialTheme.colorScheme.background).navigationBarsPadding()) {
                     RunningTimers(runningTimers, timers)
-                    // Always in reach, so the ingredients can start higher on the page.
-                    if (recipe != null && !cooking && recipe.steps.isNotEmpty()) {
-                        val step = cookStep.coerceIn(0, recipe.steps.lastIndex)
-                        Button(
-                            onClick = { cooking = true },
-                            shape = MaterialTheme.shapes.large,
-                            modifier = Modifier.readableWidth().padding(horizontal = 16.dp, vertical = 10.dp).fillMaxWidth().heightIn(min = 56.dp),
-                        ) {
-                            Icon(Icons.Filled.Restaurant, contentDescription = null)
-                            Text(
-                                if (step > 0) stringResource(Res.string.cook_continue, step + 1) else stringResource(Res.string.cook_start),
-                                style = MaterialTheme.typography.titleMedium,
-                                modifier = Modifier.padding(start = 10.dp),
-                            )
-                        }
+                    // Always in reach, however far you scroll.
+                    if (recipe != null && !cooking) {
+                        val people = recipe.peopleFor(scale)
+                        CookBar(
+                            step = cookStep.coerceIn(0, recipe.steps.lastIndex.coerceAtLeast(0)),
+                            onCook = if (recipe.steps.isEmpty()) null else ({ cooking = true }),
+                            onPlan = { planning = true },
+                            shoppingLabel = if (people == null) stringResource(Res.string.shopping_add_recipe)
+                            else stringResource(Res.string.shopping_add_recipe_for, people),
+                            onShopping = if (recipe.ingredients.isEmpty()) null else ({
+                                viewModel.addToShopping(scale)
+                                scope.launch {
+                                    snackbar.currentSnackbarData?.dismiss()
+                                    val result = snackbar.showSnackbar(
+                                        if (people == null) getString(Res.string.shopping_added) else getString(Res.string.shopping_added_for, people),
+                                        actionLabel = getString(Res.string.shopping_open),
+                                        duration = SnackbarDuration.Short,
+                                    )
+                                    if (result == SnackbarResult.ActionPerformed) onOpenShopping()
+                                }
+                            }),
+                        )
                     }
                 }
             },
         ) { padding ->
             if (recipe != null) {
                 val stepLabel = stringResource(Res.string.timer_step_label)
-                val startTimer = { step: Int, seconds: Int ->
-                    timers.start(stepLabel.replace("%1\$d", step.toString()).replace("%2\$s", recipe.title), seconds.toLong(), running = false)
+                val timerName = { step: Int -> stepLabel.replace("%1\$d", step.toString()).replace("%2\$s", recipe.title) }
+                val setTimer = { step: Int, seconds: Int, running: Boolean ->
+                    timers.start(timerName(step), seconds.toLong(), running)
                     if (lastTap.isSpecified) flight = TimerFlight(lastTap, (flight?.id ?: 0) + 1)
                 }
                 val toggle = { index: Int -> checked = if (index in checked) checked - index else checked + index }
@@ -401,7 +418,8 @@ fun DetailScreen(
                         scale = scale,
                         checked = checked.toSet(),
                         onToggle = toggle,
-                        onStepTime = startTimer,
+                        isTiming = { step, seconds -> runningTimers.any { it.label == timerName(step) && it.total == seconds.toLong() } },
+                        onStartTimer = { step, seconds -> setTimer(step, seconds, true) },
                         step = cookStep,
                         onStep = setCookStep,
                         onDone = {
@@ -418,7 +436,7 @@ fun DetailScreen(
                     onScale = { scale = it },
                     checked = checked.toSet(),
                     onToggle = toggle,
-                    onStepTime = startTimer,
+                    onStepTime = { step, seconds -> setTimer(step, seconds, false) },
                     onRemoveTag = { tag ->
                         viewModel.removeTag(tag)
                         scope.launch {
@@ -434,28 +452,16 @@ fun DetailScreen(
                     onDeleteTag = { tag -> deleteTag = tag },
                     onRate = viewModel::setRating,
                     onCollections = { collectionsSheet = true },
-                    onPlan = { planning = true },
+                    onShare = onShare,
                     onMetric = { metric = !metric },
                     listState = listState,
                     onEditStep = onEditStep,
-                    onChangePhoto = { camera -> if (camera) photoPicker.takePicture() else photoPicker.pickFromGallery() },
+                    onAddPhoto = { photoSource = true },
                     onVegetarian = { on ->
                         viewModel.setVegetarian(on)
                         scope.launch {
                             snackbar.currentSnackbarData?.dismiss()
                             snackbar.showSnackbar(getString(if (on) Res.string.vegetarian_on else Res.string.vegetarian_off))
-                        }
-                    },
-                    onShopping = {
-                        viewModel.addToShopping(scale)
-                        scope.launch {
-                            snackbar.currentSnackbarData?.dismiss()
-                            val result = snackbar.showSnackbar(
-                                getString(Res.string.shopping_added),
-                                actionLabel = getString(Res.string.shopping_open),
-                                duration = SnackbarDuration.Short,
-                            )
-                            if (result == SnackbarResult.ActionPerformed) onOpenShopping()
                         }
                     },
                     modifier = Modifier.padding(padding),
@@ -593,10 +599,9 @@ fun DetailScreen(
 private fun RecipeContent(
     onMetric: () -> Unit,
     listState: LazyListState,
-    onShopping: () -> Unit,
     onVegetarian: (Boolean) -> Unit,
     onEditStep: (Int) -> Unit,
-    onChangePhoto: (camera: Boolean) -> Unit,
+    onAddPhoto: () -> Unit,
     recipe: Recipe,
     scale: Double,
     onScale: (Double) -> Unit,
@@ -607,7 +612,7 @@ private fun RecipeContent(
     onDeleteTag: (String) -> Unit,
     onRate: (Int?) -> Unit,
     onCollections: () -> Unit,
-    onPlan: () -> Unit,
+    onShare: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val header: LazyListScope.() -> Unit = {
@@ -621,94 +626,65 @@ private fun RecipeContent(
                     onPainter = { origin.painter = it },
                     modifier = Modifier.fillMaxWidth().aspectRatio(4f / 3f)
                         .photoOrigin(origin)
-                        .then(if (recipe.photoPath != null) Modifier.clickable { viewer = true } else Modifier),
+                        .clickable(onClickLabel = stringResource(if (recipe.photoPath != null) Res.string.photo_view else Res.string.photo_change)) {
+                            if (recipe.photoPath != null) viewer = true else onAddPhoto()
+                        },
                 )
                 if (viewer) FullScreenPhoto(recipe.photoPath, recipe.title, origin) { viewer = false }
-                // Quick photo change, without opening the editor.
-                var photoMenu by remember { mutableStateOf(false) }
-                Box(Modifier.align(Alignment.BottomEnd).padding(12.dp)) {
-                    SmallFloatingActionButton(
-                        onClick = { photoMenu = true },
-                        containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
-                        contentColor = LocalAccent.current,
-                    ) {
-                        Icon(Icons.Filled.PhotoCamera, contentDescription = stringResource(Res.string.photo_change))
-                    }
-                    DropdownMenu(expanded = photoMenu, onDismissRequest = { photoMenu = false }) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(Res.string.photo_take)) },
-                            leadingIcon = { Icon(Icons.Filled.PhotoCamera, contentDescription = null) },
-                            onClick = { photoMenu = false; onChangePhoto(true) },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(Res.string.photo_from_gallery)) },
-                            leadingIcon = { Icon(Icons.Filled.PhotoLibrary, contentDescription = null) },
-                            onClick = { photoMenu = false; onChangePhoto(false) },
-                        )
-                    }
-                }
+                VegetarianButton(recipe.vegetarian, onVegetarian, Modifier.align(Alignment.BottomEnd).padding(12.dp))
             }
         }
         item {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.padding(start = 20.dp, end = 12.dp, top = 12.dp),
-            ) {
-                Text(recipe.title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f, fill = false))
-                // Tap the leaf to mark or unmark the recipe as vegetarian.
-                IconToggleButton(checked = recipe.vegetarian, onCheckedChange = onVegetarian) {
-                    Icon(
-                        if (recipe.vegetarian) Icons.Filled.Eco else Icons.Outlined.Eco,
-                        contentDescription = stringResource(Res.string.vegetarian),
-                        tint = if (recipe.vegetarian) Color(0xFF4E8A4F) else MaterialTheme.colorScheme.outline,
-                        modifier = Modifier.size(26.dp),
-                    )
-                }
+            Text(
+                recipe.title,
+                style = MaterialTheme.typography.headlineMedium,
+                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp),
+            )
+        }
+        item {
+            // Tap a star for that many, tap it again to clear.
+            FlowRow(itemVerticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 14.dp, end = 12.dp)) {
+                StarRating(recipe.myRating, onRate = onRate, size = 28.dp, touchWidth = 42.dp)
+                Text(
+                    recipe.myRating?.let { stringResource(Res.string.rating_of, it) } ?: stringResource(Res.string.rating_tap),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 6.dp),
+                )
             }
         }
-        if (recipe.servings != null || recipe.totalMinutes != null || recipe.difficulty != null) {
+        // The number of people is with the ingredients; only when nothing can be scaled it's a fact here.
+        val servings = recipe.servings?.takeIf { recipe.peopleFor(1.0) == null }
+        if (servings != null || recipe.totalMinutes != null || recipe.difficulty != null) {
             item {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
-                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 4.dp),
+                    modifier = Modifier.padding(horizontal = 20.dp),
                 ) {
-                    recipe.servings?.let { servings ->
-                        val shown = QuantityScaler.format(servings * scale)
-                        InfoItem(Icons.Filled.People, pluralStringResource(Res.plurals.servings_count, (servings * scale).toInt().coerceAtLeast(1), shown))
+                    recipe.totalMinutes?.let { minutes -> InfoItem(Icons.Outlined.Schedule, formatMinutes(minutes)) }
+                    difficultyLabel(recipe.difficulty)?.let { label ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            DifficultyHats(recipe.difficulty ?: 1, tint = LocalAccent.current, size = 20.dp)
+                            Text(stringResource(label), style = MaterialTheme.typography.bodyLarge, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 6.dp))
+                        }
                     }
-                    recipe.totalMinutes?.let { minutes -> InfoItem(Icons.Filled.Schedule, formatMinutes(minutes)) }
-                    difficultyLabel(recipe.difficulty)?.let { InfoItem(Icons.Filled.BarChart, stringResource(it)) }
+                    servings?.let { InfoItem(KitchenIcons.Plate, pluralStringResource(Res.plurals.servings_count, it, it.toString())) }
                 }
             }
         }
-        // Rating, Plan and collections in one compact row, so the ingredients come sooner.
         item {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                itemVerticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(start = 15.dp, end = 8.dp),
-            ) {
-                StarRating(recipe.myRating, onRate = onRate, size = 24.dp, touchWidth = 34.dp)
-                AssistChip(
-                    onClick = onPlan,
-                    label = { Text(stringResource(Res.string.plan_button), maxLines = 1, softWrap = false) },
-                    leadingIcon = { Icon(Icons.Filled.CalendarMonth, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                )
-                recipe.collections.forEach { c ->
-                    AssistChip(
-                        onClick = onCollections,
-                        label = { Text(c.name) },
-                        leadingIcon = { Icon(Icons.Filled.Folder, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                    )
-                }
-                if (recipe.collections.isEmpty()) {
-                    IconButton(onClick = onCollections) {
-                        Icon(Icons.Filled.CreateNewFolder, contentDescription = stringResource(Res.string.collection_add), tint = LocalAccent.current)
-                    }
-                }
-            }
+            val names = recipe.collections.map { it.name }
+            ShareBar(
+                // "Collection" until it's in one, then its name.
+                collection = when (names.size) {
+                    0 -> stringResource(Res.string.collection_one)
+                    1 -> names.first()
+                    else -> "${names.first()} +${names.size - 1}"
+                },
+                onShare = onShare,
+                onCollections = onCollections,
+            )
         }
         if (recipe.tags.isNotEmpty()) {
             item {
@@ -727,24 +703,26 @@ private fun RecipeContent(
     val ingredientsPart: LazyListScope.() -> Unit = {
         if (recipe.ingredients.isNotEmpty()) {
             item { SectionTitle(stringResource(Res.string.section_ingredients)) { onEditStep(1) } }
-            val scales = recipe.ingredients.any { i -> scalable(i).let { QuantityScaler.scale(it.quantity, 2.0) != it.quantity || it.name != i.name } }
+            val scales = recipe.scales()
             // American amounts (cups, oz, °F) can be shown in metric.
             val convertible = recipe.ingredients.any { UnitConverter.convert(it) != null } ||
                 recipe.steps.any { UnitConverter.hasFahrenheit(it) } || UnitConverter.hasFahrenheit(recipe.notes)
-            if (scales || convertible) {
+            val servings = recipe.servings?.takeIf { it > 0 }
+            if (scales && servings != null) item { PeoplePicker(servings, scale, onScale) }
+            if ((scales && servings == null) || convertible) {
                 item {
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(16.dp),
                         itemVerticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 4.dp),
                     ) {
-                        if (scales) ScaleChips(scale, onScale)
+                        if (scales && servings == null) ScaleChips(scale, onScale)
                         if (convertible) {
                             FilterChip(
                                 selected = LocalMetric.current,
                                 onClick = onMetric,
                                 label = { Text(stringResource(Res.string.metric_toggle)) },
-                                leadingIcon = { Icon(Icons.Filled.Straighten, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) },
+                                leadingIcon = { Icon(Icons.Outlined.Straighten, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) },
                                 colors = homeChipColors(),
                             )
                         }
@@ -759,14 +737,6 @@ private fun RecipeContent(
                         modifier = Modifier.padding(horizontal = 20.dp),
                     )
                 }
-            }
-            item {
-                AssistChip(
-                    onClick = onShopping,
-                    label = { Text(stringResource(Res.string.shopping_add_recipe)) },
-                    leadingIcon = { Icon(Icons.Filled.AddShoppingCart, contentDescription = null, modifier = Modifier.size(AssistChipDefaults.IconSize)) },
-                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp),
-                )
             }
         }
     }
@@ -840,7 +810,7 @@ private fun SectionTitle(text: String, onEdit: (() -> Unit)? = null) {
         if (onEdit != null) {
             IconButton(onClick = onEdit) {
                 Icon(
-                    Icons.Filled.Edit,
+                    Icons.Outlined.Edit,
                     contentDescription = stringResource(Res.string.edit_section, text),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(20.dp),
@@ -956,10 +926,174 @@ internal fun scalable(ingredient: Ingredient, scale: Double = 2.0): Ingredient {
 /** Amount as shown: scaled by [scale], unit in the app language ("el" in Dutch). */
 @Composable
 internal fun amountText(ingredient: Ingredient, scale: Double): String =
-    listOf(QuantityScaler.scale(ingredient.quantity, scale), unitLabel(ingredient.unit))
+    listOf(QuantityScaler.pretty(QuantityScaler.scale(ingredient.quantity, scale)), unitLabel(ingredient.unit))
         .filter { it.isNotBlank() }.joinToString(" ")
 
-/** "½×", "1×", "2×", "3×": tapping one scales every amount. */
+/** Whether any amount can follow the number of people. */
+private fun Recipe.scales(): Boolean =
+    ingredients.any { i -> scalable(i).let { QuantityScaler.scale(it.quantity, 2.0) != it.quantity || it.name != i.name } }
+
+/** The number of people at this [scale], or null when the recipe has none or its amounts can't be scaled. */
+private fun Recipe.peopleFor(scale: Double): Int? =
+    servings?.takeIf { it > 0 && scales() }?.let { (it * scale).roundToInt().coerceAtLeast(1) }
+
+/** Plan and To list on either side of Start cooking, at the bottom of the recipe. */
+@Composable
+private fun CookBar(step: Int, onCook: (() -> Unit)?, onPlan: () -> Unit, shoppingLabel: String, onShopping: (() -> Unit)?) {
+    BoxWithConstraints(Modifier.readableWidth().padding(horizontal = 14.dp, vertical = 10.dp)) {
+        val roomForIcon = maxWidth >= 372.dp
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            val side = if (onCook == null) Modifier.weight(1f) else Modifier.width(72.dp)
+            SideButton(Icons.Outlined.CalendarMonth, stringResource(Res.string.plan_button), onPlan, side)
+            if (onCook != null) Button(
+                onClick = onCook,
+                shape = MaterialTheme.shapes.large,
+                contentPadding = PaddingValues(horizontal = 8.dp),
+                modifier = Modifier.weight(1f).height(60.dp),
+            ) {
+                if (roomForIcon) Icon(Icons.Outlined.SoupKitchen, contentDescription = null, modifier = Modifier.padding(end = 10.dp))
+                Text(
+                    if (step > 0) stringResource(Res.string.cook_continue, step + 1) else stringResource(Res.string.cook_start),
+                    style = MaterialTheme.typography.titleMedium,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                )
+            }
+            if (onShopping != null) {
+                SideButton(Icons.Outlined.ShoppingBasket, stringResource(Res.string.shopping_to_list), onShopping, side, description = shoppingLabel)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SideButton(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier, description: String? = null) {
+    Surface(
+        onClick = onClick,
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = modifier.height(60.dp),
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            Icon(icon, contentDescription = null, tint = LocalAccent.current)
+            Text(
+                label,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                softWrap = false,
+                modifier = if (description == null) Modifier else Modifier.semantics { contentDescription = description },
+            )
+        }
+    }
+}
+
+/** Share and the collection, side by side in one slim bar. */
+@Composable
+private fun ShareBar(collection: String, onShare: () -> Unit, onCollections: () -> Unit) {
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 6.dp).fillMaxWidth(),
+    ) {
+        Row(Modifier.height(52.dp), verticalAlignment = Alignment.CenterVertically) {
+            @Composable
+            fun Part(icon: ImageVector, label: String, onClick: () -> Unit) = Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(9.dp, Alignment.CenterHorizontally),
+                modifier = Modifier.weight(1f).fillMaxHeight().clickable(role = Role.Button, onClick = onClick).padding(horizontal = 12.dp),
+            ) {
+                Icon(icon, contentDescription = null, tint = LocalAccent.current, modifier = Modifier.size(22.dp))
+                Text(label, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Part(Icons.Outlined.Share, stringResource(Res.string.share), onShare)
+            VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Part(Icons.Outlined.CollectionsBookmark, collection, onCollections)
+        }
+    }
+}
+
+/** On the photo: tap to mark or unmark the recipe as vegetarian. Green with a full leaf when it is. */
+@Composable
+private fun VegetarianButton(on: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    Surface(
+        checked = on,
+        onCheckedChange = onChange,
+        shape = CircleShape,
+        color = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerLowest,
+        contentColor = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+        shadowElevation = 2.dp,
+        modifier = modifier,
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(7.dp),
+            modifier = Modifier.height(44.dp).padding(start = 12.dp, end = 16.dp),
+        ) {
+            Icon(
+                if (on) Icons.Filled.Eco else Icons.Outlined.Eco,
+                contentDescription = null,
+                tint = if (on) MaterialTheme.colorScheme.onPrimary else LocalAccent.current,
+                modifier = Modifier.size(22.dp),
+            )
+            Text(stringResource(Res.string.vegetarian), style = MaterialTheme.typography.titleSmall)
+        }
+    }
+}
+
+/** "For 3 people" with − and +: every amount follows, and the shopping list uses the same number. */
+@Composable
+private fun PeoplePicker(written: Int, scale: Double, onScale: (Double) -> Unit) {
+    val people = (written * scale).roundToInt().coerceAtLeast(1)
+    // Back on the written number the scale is exactly 1, so the amounts are as you typed them.
+    val set = { n: Int -> onScale(if (n == written) 1.0 else n.toDouble() / written) }
+    Column(Modifier.padding(horizontal = 16.dp)) {
+        Surface(
+            shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.surfaceContainerLowest,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+            ) {
+                Icon(KitchenIcons.Plate, contentDescription = null, tint = LocalAccent.current, modifier = Modifier.size(26.dp))
+                Text(
+                    pluralStringResource(Res.plurals.servings_for, people, people.toString()),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                FilledTonalIconButton(onClick = { set(people - 1) }, enabled = people > 1, shape = MaterialTheme.shapes.medium, modifier = Modifier.size(48.dp)) {
+                    Icon(Icons.Outlined.Remove, contentDescription = stringResource(Res.string.servings_fewer))
+                }
+                FilledTonalIconButton(onClick = { set(people + 1) }, enabled = people < 99, shape = MaterialTheme.shapes.medium, modifier = Modifier.size(48.dp)) {
+                    Icon(Icons.Outlined.Add, contentDescription = stringResource(Res.string.servings_more))
+                }
+            }
+        }
+        AnimatedVisibility(
+            people != written,
+            enter = fadeIn(tween(Motion.SHORT)) + expandVertically(tween(Motion.SHORT)),
+            exit = fadeOut(tween(Motion.SHORT)) + shrinkVertically(tween(Motion.SHORT)),
+        ) {
+            FlowRow(itemVerticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp)) {
+                Text(
+                    stringResource(Res.string.servings_written, written),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                TextButton(onClick = { set(written) }, contentPadding = PaddingValues(horizontal = 8.dp)) {
+                    Text(stringResource(Res.string.servings_back, written))
+                }
+            }
+        }
+    }
+}
+
+/** For a recipe without a number of people. "½×", "1×", "2×", "3×": tapping one scales every amount. */
 @Composable
 internal fun ScaleChips(scale: Double, onScale: (Double) -> Unit, modifier: Modifier = Modifier) {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
@@ -1005,7 +1139,7 @@ private fun TagChip(name: String, onRemove: () -> Unit, onDeleteEverywhere: () -
                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                 )
                 Icon(
-                    Icons.Filled.Close,
+                    Icons.Outlined.Close,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f),
                     modifier = Modifier.padding(start = 6.dp).size(16.dp),
@@ -1015,7 +1149,7 @@ private fun TagChip(name: String, onRemove: () -> Unit, onDeleteEverywhere: () -
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             DropdownMenuItem(
                 text = { Text(stringResource(Res.string.tag_remove_here)) },
-                leadingIcon = { Icon(Icons.Filled.Close, contentDescription = null) },
+                leadingIcon = { Icon(Icons.Outlined.Close, contentDescription = null) },
                 onClick = {
                     open = false
                     onRemove()
@@ -1023,7 +1157,7 @@ private fun TagChip(name: String, onRemove: () -> Unit, onDeleteEverywhere: () -
             )
             DropdownMenuItem(
                 text = { Text(stringResource(Res.string.tag_delete_everywhere), color = MaterialTheme.colorScheme.error) },
-                leadingIcon = { Icon(Icons.Filled.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+                leadingIcon = { Icon(Icons.Outlined.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
                 onClick = {
                     open = false
                     onDeleteEverywhere()

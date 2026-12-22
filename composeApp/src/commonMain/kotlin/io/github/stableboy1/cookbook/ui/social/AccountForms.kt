@@ -17,8 +17,8 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AddAPhoto
-import androidx.compose.material.icons.filled.MarkEmailUnread
+import androidx.compose.material.icons.outlined.AddAPhoto
+import androidx.compose.material.icons.outlined.MarkEmailUnread
 import io.github.stableboy1.cookbook.resources.account_repeat_password
 import io.github.stableboy1.cookbook.resources.password_mismatch
 import io.github.stableboy1.cookbook.resources.confirm_title
@@ -31,8 +31,8 @@ import io.github.stableboy1.cookbook.resources.confirm_spam
 import io.github.stableboy1.cookbook.resources.confirm_resend
 import io.github.stableboy1.cookbook.resources.confirm_other_email
 import io.github.stableboy1.cookbook.resources.confirm_have_code
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Button
 import io.github.stableboy1.cookbook.ui.components.OutlinedButton
 import io.github.jan.supabase.compose.auth.composable.rememberSignInWithGoogle
@@ -188,7 +188,7 @@ internal fun SignInForms(viewModel: SocialViewModel) {
                         if (photo != null) {
                             AsyncImage(model = photo, contentDescription = null, modifier = Modifier.fillMaxSize())
                         } else {
-                            Icon(Icons.Filled.AddAPhoto, contentDescription = null, tint = LocalAccent.current)
+                            Icon(Icons.Outlined.AddAPhoto, contentDescription = null, tint = LocalAccent.current)
                         }
                     }
                 }
@@ -407,7 +407,7 @@ private fun PasswordField(
         trailingIcon = {
             IconButton(onClick = { visible = !visible }) {
                 Icon(
-                    if (visible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                    if (visible) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
                     contentDescription = stringResource(Res.string.account_show_password),
                 )
             }
@@ -441,7 +441,7 @@ private fun ConfirmEmailPanel(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).navigationBarsPadding(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Icon(Icons.Filled.MarkEmailUnread, contentDescription = null, tint = LocalAccent.current, modifier = Modifier.padding(top = 8.dp).size(48.dp))
+        Icon(Icons.Outlined.MarkEmailUnread, contentDescription = null, tint = LocalAccent.current, modifier = Modifier.padding(top = 8.dp).size(48.dp))
         Text(stringResource(Res.string.confirm_title), style = MaterialTheme.typography.headlineSmall)
         Text(stringResource(Res.string.confirm_body, email), style = MaterialTheme.typography.bodyLarge)
         Text(stringResource(Res.string.confirm_code_hint), color = MaterialTheme.colorScheme.onSurfaceVariant)

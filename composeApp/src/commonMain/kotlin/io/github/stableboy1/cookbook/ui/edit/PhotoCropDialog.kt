@@ -20,7 +20,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -177,7 +177,7 @@ fun PhotoCropDialog(
                     enabled = !saving && state is AsyncImagePainter.State.Success,
                     modifier = Modifier.weight(1f).height(56.dp),
                 ) {
-                    Icon(Icons.Filled.Check, contentDescription = null)
+                    Icon(Icons.Outlined.Check, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(Res.string.photo_use))
                 }

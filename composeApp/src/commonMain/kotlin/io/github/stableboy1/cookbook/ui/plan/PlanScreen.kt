@@ -1,5 +1,11 @@
 package io.github.stableboy1.cookbook.ui.plan
 
+import io.github.stableboy1.cookbook.ui.components.NamedAction
+import io.github.stableboy1.cookbook.ui.components.KitchenIcons
+import io.github.stableboy1.cookbook.resources.wheel_spin
+import io.github.stableboy1.cookbook.resources.plan_add_another
+import io.github.stableboy1.cookbook.resources.plan_tap_to_add
+import androidx.compose.material.icons.outlined.ShoppingBasket
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -11,8 +17,7 @@ import io.github.stableboy1.cookbook.ui.components.formatMinutes
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.width
 import io.github.stableboy1.cookbook.resources.plan_week_listed
@@ -59,12 +64,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ChevronLeft
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.ChevronLeft
+import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -88,11 +93,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.Color
-import androidx.compose.material.icons.filled.Casino
-import androidx.compose.material.icons.filled.SwapVert
+import androidx.compose.material.icons.outlined.SwapVert
 import io.github.stableboy1.cookbook.resources.plan_moving
-import io.github.stableboy1.cookbook.resources.plan_spin_card
-import io.github.stableboy1.cookbook.resources.wheel_title
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -122,7 +124,7 @@ import io.github.stableboy1.cookbook.ui.shopping.ShoppingViewModel
 import io.github.stableboy1.cookbook.resources.shopping_share
 import io.github.stableboy1.cookbook.resources.shopping_tab_week
 import io.github.stableboy1.cookbook.resources.shopping_title
-import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Tab
 import org.jetbrains.compose.resources.stringResource
@@ -173,14 +175,12 @@ fun PlanScreen(
                 title = { Text(stringResource(if (tab == 1) Res.string.shopping_title else Res.string.plan_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))
+                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(Res.string.back))
                     }
                 },
                 actions = {
                     if (tab == 0) {
-                        IconButton(onClick = onSpin) {
-                            Icon(Icons.Filled.Casino, contentDescription = stringResource(Res.string.wheel_title))
-                        }
+                        NamedAction(KitchenIcons.Wheel, stringResource(Res.string.wheel_spin), onSpin)
                     } else if (!shoppingItems.isNullOrEmpty()) {
                         IconButton(onClick = {
                             val lines = ShoppingList.combine(shoppingItems.orEmpty(), unitLabel = { labels[it] ?: it }).filter { !it.checked }
@@ -189,7 +189,7 @@ fun PlanScreen(
                             }
                             sharer.share(ShareRequest(0, shareTitle, text, null, false, shareTitle)) {}
                         }) {
-                            Icon(Icons.Filled.Share, contentDescription = stringResource(Res.string.shopping_share))
+                            Icon(Icons.Outlined.Share, contentDescription = stringResource(Res.string.shopping_share))
                         }
                     }
                 },
@@ -222,7 +222,7 @@ fun PlanScreen(
                     shape = MaterialTheme.shapes.large,
                     modifier = Modifier.navigationBarsPadding().readableWidth().padding(horizontal = 16.dp, vertical = 10.dp).fillMaxWidth().heightIn(min = 56.dp),
                 ) {
-                    Icon(Icons.Filled.ShoppingCart, contentDescription = null)
+                    Icon(Icons.Outlined.ShoppingBasket, contentDescription = null)
                     Text(
                         stringResource(Res.string.plan_week_to_shopping),
                         style = MaterialTheme.typography.titleMedium,
@@ -251,30 +251,10 @@ fun PlanScreen(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            // Only in an empty week; the dice at the top is always there.
-            if (planned?.isEmpty() == true) item(key = "wheel") {
-                // Not sure what to cook? The wheel fills a whole week in one go.
-                Surface(
-                    onClick = onSpin,
-                    shape = MaterialTheme.shapes.large,
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
-                        Icon(Icons.Filled.Casino, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
-                        Text(
-                            stringResource(Res.string.plan_spin_card),
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.padding(start = 12.dp),
-                        )
-                    }
-                }
-            }
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = viewModel::previousWeek) {
-                        Icon(Icons.Filled.ChevronLeft, contentDescription = stringResource(Res.string.plan_previous_week))
+                        Icon(Icons.Outlined.ChevronLeft, contentDescription = stringResource(Res.string.plan_previous_week))
                     }
                     Text(
                         weekLabel(start),
@@ -286,7 +266,7 @@ fun PlanScreen(
                         TextButton(onClick = viewModel::thisWeek) { Text(stringResource(Res.string.plan_this_week)) }
                     }
                     IconButton(onClick = viewModel::nextWeek) {
-                        Icon(Icons.Filled.ChevronRight, contentDescription = stringResource(Res.string.plan_next_week))
+                        Icon(Icons.Outlined.ChevronRight, contentDescription = stringResource(Res.string.plan_next_week))
                     }
                 }
             }
@@ -366,7 +346,15 @@ private fun DayCard(
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
         border = if (target || isToday) BorderStroke(2.dp, if (target) LocalAccent.current else MaterialTheme.colorScheme.primary) else null,
-        modifier = modifier.fillMaxWidth().then(if (target) Modifier.clickable(onClick = onDropHere) else Modifier),
+        modifier = modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).then(
+            when {
+                target -> Modifier.clickable(onClick = onDropHere)
+                // An empty day is one big button.
+                meals.isEmpty() && moving == null ->
+                    Modifier.clickable(onClickLabel = stringResource(Res.string.plan_add_to, dayLabel(day)), onClick = onAdd)
+                else -> Modifier
+            },
+        ),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = 56.dp).padding(start = 4.dp, end = 2.dp)) {
             val color = when {
@@ -387,14 +375,17 @@ private fun DayCard(
                 Text("${Days.toDate(day).day}", style = MaterialTheme.typography.titleMedium, color = color)
             }
             Column(Modifier.weight(1f)) {
-                meals.forEach { meal -> MealRow(meal, moving, onOpen, onRemove, onMove, onSwap) }
+                meals.forEach { meal -> MealRow(meal, moving, onAdd, onOpen, onRemove, onMove, onSwap) }
+                if (meals.isEmpty() && moving == null) {
+                    Text(
+                        stringResource(Res.string.plan_tap_to_add),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
-            if (moving == null) IconButton(onClick = onAdd) {
-                Icon(
-                    Icons.Filled.Add,
-                    contentDescription = stringResource(Res.string.plan_add_to, dayLabel(day)),
-                    tint = LocalAccent.current,
-                )
+            if (meals.isEmpty() && moving == null) {
+                Icon(Icons.Outlined.Add, contentDescription = null, tint = LocalAccent.current, modifier = Modifier.padding(end = 12.dp))
             }
         }
     }
@@ -404,6 +395,7 @@ private fun DayCard(
 private fun MealRow(
     meal: PlannedMeal,
     moving: PlannedMeal?,
+    onAdd: () -> Unit,
     onOpen: (Long) -> Unit,
     onRemove: (Long) -> Unit,
     onMove: (PlannedMeal) -> Unit,
@@ -443,20 +435,25 @@ private fun MealRow(
             var menu by remember { mutableStateOf(false) }
             IconButton(onClick = { menu = true }) {
                 Icon(
-                    Icons.Filled.MoreVert,
+                    Icons.Outlined.MoreVert,
                     contentDescription = stringResource(Res.string.shopping_options, meal.title),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 DropdownMenuItem(
+                    text = { Text(stringResource(Res.string.plan_add_another)) },
+                    leadingIcon = { Icon(Icons.Outlined.Add, contentDescription = null) },
+                    onClick = { menu = false; onAdd() },
+                )
+                DropdownMenuItem(
                     text = { Text(stringResource(Res.string.plan_move_action)) },
-                    leadingIcon = { Icon(Icons.Filled.SwapVert, contentDescription = null) },
+                    leadingIcon = { Icon(Icons.Outlined.SwapVert, contentDescription = null) },
                     onClick = { menu = false; onMove(meal) },
                 )
                 DropdownMenuItem(
                     text = { Text(stringResource(Res.string.shopping_remove_item)) },
-                    leadingIcon = { Icon(Icons.Filled.Close, contentDescription = null) },
+                    leadingIcon = { Icon(Icons.Outlined.Close, contentDescription = null) },
                     onClick = { menu = false; onRemove(meal.id) },
                 )
             }
@@ -476,7 +473,7 @@ private fun RecipePickerSheet(viewModel: PlanViewModel, title: String, onPick: (
                 value = viewModel.pickerQuery,
                 onValueChange = { viewModel.pickerQuery = it },
                 placeholder = { Text(stringResource(Res.string.search_placeholder), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
                 singleLine = true,
                 shape = MaterialTheme.shapes.extraLarge,
                 modifier = Modifier.fillMaxWidth(),

@@ -42,7 +42,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -254,7 +254,7 @@ fun FullScreenPhoto(model: Any?, contentDescription: String?, origin: PhotoOrigi
                     // Comes last and leaves first.
                     .graphicsLayer { alpha = ((black.value - 0.6f) / 0.4f).coerceIn(0f, 1f) * (1f - pull.value / 40.dp.toPx()).coerceIn(0f, 1f) },
             ) {
-                Icon(Icons.Filled.Close, contentDescription = stringResource(Res.string.photo_close))
+                Icon(Icons.Outlined.Close, contentDescription = stringResource(Res.string.photo_close))
             }
         }
     }

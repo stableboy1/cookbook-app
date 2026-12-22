@@ -21,14 +21,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.AddPhotoAlternate
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.AddPhotoAlternate
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.RadioButtonUnchecked
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -206,7 +206,7 @@ fun ReportProblemSheet(
             val shot = screenshot
             if (shot == null) {
                 OutlinedButton(onClick = picker::pickFromGallery) {
-                    Icon(Icons.Filled.AddPhotoAlternate, contentDescription = null)
+                    Icon(Icons.Outlined.AddPhotoAlternate, contentDescription = null)
                     Spacer(Modifier.size(8.dp))
                     Text(stringResource(Res.string.report_add_screenshot))
                 }
@@ -223,7 +223,7 @@ fun ReportProblemSheet(
                         modifier = Modifier.align(Alignment.TopEnd),
                     ) {
                         Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f)) {
-                            Icon(Icons.Filled.Close, contentDescription = stringResource(Res.string.report_remove_screenshot), modifier = Modifier.padding(4.dp))
+                            Icon(Icons.Outlined.Close, contentDescription = stringResource(Res.string.report_remove_screenshot), modifier = Modifier.padding(4.dp))
                         }
                     }
                 }
@@ -241,7 +241,7 @@ fun ReportProblemSheet(
             }
             if (includeDetails) {
                 TextButton(onClick = { showDetails = !showDetails }) {
-                    Icon(if (showDetails) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, contentDescription = null)
+                    Icon(if (showDetails) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, contentDescription = null)
                     Text(stringResource(Res.string.report_show_details))
                 }
                 AnimatedVisibility(showDetails) {
@@ -317,7 +317,7 @@ fun ReportsScreen(social: SocialService, onBack: () -> Unit) {
                 title = { Text(stringResource(Res.string.report_list_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))
+                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(Res.string.back))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
@@ -382,7 +382,7 @@ fun ReportsScreen(social: SocialService, onBack: () -> Unit) {
                                     scope.launch { runCatching { social.setProblemReportDone(r.id, !r.done) }; load() }
                                 }) {
                                     Icon(
-                                        if (r.done) Icons.Filled.RadioButtonUnchecked else Icons.Filled.CheckCircle,
+                                        if (r.done) Icons.Outlined.RadioButtonUnchecked else Icons.Filled.CheckCircle,
                                         contentDescription = null,
                                     )
                                     Spacer(Modifier.size(6.dp))
@@ -390,7 +390,7 @@ fun ReportsScreen(social: SocialService, onBack: () -> Unit) {
                                 }
                                 if (open) {
                                     TextButton(onClick = { scope.launch { runCatching { social.deleteProblemReport(r) }; load() } }) {
-                                        Icon(Icons.Filled.DeleteOutline, contentDescription = null)
+                                        Icon(Icons.Outlined.DeleteOutline, contentDescription = null)
                                         Spacer(Modifier.size(6.dp))
                                         Text(stringResource(Res.string.report_delete))
                                     }

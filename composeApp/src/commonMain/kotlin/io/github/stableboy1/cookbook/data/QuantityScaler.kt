@@ -73,6 +73,14 @@ object QuantityScaler {
         }
     }
 
+    private val halves = Regex("""(?<![\d.,/])(\d+)[.,](50?|25|75)(?![\d.,/])""")
+
+    /** An amount as typed, with halves and quarters easier to read: "0.5" = "½", "1,25" = "1¼". */
+    fun pretty(quantity: String): String = halves.replace(quantity) { m ->
+        val fraction = when (m.groupValues[2]) { "25" -> "¼"; "75" -> "¾"; else -> "½" }
+        (if (m.groupValues[1].toInt() == 0) "" else m.groupValues[1]) + fraction
+    }
+
     /** Whole numbers stay whole; common fractions become ½ ¼ ¾ ⅓ ⅔; the rest gets one decimal. */
     fun format(value: Double, comma: Boolean = false): String {
         val whole = floor(value)

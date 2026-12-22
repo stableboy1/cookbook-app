@@ -41,7 +41,7 @@ actual fun rememberBackupLauncher(service: BackupService, onResult: (BackupResul
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
             val result = try {
-                BackupResult.Exported(BackupFiles.export(context, uri, service))
+                BackupResult.Exported(BackupFiles.export(context, uri, service).also { service.backedUp() })
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -98,7 +98,7 @@ actual fun rememberBackupLauncher(service: BackupService, onResult: (BackupResul
                     } catch (e: Exception) {
                         false
                     }
-                    if (!opened) currentOnResult(BackupResult.ExportFailed)
+                    if (opened) service.backedUp() else currentOnResult(BackupResult.ExportFailed)
                 }
             }
 

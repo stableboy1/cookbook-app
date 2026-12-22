@@ -26,10 +26,10 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.MenuBook
-import androidx.compose.material.icons.filled.AddLink
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.outlined.AddLink
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -64,10 +64,10 @@ import org.jetbrains.compose.resources.stringResource
 private class WelcomePage(val icon: ImageVector, val title: StringResource, val body: StringResource)
 
 private val pages = listOf(
-    WelcomePage(Icons.AutoMirrored.Filled.MenuBook, Res.string.welcome_title_1, Res.string.welcome_body_1),
-    WelcomePage(Icons.Filled.AddLink, Res.string.welcome_title_2, Res.string.welcome_body_2),
-    WelcomePage(Icons.Filled.Timer, Res.string.welcome_title_3, Res.string.welcome_body_3),
-    WelcomePage(Icons.Filled.CalendarMonth, Res.string.welcome_title_4, Res.string.welcome_body_4),
+    WelcomePage(Icons.AutoMirrored.Outlined.MenuBook, Res.string.welcome_title_1, Res.string.welcome_body_1),
+    WelcomePage(Icons.Outlined.AddLink, Res.string.welcome_title_2, Res.string.welcome_body_2),
+    WelcomePage(Icons.Outlined.Timer, Res.string.welcome_title_3, Res.string.welcome_body_3),
+    WelcomePage(Icons.Outlined.CalendarMonth, Res.string.welcome_title_4, Res.string.welcome_body_4),
 )
 
 /**

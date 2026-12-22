@@ -12,7 +12,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material3.Icon
 import io.github.stableboy1.cookbook.ui.components.OutlinedButton
 import androidx.compose.runtime.mutableStateMapOf
@@ -395,7 +395,7 @@ private fun PhotoChooser(urls: List<String>, photos: PagePhotos) {
                 },
                 shape = MaterialTheme.shapes.large,
             ) {
-                Icon(Icons.Filled.Image, contentDescription = null)
+                Icon(Icons.Outlined.Image, contentDescription = null)
                 Text(stringResource(Res.string.web_import_photo_show), modifier = Modifier.padding(start = 8.dp))
             }
             return@Column

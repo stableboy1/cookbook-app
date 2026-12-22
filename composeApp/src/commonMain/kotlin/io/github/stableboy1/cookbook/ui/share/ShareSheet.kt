@@ -9,13 +9,13 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Notes
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.automirrored.filled.MenuBook
-import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.automirrored.outlined.Notes
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Button
 import io.github.stableboy1.cookbook.ui.components.OutlinedButton
-import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.outlined.People
 import io.github.stableboy1.cookbook.resources.share_friends_open
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -120,7 +120,7 @@ fun ShareSheet(recipe: Recipe, onShare: (ShareOptions) -> Unit, onShareWithFrien
                     subtitle = stringResource(Res.string.share_include_photo_hint),
                     checked = includePhoto,
                     onCheckedChange = { includePhoto = it },
-                    icon = Icons.Filled.Image,
+                    icon = Icons.Outlined.Image,
                 )
             }
             if (recipe.notes.isNotBlank()) {
@@ -129,7 +129,7 @@ fun ShareSheet(recipe: Recipe, onShare: (ShareOptions) -> Unit, onShareWithFrien
                     subtitle = recipe.notes.trim().lineSequence().first().let { if (it.length > 40) it.take(40) + "…" else it },
                     checked = includeExtra,
                     onCheckedChange = { includeExtra = it },
-                    icon = Icons.AutoMirrored.Filled.Notes,
+                    icon = Icons.AutoMirrored.Outlined.Notes,
                 )
             }
             SwitchRow(
@@ -137,7 +137,7 @@ fun ShareSheet(recipe: Recipe, onShare: (ShareOptions) -> Unit, onShareWithFrien
                 subtitle = stringResource(Res.string.share_include_file_hint),
                 checked = includeFile,
                 onCheckedChange = { includeFile = it },
-                icon = Icons.AutoMirrored.Filled.MenuBook,
+                icon = Icons.AutoMirrored.Outlined.MenuBook,
             )
             if ((recipe.photoPath != null && includePhoto) || includeFile) {
                 Text(
@@ -152,7 +152,7 @@ fun ShareSheet(recipe: Recipe, onShare: (ShareOptions) -> Unit, onShareWithFrien
                 shape = MaterialTheme.shapes.large,
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp).fillMaxWidth().height(60.dp),
             ) {
-                Icon(Icons.Filled.Share, contentDescription = null)
+                Icon(Icons.Outlined.Share, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(Res.string.share_button), style = MaterialTheme.typography.titleSmall)
             }
@@ -163,7 +163,7 @@ fun ShareSheet(recipe: Recipe, onShare: (ShareOptions) -> Unit, onShareWithFrien
                     shape = MaterialTheme.shapes.large,
                     modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp).fillMaxWidth().height(56.dp),
                 ) {
-                    Icon(Icons.Filled.People, contentDescription = null)
+                    Icon(Icons.Outlined.People, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(Res.string.share_friends_open), style = MaterialTheme.typography.titleSmall)
                 }

@@ -26,7 +26,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -121,7 +121,7 @@ fun HeartIcon(liked: Boolean, contentDescription: String?, size: Dp = 24.dp, lik
         tween(Motion.SHORT),
     )
     Icon(
-        if (liked) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+        if (liked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
         contentDescription = contentDescription,
         tint = tint,
         modifier = Modifier.size(size).graphicsLayer {

@@ -24,14 +24,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.MenuBook
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.ErrorOutline
-import androidx.compose.material.icons.filled.PhotoCamera
-import androidx.compose.material.icons.filled.PhotoLibrary
-import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.compose.material.icons.outlined.PhotoLibrary
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -110,7 +110,7 @@ fun ScanScreen(viewModel: ScanViewModel, onBack: () -> Unit, onDone: (text: Stri
                 title = { Text(stringResource(Res.string.scan_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))
+                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(Res.string.back))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
@@ -157,7 +157,7 @@ private fun Intro(onCamera: () -> Unit, onPhotos: () -> Unit) {
             .padding(24.dp),
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = null, tint = LocalAccent.current, modifier = Modifier.size(56.dp))
+            Icon(Icons.AutoMirrored.Outlined.MenuBook, contentDescription = null, tint = LocalAccent.current, modifier = Modifier.size(56.dp))
             Text(stringResource(Res.string.scan_intro), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
             Text(
                 stringResource(Res.string.scan_tip),
@@ -168,12 +168,12 @@ private fun Intro(onCamera: () -> Unit, onPhotos: () -> Unit) {
         }
     }
     Button(onClick = onCamera, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-        Icon(Icons.Filled.PhotoCamera, contentDescription = null)
+        Icon(Icons.Outlined.PhotoCamera, contentDescription = null)
         Spacer(Modifier.width(10.dp))
         Text(stringResource(Res.string.scan_take_photo), style = MaterialTheme.typography.titleMedium)
     }
     OutlinedButton(onClick = onPhotos, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-        Icon(Icons.Filled.PhotoLibrary, contentDescription = null)
+        Icon(Icons.Outlined.PhotoLibrary, contentDescription = null)
         Spacer(Modifier.width(10.dp))
         Text(stringResource(Res.string.scan_from_photos))
     }
@@ -201,7 +201,7 @@ private fun Review(viewModel: ScanViewModel, onCamera: () -> Unit, onPhotos: () 
                             Modifier.fillMaxSize().background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.45f))
                                 .clickable { viewModel.retry(page.id) },
                             contentAlignment = Alignment.Center,
-                        ) { Icon(Icons.Filled.Refresh, contentDescription = stringResource(Res.string.scan_page_failed), tint = MaterialTheme.colorScheme.surface) }
+                        ) { Icon(Icons.Outlined.Refresh, contentDescription = stringResource(Res.string.scan_page_failed), tint = MaterialTheme.colorScheme.surface) }
                     }
                     Box(
                         contentAlignment = Alignment.Center,
@@ -209,7 +209,7 @@ private fun Review(viewModel: ScanViewModel, onCamera: () -> Unit, onPhotos: () 
                             .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.9f))
                             .clickable { viewModel.removePage(page.id) },
                     ) {
-                        Icon(Icons.Filled.Close, contentDescription = stringResource(Res.string.scan_remove_page), modifier = Modifier.size(18.dp))
+                        Icon(Icons.Outlined.Close, contentDescription = stringResource(Res.string.scan_remove_page), modifier = Modifier.size(18.dp))
                     }
                 }
                 Text(stringResource(Res.string.scan_page, index + 1), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 4.dp))
@@ -224,7 +224,7 @@ private fun Review(viewModel: ScanViewModel, onCamera: () -> Unit, onPhotos: () 
                         .clickable(onClick = onCamera),
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(Icons.Filled.Add, contentDescription = null, tint = LocalAccent.current)
+                        Icon(Icons.Outlined.Add, contentDescription = null, tint = LocalAccent.current)
                         Text(
                             stringResource(Res.string.scan_another),
                             style = MaterialTheme.typography.labelMedium,
@@ -244,7 +244,7 @@ private fun Review(viewModel: ScanViewModel, onCamera: () -> Unit, onPhotos: () 
             Text(stringResource(Res.string.scan_reading), style = MaterialTheme.typography.bodyLarge)
         }
         viewModel.nothingFound -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(Icons.Filled.ErrorOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+            Icon(Icons.Outlined.ErrorOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error)
             Text(stringResource(Res.string.scan_nothing), style = MaterialTheme.typography.bodyLarge)
         }
         else -> Found(viewModel)

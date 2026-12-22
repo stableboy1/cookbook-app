@@ -1,5 +1,7 @@
 package io.github.stableboy1.cookbook.ui.home
 
+import androidx.compose.material.icons.outlined.ShoppingBasket
+import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.State
@@ -48,22 +50,20 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ViewList
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Backup
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.automirrored.outlined.ViewList
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Backup
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.clickable
-import androidx.compose.material.icons.filled.Apps
+import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material.icons.filled.People
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
@@ -100,7 +100,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.stableboy1.cookbook.data.RecipeCollection
 import io.github.stableboy1.cookbook.data.RecipeSummary
-import io.github.stableboy1.cookbook.data.Tag
 import io.github.stableboy1.cookbook.data.ViewMode
 import io.github.stableboy1.cookbook.resources.Res
 import io.github.stableboy1.cookbook.resources.add_recipe
@@ -112,8 +111,6 @@ import io.github.stableboy1.cookbook.resources.clear_filter
 import io.github.stableboy1.cookbook.resources.favorite
 import io.github.stableboy1.cookbook.resources.feed_news_badge
 import io.github.stableboy1.cookbook.resources.feed_title
-import io.github.stableboy1.cookbook.resources.home_empty_body
-import io.github.stableboy1.cookbook.resources.home_empty_title
 import io.github.stableboy1.cookbook.resources.home_no_results
 import io.github.stableboy1.cookbook.resources.plan_title
 import io.github.stableboy1.cookbook.resources.search_clear
@@ -220,7 +217,7 @@ fun HomeScreen(
                             ) { Badge() }
                         }) {
                             Icon(
-                                Icons.Filled.People,
+                                Icons.Outlined.Forum,
                                 contentDescription = stringResource(
                                     if (hasFriendRequests) Res.string.feed_news_badge else Res.string.feed_title,
                                 ),
@@ -228,10 +225,10 @@ fun HomeScreen(
                         }
                     }
                     IconButton(onClick = onPlan) {
-                        Icon(Icons.Filled.CalendarMonth, contentDescription = stringResource(Res.string.plan_title))
+                        Icon(Icons.Outlined.CalendarMonth, contentDescription = stringResource(Res.string.plan_title))
                     }
                     IconButton(onClick = onSettings) {
-                        Icon(Icons.Filled.Settings, contentDescription = stringResource(Res.string.settings_title))
+                        Icon(Icons.Outlined.Settings, contentDescription = stringResource(Res.string.settings_title))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
@@ -253,7 +250,7 @@ fun HomeScreen(
                         modifier = Modifier.size(60.dp),
                     ) {
                         BadgedBox(badge = { if (shoppingOpen > 0) Badge { Text(if (shoppingOpen > 99) "99+" else "$shoppingOpen") } }) {
-                            Icon(Icons.Filled.ShoppingCart, contentDescription = stringResource(Res.string.shopping_title))
+                            Icon(Icons.Outlined.ShoppingBasket, contentDescription = stringResource(Res.string.shopping_title))
                         }
                     }
                     val addPress = remember { MutableInteractionSource() }
@@ -264,7 +261,7 @@ fun HomeScreen(
                         interactionSource = addPress,
                         modifier = Modifier.weight(1f).height(60.dp).pressFeedback(addPress, lift = false),
                     ) {
-                        Icon(Icons.Filled.Add, contentDescription = null)
+                        Icon(Icons.Outlined.Add, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
                         Text(
                             stringResource(Res.string.add_recipe),
@@ -284,9 +281,9 @@ fun HomeScreen(
                         ) {
                             Icon(
                                 imageVector = when (viewMode) {
-                                    ViewMode.GRID -> Icons.Filled.GridView
-                                    ViewMode.GRID3 -> Icons.Filled.Apps
-                                    else -> Icons.AutoMirrored.Filled.ViewList
+                                    ViewMode.GRID -> Icons.Outlined.GridView
+                                    ViewMode.GRID3 -> Icons.Outlined.Apps
+                                    else -> Icons.AutoMirrored.Outlined.ViewList
                                 },
                                 contentDescription = stringResource(
                                     when (viewMode) {
@@ -447,7 +444,7 @@ private fun BackupReminder(count: Int, onBackup: () -> Unit, onLater: () -> Unit
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp)) {
-            Icon(Icons.Filled.Backup, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+            Icon(Icons.Outlined.Backup, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
             Text(
                 stringResource(Res.string.backup_reminder, count),
                 style = MaterialTheme.typography.bodyMedium,
@@ -468,11 +465,11 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
         onValueChange = onQueryChange,
         singleLine = true,
         placeholder = { Text(stringResource(Res.string.search_placeholder), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+        leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
         trailingIcon = {
             if (query.isNotEmpty()) {
                 IconButton(onClick = { onQueryChange("") }) {
-                    Icon(Icons.Filled.Close, contentDescription = stringResource(Res.string.search_clear))
+                    Icon(Icons.Outlined.Close, contentDescription = stringResource(Res.string.search_clear))
                 }
             }
         },
@@ -618,7 +615,7 @@ private fun RecipeList(recipes: List<RecipeSummary>, state: LazyListState, arriv
                         )
                         recipe.totalMinutes?.let { minutes ->
                             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
-                                Icon(Icons.Filled.Schedule, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(14.dp))
+                                Icon(Icons.Outlined.Schedule, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(14.dp))
                                 Text(
                                     formatMinutes(minutes),
                                     style = MaterialTheme.typography.labelMedium,

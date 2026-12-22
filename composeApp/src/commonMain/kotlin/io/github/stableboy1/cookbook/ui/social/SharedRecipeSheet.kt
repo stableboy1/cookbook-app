@@ -15,8 +15,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Bookmark
-import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.outlined.Bookmark
+import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -116,7 +116,7 @@ private fun BookmarkIcon(saving: Boolean, saved: Boolean) {
         CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
     } else {
         Icon(
-            if (saved) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
+            if (saved) Icons.Outlined.Bookmark else Icons.Outlined.BookmarkBorder,
             contentDescription = null,
             tint = LocalAccent.current,
             modifier = Modifier.size(20.dp),

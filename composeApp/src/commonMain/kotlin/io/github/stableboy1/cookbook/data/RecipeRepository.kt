@@ -590,6 +590,11 @@ class RecipeRepository(
     /** Called after a backup (or "Later"): the reminder counts from [recipeCount] again. */
     suspend fun setBackupMark(recipeCount: Int) = dao.putSetting(SettingEntity(KEY_BACKUP_MARK, recipeCount.toString()))
 
+    /** When a backup was last saved or sent from this device (ms), or null if never (or before this was kept). */
+    fun observeLastBackup(): Flow<Long?> = dao.observeSetting(KEY_LAST_BACKUP).map { it?.toLongOrNull() }
+
+    suspend fun setLastBackup(millis: Long) = dao.putSetting(SettingEntity(KEY_LAST_BACKUP, millis.toString()))
+
     /** The first time: count from the recipes already there, so a new install isn't nagged at once. */
     suspend fun ensureBackupMark() {
         if (dao.observeSetting(KEY_BACKUP_MARK).first() == null) setBackupMark(recipeCount())
@@ -598,6 +603,8 @@ class RecipeRepository(
     /** Emits whenever a recipe is added, changed or deleted. */
     fun observeChanges(): Flow<Pair<Int, Long>> =
         combine(dao.observeRecipeCount(), dao.observeLastUpdate()) { count, last -> count to last }
+
+    fun observeRecipeCount(): Flow<Int> = dao.observeRecipeCount()
 
     suspend fun recipeCount(): Int = dao.observeRecipeCount().first()
 
@@ -646,6 +653,7 @@ class RecipeRepository(
         private const val KEY_COOKED_PREFIX = "cooked_"
         private const val KEY_CONTINUE_CLOSED = "continue_closed"
         private const val KEY_BACKUP_MARK = "backup_mark"
+        private const val KEY_LAST_BACKUP = "last_backup"
 
         /** Remind about a backup after this many recipes were added since the last one. */
         const val BACKUP_REMINDER_AFTER = 10

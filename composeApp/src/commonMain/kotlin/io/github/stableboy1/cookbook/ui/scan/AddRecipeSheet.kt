@@ -14,9 +14,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Link
-import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Link
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -56,10 +56,10 @@ fun AddRecipeSheet(onType: () -> Unit, onLink: () -> Unit, onScan: () -> Unit, o
                 color = LocalAccent.current,
                 modifier = Modifier.padding(start = 4.dp, bottom = 4.dp),
             )
-            Choice(Icons.Filled.Edit, stringResource(Res.string.add_menu_type), stringResource(Res.string.add_menu_type_hint), onType)
-            Choice(Icons.Filled.Link, stringResource(Res.string.add_menu_link), stringResource(Res.string.add_menu_link_hint), onLink)
+            Choice(Icons.Outlined.Edit, stringResource(Res.string.add_menu_type), stringResource(Res.string.add_menu_type_hint), onType)
+            Choice(Icons.Outlined.Link, stringResource(Res.string.add_menu_link), stringResource(Res.string.add_menu_link_hint), onLink)
             if (canReadPageText) {
-                Choice(Icons.AutoMirrored.Filled.MenuBook, stringResource(Res.string.add_menu_scan), stringResource(Res.string.add_menu_scan_hint), onScan)
+                Choice(Icons.AutoMirrored.Outlined.MenuBook, stringResource(Res.string.add_menu_scan), stringResource(Res.string.add_menu_scan_hint), onScan)
             }
         }
     }

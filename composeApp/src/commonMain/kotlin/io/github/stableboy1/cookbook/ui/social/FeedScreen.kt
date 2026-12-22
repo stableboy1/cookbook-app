@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.ui.text.font.FontWeight
 import io.github.stableboy1.cookbook.resources.chat_view_recipe
 import io.github.stableboy1.cookbook.resources.chats_sent_you
@@ -52,12 +52,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.CloudOff
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.Send
+import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.People
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
@@ -91,9 +91,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.width
 import io.github.stableboy1.cookbook.ui.components.TappablePhoto
 import io.github.stableboy1.cookbook.resources.chat_photo
-import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.material.icons.outlined.PhotoCamera
 import io.github.stableboy1.cookbook.resources.search_clear
-import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.FlowRow
@@ -335,7 +335,7 @@ fun FeedScreen(
                 },
                 navigationIcon = {
                     IconButton(onClick = { if (openChat != null && initialChat == null) chatWith = null else onBack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))
+                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(Res.string.back))
                     }
                 },
                 actions = {
@@ -350,7 +350,7 @@ fun FeedScreen(
                                     ),
                                 ) { Badge { Text(if (unread > 9) "9+" else "$unread") } }
                             }) {
-                                Icon(Icons.Filled.Notifications, contentDescription = stringResource(Res.string.notifications_title))
+                                Icon(Icons.Outlined.Notifications, contentDescription = stringResource(Res.string.notifications_title))
                             }
                         }
                     }
@@ -358,7 +358,7 @@ fun FeedScreen(
                     IconButton(onClick = onFriends) {
                         BadgedBox(badge = { if (requests) Badge() }) {
                             Icon(
-                                Icons.Filled.People,
+                                Icons.Outlined.People,
                                 contentDescription = stringResource(if (requests) Res.string.friends_requests_badge else Res.string.friends_title),
                             )
                         }
@@ -462,7 +462,7 @@ fun FeedScreen(
                                                 selected = true,
                                                 onClick = { tagFilter = null },
                                                 label = { Text("#${hashtag(t)}") },
-                                                trailingIcon = { Icon(Icons.Filled.Close, contentDescription = stringResource(Res.string.search_clear), modifier = Modifier.size(18.dp)) },
+                                                trailingIcon = { Icon(Icons.Outlined.Close, contentDescription = stringResource(Res.string.search_clear), modifier = Modifier.size(18.dp)) },
                                                 modifier = Modifier.padding(start = 4.dp),
                                             )
                                         }
@@ -702,7 +702,7 @@ private fun ChatView(
                 if (viewModel.sending) {
                     CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(22.dp))
                 } else {
-                    Icon(Icons.Filled.PhotoCamera, contentDescription = stringResource(Res.string.chat_photo), tint = LocalAccent.current)
+                    Icon(Icons.Outlined.PhotoCamera, contentDescription = stringResource(Res.string.chat_photo), tint = LocalAccent.current)
                 }
             }
             OutlinedTextField(
@@ -722,7 +722,7 @@ private fun ChatView(
                 },
                 enabled = text.isNotBlank() && !viewModel.sendingText,
             ) {
-                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(Res.string.chat_send), tint = LocalAccent.current)
+                Icon(Icons.AutoMirrored.Outlined.Send, contentDescription = stringResource(Res.string.chat_send), tint = LocalAccent.current)
             }
         }
     }
@@ -776,7 +776,8 @@ private fun Bubble(message: ChatMessage, onLongPress: () -> Unit) {
 /** A longer silence than this in a chat gets a new time. */
 private const val CHAT_PAUSE = 30 * 60_000L
 
-/** A recipe in a chat: a small card, yours on the right. Tap it for the whole recipe. */
+/** A recipe in a chat: a small card, yours on the right. Tap it for the whole recipe, long-press to delete it. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ChatRecipe(
     post: FeedPost,
@@ -792,10 +793,11 @@ private fun ChatRecipe(
         Surface(
             shape = MaterialTheme.shapes.large,
             color = MaterialTheme.colorScheme.surfaceContainerLowest,
-            modifier = Modifier.widthIn(max = 340.dp).fillMaxWidth(0.92f),
+            modifier = Modifier.widthIn(max = 340.dp).fillMaxWidth(0.92f).clip(MaterialTheme.shapes.large)
+                .combinedClickable(onClick = onOpen, onLongClick = onDelete, onLongClickLabel = stringResource(Res.string.delete)),
         ) {
             Column {
-                Row(Modifier.clickable(onClick = onOpen).height(IntrinsicSize.Min)) {
+                Row(Modifier.height(IntrinsicSize.Min)) {
                     if (post.photoUrl != null) {
                         ShimmerImage(post.photoUrl, contentDescription = null, modifier = Modifier.width(104.dp).heightIn(min = 104.dp).fillMaxHeight())
                     }
@@ -819,9 +821,7 @@ private fun ChatRecipe(
                 if (post.caption.isNotBlank()) {
                     Text(post.caption, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 10.dp))
                 }
-                PostActions(post, saving, saved, onSave, onLike, onComments, madeIt = false) {
-                    DeletePostButton(onDelete)
-                }
+                PostActions(post, saving, saved, onSave, onLike, onComments, madeIt = false) {}
             }
         }
     }
@@ -831,7 +831,7 @@ private fun ChatRecipe(
 private fun DeletePostButton(onDelete: () -> Unit) {
     IconButton(onClick = onDelete) {
         Icon(
-            Icons.Filled.Delete,
+            Icons.Outlined.Delete,
             contentDescription = stringResource(Res.string.delete),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(20.dp),
@@ -964,7 +964,7 @@ private fun PostCard(
                         modifier = Modifier.weight(1f, fill = false),
                     )
                     if (post.recipe.vegetarian) VegetarianMark()
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = LocalAccent.current)
+                    Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = LocalAccent.current)
                 }
             }
             if (post.caption.isNotBlank()) {
@@ -1040,7 +1040,7 @@ internal fun OfflineBanner(modifier: Modifier = Modifier) {
         modifier = modifier.fillMaxWidth(),
     ) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(Icons.Filled.CloudOff, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(Icons.Outlined.CloudOff, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(stringResource(Res.string.offline_banner), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }

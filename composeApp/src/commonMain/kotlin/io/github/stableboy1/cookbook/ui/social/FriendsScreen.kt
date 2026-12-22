@@ -5,7 +5,7 @@ import io.github.stableboy1.cookbook.social.UpdateCheck
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.material.icons.automirrored.filled.Chat
+import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.IconButtonDefaults
 import io.github.stableboy1.cookbook.resources.friends_invite_short
@@ -13,7 +13,7 @@ import io.github.stableboy1.cookbook.resources.friends_wants
 import io.github.stableboy1.cookbook.resources.person_message
 import io.github.stableboy1.cookbook.ui.components.readableWidth
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import io.github.stableboy1.cookbook.resources.share_recipes_hint
 import io.github.stableboy1.cookbook.resources.share_recipes_title
 import io.github.stableboy1.cookbook.ui.components.SwitchRow
@@ -32,12 +32,12 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.PersonAdd
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.PersonAdd
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -141,7 +141,7 @@ fun FriendsScreen(
                 title = { Text(stringResource(Res.string.friends_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))
+                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(Res.string.back))
                     }
                 },
                 actions = {
@@ -205,11 +205,11 @@ private fun FriendsContent(
             value = viewModel.query,
             onValueChange = viewModel::search,
             placeholder = { Text(stringResource(Res.string.friends_search)) },
-            leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+            leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
             trailingIcon = if (viewModel.query.isNotEmpty()) {
                 {
                     IconButton(onClick = { viewModel.search("") }) {
-                        Icon(Icons.Filled.Close, contentDescription = stringResource(Res.string.search_clear))
+                        Icon(Icons.Outlined.Close, contentDescription = stringResource(Res.string.search_clear))
                     }
                 }
             } else {
@@ -236,7 +236,7 @@ private fun FriendsContent(
                         isFriend -> Text(stringResource(Res.string.friend_is_friend), color = MaterialTheme.colorScheme.onSurfaceVariant)
                         requested -> Text(stringResource(Res.string.friend_requested), color = MaterialTheme.colorScheme.onSurfaceVariant)
                         else -> Button(onClick = { viewModel.add(person) }, enabled = !viewModel.busy, shape = MaterialTheme.shapes.large) {
-                            Icon(Icons.Filled.PersonAdd, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Outlined.PersonAdd, contentDescription = null, modifier = Modifier.size(18.dp))
                             Text(stringResource(Res.string.friend_add), modifier = Modifier.padding(start = 6.dp))
                         }
                     }
@@ -252,7 +252,7 @@ private fun FriendsContent(
                 ) {
                     PersonRow(person, onClick = { onOpenFriend(person) }, subtitle = stringResource(Res.string.friends_wants)) {
                         IconButton(onClick = { viewModel.remove(person) }, enabled = !viewModel.busy) {
-                            Icon(Icons.Filled.Close, contentDescription = stringResource(Res.string.friend_decline))
+                            Icon(Icons.Outlined.Close, contentDescription = stringResource(Res.string.friend_decline))
                         }
                     }
                     // Below the name, so both fit on a narrow phone.
@@ -281,7 +281,7 @@ private fun FriendsContent(
                     ),
                     modifier = Modifier.size(48.dp),
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = stringResource(Res.string.person_message), modifier = Modifier.size(22.dp))
+                    Icon(Icons.AutoMirrored.Outlined.Chat, contentDescription = stringResource(Res.string.person_message), modifier = Modifier.size(22.dp))
                 }
             }
         }
@@ -292,7 +292,7 @@ private fun FriendsContent(
             friends.suggestions.forEach { person ->
                 PersonRow(person, onClick = { onOpenFriend(person) }) {
                     Button(onClick = { viewModel.add(person) }, enabled = !viewModel.busy, shape = MaterialTheme.shapes.large) {
-                        Icon(Icons.Filled.PersonAdd, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Outlined.PersonAdd, contentDescription = null, modifier = Modifier.size(18.dp))
                         Text(stringResource(Res.string.friend_add), modifier = Modifier.padding(start = 6.dp))
                     }
                 }
@@ -329,7 +329,7 @@ private fun FriendsContent(
                         Text("@${me.username}", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     IconButton(onClick = onProfile) {
-                        Icon(Icons.Filled.Edit, contentDescription = stringResource(Res.string.profile_edit), tint = LocalAccent.current)
+                        Icon(Icons.Outlined.Edit, contentDescription = stringResource(Res.string.profile_edit), tint = LocalAccent.current)
                     }
                 }
                 SwitchRow(
@@ -337,7 +337,7 @@ private fun FriendsContent(
                     subtitle = stringResource(Res.string.share_recipes_hint),
                     checked = me.shareRecipes,
                     onCheckedChange = viewModel::setShareRecipes,
-                    icon = Icons.AutoMirrored.Filled.MenuBook,
+                    icon = Icons.AutoMirrored.Outlined.MenuBook,
                 )
             }
         }
@@ -361,7 +361,7 @@ private fun InviteButton(me: Profile, backup: BackupService) {
         contentPadding = PaddingValues(horizontal = 14.dp),
         modifier = Modifier.padding(end = 12.dp).heightIn(min = 44.dp),
     ) {
-        Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+        Icon(Icons.Outlined.Share, contentDescription = null, modifier = Modifier.size(18.dp))
         Text(stringResource(Res.string.friends_invite_short), modifier = Modifier.padding(start = 8.dp))
     }
 }

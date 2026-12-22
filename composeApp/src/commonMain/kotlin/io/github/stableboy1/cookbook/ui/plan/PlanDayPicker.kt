@@ -11,9 +11,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ChevronLeft
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.outlined.ChevronLeft
+import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
@@ -101,7 +101,7 @@ private fun WeekPicker(repository: RecipeRepository, today: Int, onPick: (Int) -
     val planned by remember(start) { repository.observePlanned(start, start + 6) }.collectAsState(initial = emptyList())
     Row(verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = { start -= 7 }) {
-            Icon(Icons.Filled.ChevronLeft, contentDescription = stringResource(Res.string.plan_previous_week))
+            Icon(Icons.Outlined.ChevronLeft, contentDescription = stringResource(Res.string.plan_previous_week))
         }
         Text(
             stringResource(Res.string.plan_week_of, dayLabel(start, relative = false)),
@@ -109,7 +109,7 @@ private fun WeekPicker(repository: RecipeRepository, today: Int, onPick: (Int) -
             modifier = Modifier.weight(1f),
         )
         IconButton(onClick = { start += 7 }) {
-            Icon(Icons.Filled.ChevronRight, contentDescription = stringResource(Res.string.plan_next_week))
+            Icon(Icons.Outlined.ChevronRight, contentDescription = stringResource(Res.string.plan_next_week))
         }
     }
     for (day in start..start + 6) {
@@ -141,7 +141,7 @@ private fun WeekPicker(repository: RecipeRepository, today: Int, onPick: (Int) -
                         }
                     }
                 }
-                if (!past) Icon(Icons.Filled.Add, contentDescription = stringResource(Res.string.plan_on_day, dayLabel(day)), tint = LocalAccent.current, modifier = Modifier.size(24.dp))
+                if (!past) Icon(Icons.Outlined.Add, contentDescription = stringResource(Res.string.plan_on_day, dayLabel(day)), tint = LocalAccent.current, modifier = Modifier.size(24.dp))
             }
         }
     }

@@ -14,10 +14,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.Logout
-import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.Photo
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.Logout
+import androidx.compose.material.icons.outlined.CameraAlt
+import androidx.compose.material.icons.outlined.Photo
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -105,7 +105,7 @@ fun ProfileScreen(viewModel: SocialViewModel, onBack: () -> Unit) {
                 title = { Text(stringResource(Res.string.profile_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))
+                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(Res.string.back))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
@@ -141,11 +141,11 @@ fun ProfileScreen(viewModel: SocialViewModel, onBack: () -> Unit) {
             Avatar(me.name, me.avatarUrl, size = 112.dp, modifier = Modifier.align(Alignment.CenterHorizontally))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.align(Alignment.CenterHorizontally)) {
                 OutlinedButton(onClick = picker::takePicture, enabled = !viewModel.busy, shape = MaterialTheme.shapes.large) {
-                    Icon(Icons.Filled.CameraAlt, contentDescription = null)
+                    Icon(Icons.Outlined.CameraAlt, contentDescription = null)
                     Text(stringResource(Res.string.photo_take), modifier = Modifier.padding(start = 8.dp))
                 }
                 OutlinedButton(onClick = picker::pickFromGallery, enabled = !viewModel.busy, shape = MaterialTheme.shapes.large) {
-                    Icon(Icons.Filled.Photo, contentDescription = null)
+                    Icon(Icons.Outlined.Photo, contentDescription = null)
                     Text(stringResource(Res.string.photo_from_gallery), modifier = Modifier.padding(start = 8.dp))
                 }
             }
@@ -213,7 +213,7 @@ fun ProfileScreen(viewModel: SocialViewModel, onBack: () -> Unit) {
                 shape = MaterialTheme.shapes.large,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(top = 24.dp),
             ) {
-                Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null)
+                Icon(Icons.AutoMirrored.Outlined.Logout, contentDescription = null)
                 Text(stringResource(Res.string.sign_out), modifier = Modifier.padding(start = 8.dp))
             }
             TextButton(

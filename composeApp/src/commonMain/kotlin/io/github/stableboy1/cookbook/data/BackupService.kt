@@ -1,5 +1,6 @@
 package io.github.stableboy1.cookbook.data
 
+import kotlin.time.Clock
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -85,6 +86,9 @@ class BackupService(private val repository: RecipeRepository) {
         if (recipeId == null) repository.setBackupMark(items.size)
         return ExportData(json.encodeToString(BackupFile.serializer(), BackupFile(recipes = items)), photos, items.size)
     }
+
+    /** Called once the file is saved or handed to another app, so a failed backup doesn't count. */
+    suspend fun backedUp() = repository.setLastBackup(Clock.System.now().toEpochMilliseconds())
 
     /**
      * Adds the recipes from [jsonText]. Recipes whose title was already in the cookbook are

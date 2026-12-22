@@ -1,5 +1,8 @@
 package io.github.stableboy1.cookbook.ui.edit
 
+import io.github.stableboy1.cookbook.ui.components.DifficultyHats
+import io.github.stableboy1.cookbook.ui.components.KitchenIcons
+import androidx.compose.material.icons.outlined.Eco
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.text.TextAutoSize
 import io.github.stableboy1.cookbook.ui.report.showError
@@ -22,16 +25,15 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import io.github.stableboy1.cookbook.ui.components.readableWidth
-import androidx.compose.material.icons.filled.People
-import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.ui.text.input.KeyboardType
 import io.github.stableboy1.cookbook.resources.minutes_label
 import io.github.stableboy1.cookbook.resources.servings_label
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.SwapVert
+import androidx.compose.material.icons.outlined.KeyboardArrowUp
+import androidx.compose.material.icons.outlined.SwapVert
 import io.github.stableboy1.cookbook.resources.move_down
 import io.github.stableboy1.cookbook.resources.move_up
 import io.github.stableboy1.cookbook.resources.reorder
@@ -66,16 +68,16 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Crop
-import androidx.compose.material.icons.filled.ContentPaste
-import androidx.compose.material.icons.filled.PhotoCamera
-import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.ArrowForward
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.ArrowDropDown
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Crop
+import androidx.compose.material.icons.outlined.ContentPaste
+import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
@@ -84,7 +86,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Eco
 import io.github.stableboy1.cookbook.resources.vegetarian
 import io.github.stableboy1.cookbook.ui.components.difficultyLabel
@@ -102,8 +103,8 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.Movie
 import io.github.stableboy1.cookbook.resources.video_cover
 import io.github.stableboy1.cookbook.resources.video_cover_failed
 import io.github.stableboy1.cookbook.resources.video_reading
@@ -131,7 +132,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -278,7 +278,7 @@ fun EditScreen(
                 },
                 navigationIcon = {
                     IconButton(onClick = ::requestClose) {
-                        Icon(Icons.Filled.Close, contentDescription = stringResource(Res.string.close))
+                        Icon(Icons.Outlined.Close, contentDescription = stringResource(Res.string.close))
                     }
                 },
                 actions = {
@@ -427,7 +427,7 @@ private fun SavedTick() {
             modifier = Modifier.size(56.dp).graphicsLayer { scaleX = scale.value; scaleY = scale.value },
         ) {
             Box(contentAlignment = Alignment.Center) {
-                Icon(Icons.Filled.Check, contentDescription = stringResource(Res.string.saved), tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(30.dp))
+                Icon(Icons.Outlined.Check, contentDescription = stringResource(Res.string.saved), tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(30.dp))
             }
         }
     }
@@ -449,7 +449,7 @@ private fun BottomButtons(step: Int, saving: Boolean, saved: Boolean, onBack: ()
         ) {
             if (step > 0) {
                 OutlinedButton(onClick = onBack, modifier = Modifier.weight(1f).height(56.dp)) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
+                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(Res.string.back))
                 }
@@ -460,11 +460,11 @@ private fun BottomButtons(step: Int, saving: Boolean, saved: Boolean, onBack: ()
                 Button(onClick = onNext, modifier = Modifier.weight(1f).height(56.dp)) {
                     Text(stringResource(Res.string.next))
                     Spacer(Modifier.width(8.dp))
-                    Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null)
+                    Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = null)
                 }
             } else {
                 Button(onClick = onSave, enabled = !saving, modifier = Modifier.weight(1f).height(56.dp)) {
-                    Icon(Icons.Filled.Check, contentDescription = null)
+                    Icon(Icons.Outlined.Check, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(Res.string.save))
                 }
@@ -489,7 +489,7 @@ private fun HintWithReorder(hint: String, show: Boolean, reordering: Boolean, on
         Box(Modifier.weight(1f)) { StepHint(hint) }
         if (show || reordering) {
             TextButton(onClick = onToggle) {
-                Icon(if (reordering) Icons.Filled.Check else Icons.Filled.SwapVert, contentDescription = null, modifier = Modifier.size(18.dp))
+                Icon(if (reordering) Icons.Outlined.Check else Icons.Outlined.SwapVert, contentDescription = null, modifier = Modifier.size(18.dp))
                 Text(
                     stringResource(if (reordering) Res.string.reorder_done else Res.string.reorder),
                     modifier = Modifier.padding(start = 6.dp),
@@ -504,10 +504,10 @@ private fun HintWithReorder(hint: String, show: Boolean, reordering: Boolean, on
 private fun MoveButtons(first: Boolean, last: Boolean, onMove: (Int) -> Unit) {
     Column {
         IconButton(onClick = { onMove(-1) }, enabled = !first, modifier = Modifier.size(36.dp)) {
-            Icon(Icons.Filled.KeyboardArrowUp, contentDescription = stringResource(Res.string.move_up))
+            Icon(Icons.Outlined.KeyboardArrowUp, contentDescription = stringResource(Res.string.move_up))
         }
         IconButton(onClick = { onMove(1) }, enabled = !last, modifier = Modifier.size(36.dp)) {
-            Icon(Icons.Filled.KeyboardArrowDown, contentDescription = stringResource(Res.string.move_down))
+            Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = stringResource(Res.string.move_down))
         }
     }
 }
@@ -564,12 +564,12 @@ private fun BasicsStep(viewModel: EditViewModel, onTakePicture: () -> Unit, onPi
                 ) {
                     Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerLowest) {
                         IconButton(onClick = viewModel::adjustPhoto) {
-                            Icon(Icons.Filled.Crop, contentDescription = stringResource(Res.string.photo_adjust_title))
+                            Icon(Icons.Outlined.Crop, contentDescription = stringResource(Res.string.photo_adjust_title))
                         }
                     }
                     Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerLowest) {
                         IconButton(onClick = viewModel::removePhoto) {
-                            Icon(Icons.Filled.Close, contentDescription = stringResource(Res.string.photo_remove))
+                            Icon(Icons.Outlined.Close, contentDescription = stringResource(Res.string.photo_remove))
                         }
                     }
                 }
@@ -584,7 +584,7 @@ private fun BasicsStep(viewModel: EditViewModel, onTakePicture: () -> Unit, onPi
                 if (viewModel.coverLoading) {
                     CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
                 } else {
-                    Icon(Icons.Filled.Image, contentDescription = null)
+                    Icon(Icons.Outlined.Image, contentDescription = null)
                 }
                 Spacer(Modifier.width(8.dp))
                 Text(
@@ -596,12 +596,12 @@ private fun BasicsStep(viewModel: EditViewModel, onTakePicture: () -> Unit, onPi
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Button(onClick = onTakePicture, contentPadding = PaddingValues(horizontal = 12.dp), modifier = Modifier.weight(1f).height(56.dp)) {
-                Icon(Icons.Filled.PhotoCamera, contentDescription = null)
+                Icon(Icons.Outlined.PhotoCamera, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(Res.string.photo_take), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             OutlinedButton(onClick = onPickFromGallery, contentPadding = PaddingValues(horizontal = 12.dp), modifier = Modifier.weight(1f).height(56.dp)) {
-                Icon(Icons.Filled.PhotoLibrary, contentDescription = null)
+                Icon(Icons.Outlined.PhotoLibrary, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(Res.string.photo_from_gallery), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
@@ -655,7 +655,7 @@ private fun VideoCard(viewModel: EditViewModel) {
                 if (status == VideoStatus.READING) {
                     CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
                 } else {
-                    Icon(Icons.Filled.Movie, contentDescription = null)
+                    Icon(Icons.Outlined.Movie, contentDescription = null)
                 }
                 Text(
                     stringResource(
@@ -672,7 +672,7 @@ private fun VideoCard(viewModel: EditViewModel) {
                 )
             }
             TextButton(onClick = { pasting = true }, enabled = status != VideoStatus.READING, modifier = Modifier.align(Alignment.End)) {
-                Icon(Icons.Filled.ContentPaste, contentDescription = null, modifier = Modifier.size(18.dp))
+                Icon(Icons.Outlined.ContentPaste, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(stringResource(Res.string.video_paste))
             }
@@ -804,7 +804,7 @@ private fun IngredientsStep(viewModel: EditViewModel) {
                     )
                 } else {
                     IconButton(onClick = { viewModel.removeIngredient(row.key) }, modifier = Modifier.size(40.dp)) {
-                        Icon(Icons.Filled.Close, contentDescription = stringResource(Res.string.remove))
+                        Icon(Icons.Outlined.Close, contentDescription = stringResource(Res.string.remove))
                     }
                 }
             }
@@ -812,13 +812,13 @@ private fun IngredientsStep(viewModel: EditViewModel) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PillButton(
                 text = stringResource(Res.string.add_ingredient),
-                icon = Icons.Filled.Add,
+                icon = Icons.Outlined.Add,
                 onClick = viewModel::addIngredient,
                 modifier = Modifier.weight(1f),
             )
             PillButton(
                 text = stringResource(Res.string.paste_list),
-                icon = Icons.Filled.ContentPaste,
+                icon = Icons.Outlined.ContentPaste,
                 onClick = { pasting = true },
                 modifier = Modifier.weight(1f),
             )
@@ -851,7 +851,7 @@ private fun UnitPicker(unit: String, onUnit: (String) -> Unit, modifier: Modifie
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
+            Icon(Icons.Outlined.ArrowDropDown, contentDescription = null)
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             DropdownMenuItem(
@@ -886,7 +886,7 @@ private fun ExtraInfoStep(viewModel: EditViewModel) {
                 value = viewModel.servings,
                 onValueChange = viewModel::updateServings,
                 label = { Text(stringResource(Res.string.servings_label)) },
-                leadingIcon = { Icon(Icons.Filled.People, contentDescription = null) },
+                leadingIcon = { Icon(KitchenIcons.Plate, contentDescription = null) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
                 colors = fieldColors(),
@@ -897,7 +897,7 @@ private fun ExtraInfoStep(viewModel: EditViewModel) {
                 value = viewModel.minutes,
                 onValueChange = viewModel::updateMinutes,
                 label = { Text(stringResource(Res.string.minutes_label)) },
-                leadingIcon = { Icon(Icons.Filled.Schedule, contentDescription = null) },
+                leadingIcon = { Icon(Icons.Outlined.Schedule, contentDescription = null) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
                 colors = fieldColors(),
@@ -917,7 +917,7 @@ private fun ExtraInfoStep(viewModel: EditViewModel) {
                 selected = viewModel.vegetarian,
                 onClick = { viewModel.updateVegetarian(!viewModel.vegetarian) },
                 label = { Text(stringResource(Res.string.vegetarian)) },
-                leadingIcon = { Icon(Icons.Filled.Eco, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) },
+                leadingIcon = { Icon(Icons.Outlined.Eco, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) },
                 colors = colors,
                 modifier = Modifier.height(44.dp),
             )
@@ -926,9 +926,7 @@ private fun ExtraInfoStep(viewModel: EditViewModel) {
                     selected = viewModel.difficulty == level,
                     onClick = { viewModel.updateDifficulty(level) },
                     label = { Text(stringResource(difficultyLabel(level)!!)) },
-                    leadingIcon = if (level == 1) {
-                        { Icon(Icons.Filled.BarChart, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
-                    } else null,
+                    leadingIcon = { DifficultyHats(level) },
                     colors = colors,
                     modifier = Modifier.height(44.dp),
                 )
@@ -1036,14 +1034,14 @@ private fun StepsStep(viewModel: EditViewModel) {
                         onClick = { viewModel.removeStep(row.key) },
                         modifier = Modifier.padding(top = 8.dp).size(40.dp),
                     ) {
-                        Icon(Icons.Filled.Close, contentDescription = stringResource(Res.string.remove))
+                        Icon(Icons.Outlined.Close, contentDescription = stringResource(Res.string.remove))
                     }
                 }
             }
         } }
         PillButton(
             text = stringResource(Res.string.add_step),
-            icon = Icons.Filled.Add,
+            icon = Icons.Outlined.Add,
             onClick = viewModel::addStep,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -1084,7 +1082,7 @@ private fun TagsStep(viewModel: EditViewModel) {
                         label = { Text(tag) },
                         trailingIcon = {
                             Icon(
-                                Icons.Filled.Close,
+                                Icons.Outlined.Close,
                                 contentDescription = stringResource(Res.string.remove),
                                 modifier = Modifier.size(InputChipDefaults.IconSize),
                             )
@@ -1109,7 +1107,7 @@ private fun TagsStep(viewModel: EditViewModel) {
             keyboardActions = KeyboardActions(onDone = { viewModel.addTag(viewModel.tagInput) }),
             trailingIcon = {
                 IconButton(onClick = { viewModel.addTag(viewModel.tagInput) }, enabled = input.isNotEmpty()) {
-                    Icon(Icons.Filled.Add, contentDescription = stringResource(Res.string.add_tag))
+                    Icon(Icons.Outlined.Add, contentDescription = stringResource(Res.string.add_tag))
                 }
             },
             colors = fieldColors(),
@@ -1132,7 +1130,7 @@ private fun TagsStep(viewModel: EditViewModel) {
                             onClick = { viewModel.addTag(tag) },
                             label = { Text(tag) },
                             leadingIcon = {
-                                Icon(Icons.Filled.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp), tint = LocalAccent.current)
+                                Icon(Icons.Outlined.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp), tint = LocalAccent.current)
                             },
                             border = BorderStroke(1.dp, LocalAccent.current),
                             modifier = Modifier.popIn(true).height(40.dp),
@@ -1157,7 +1155,7 @@ private fun TagsStep(viewModel: EditViewModel) {
                         onClick = { viewModel.addTag(tag) },
                         label = { Text(tag) },
                         leadingIcon = {
-                            Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                         },
                         modifier = Modifier.height(40.dp),
                     )
@@ -1175,7 +1173,7 @@ private fun ModeChip(label: String, selected: Boolean, onClick: () -> Unit) {
         onClick = onClick,
         label = { Text(label) },
         leadingIcon = if (selected) {
-            { Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
+            { Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
         } else {
             null
         },

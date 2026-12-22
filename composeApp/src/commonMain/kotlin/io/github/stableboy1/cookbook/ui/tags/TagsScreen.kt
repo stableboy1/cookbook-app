@@ -15,9 +15,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -73,7 +73,7 @@ fun TagsScreen(viewModel: TagsViewModel, onBack: () -> Unit) {
                 title = { Text(stringResource(Res.string.tags_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))
+                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(Res.string.back))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
@@ -150,10 +150,10 @@ private fun TagRow(tag: TagUsage, onRename: () -> Unit, onDelete: () -> Unit) {
                 )
             }
             IconButton(onClick = onRename) {
-                Icon(Icons.Filled.Edit, contentDescription = stringResource(Res.string.rename), tint = LocalAccent.current)
+                Icon(Icons.Outlined.Edit, contentDescription = stringResource(Res.string.rename), tint = LocalAccent.current)
             }
             IconButton(onClick = onDelete) {
-                Icon(Icons.Filled.Delete, contentDescription = stringResource(Res.string.delete))
+                Icon(Icons.Outlined.Delete, contentDescription = stringResource(Res.string.delete))
             }
         }
     }

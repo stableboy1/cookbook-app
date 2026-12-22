@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -72,7 +72,7 @@ internal fun StepText(original: String, onTime: (Int) -> Unit, style: TextStyle,
     }
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     val icon = InlineTextContent(Placeholder(1.em, 1.em, PlaceholderVerticalAlign.TextCenter)) {
-        Icon(Icons.Filled.Timer, contentDescription = null, tint = accent, modifier = Modifier.fillMaxSize())
+        Icon(Icons.Outlined.Timer, contentDescription = null, tint = accent, modifier = Modifier.fillMaxSize())
     }
     Text(
         annotated,

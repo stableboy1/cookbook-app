@@ -15,11 +15,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Forum
-import androidx.compose.material.icons.filled.Groups
-import androidx.compose.material.icons.filled.PhotoCamera
-import androidx.compose.material.icons.filled.RamenDining
-import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.outlined.Forum
+import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.compose.material.icons.outlined.RamenDining
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -59,9 +59,9 @@ internal fun SocialWelcome(onCreate: () -> Unit, onSignIn: () -> Unit, modifier:
     ) {
         // Three friends around a steaming bowl.
         Box(Modifier.padding(top = 24.dp).size(width = 200.dp, height = 120.dp), contentAlignment = Alignment.Center) {
-            Bubble(Icons.Filled.Groups, MaterialTheme.colorScheme.secondaryContainer, Modifier.offset(x = (-62).dp, y = 14.dp).size(64.dp))
-            Bubble(Icons.Filled.Forum, MaterialTheme.colorScheme.tertiaryContainer, Modifier.offset(x = 62.dp, y = 14.dp).size(64.dp))
-            Bubble(Icons.Filled.RamenDining, MaterialTheme.colorScheme.primary, Modifier.size(104.dp), tint = MaterialTheme.colorScheme.onPrimary)
+            Bubble(Icons.Outlined.Groups, MaterialTheme.colorScheme.secondaryContainer, Modifier.offset(x = (-62).dp, y = 14.dp).size(64.dp))
+            Bubble(Icons.Outlined.Forum, MaterialTheme.colorScheme.tertiaryContainer, Modifier.offset(x = 62.dp, y = 14.dp).size(64.dp))
+            Bubble(Icons.Outlined.RamenDining, MaterialTheme.colorScheme.primary, Modifier.size(104.dp), tint = MaterialTheme.colorScheme.onPrimary)
         }
         Text(
             stringResource(Res.string.welcome_social_title),
@@ -76,10 +76,10 @@ internal fun SocialWelcome(onCreate: () -> Unit, onSignIn: () -> Unit, modifier:
             textAlign = TextAlign.Center,
         )
         Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-            Point(Icons.Filled.PhotoCamera, Res.string.welcome_social_photos)
-            Point(Icons.Filled.RamenDining, Res.string.welcome_social_swap)
-            Point(Icons.Filled.Forum, Res.string.welcome_social_chat)
-            Point(Icons.Filled.Lock, Res.string.welcome_social_private)
+            Point(Icons.Outlined.PhotoCamera, Res.string.welcome_social_photos)
+            Point(Icons.Outlined.RamenDining, Res.string.welcome_social_swap)
+            Point(Icons.Outlined.Forum, Res.string.welcome_social_chat)
+            Point(Icons.Outlined.Lock, Res.string.welcome_social_private)
         }
         Button(onClick = onCreate, shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
             Text(stringResource(Res.string.welcome_social_create), style = MaterialTheme.typography.titleMedium)

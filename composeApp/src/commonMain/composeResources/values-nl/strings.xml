@@ -33,8 +33,6 @@
     <string name="home_no_results">Geen recepten gevonden.</string>
     <string name="clear_filter">Zoekopdracht en filter wissen</string>
     <string name="menu_manage_tags">Tags beheren</string>
-    <string name="menu_export">Recepten exporteren</string>
-    <string name="menu_import">Recepten importeren</string>
     <plurals name="export_done">
         <item quantity="one">%1$d recept geëxporteerd</item>
         <item quantity="other">%1$d recepten geëxporteerd</item>
@@ -47,30 +45,21 @@
     <string name="import_done_skipped">%1$d recepten geïmporteerd, %2$d overgeslagen die al in je kookboek staan</string>
     <string name="import_failed">Dit bestand kan niet geïmporteerd worden. Kies een .zip- of .json-bestand van het kookboek.</string>
     <string name="clear_tags">Tags wissen</string>
-    <string name="menu_sort">Recepten sorteren</string>
-    <string name="sort_favorites_first">Favorieten eerst</string>
-    <string name="sort_newest_first">Nieuwste eerst</string>
+    <string name="menu_sort">Eerst tonen</string>
+    <string name="sort_favorites_first">Favorieten</string>
+    <string name="sort_newest_first">Nieuwste</string>
     <string name="sort_a_to_z">A tot Z</string>
 
     <!-- Settings -->
     <string name="settings_title">Instellingen</string>
-    <string name="settings_appearance">Weergave</string>
-    <string name="settings_appearance_hint">Hoe de app eruitziet.</string>
     <string name="theme_light">Licht</string>
     <string name="theme_dark">Donker</string>
-    <string name="theme_system">Zoals mijn telefoon</string>
-    <string name="settings_cooking">Tijdens het koken</string>
+    <string name="theme_system">Telefoon</string>
     <string name="keep_screen_on">Scherm aan laten</string>
     <string name="keep_screen_on_hint">Alleen zolang een recept open staat</string>
     <string name="settings_language">Taal</string>
-    <string name="settings_recipes">Recepten &amp; tags</string>
-    <string name="manage_tags_hint">Hernoemen, samenvoegen of verwijderen</string>
-    <string name="export_hint">Bewaar een back-up met foto’s</string>
-    <string name="share_backup">Back-up delen</string>
-    <string name="share_backup_hint">Stuur een back-up per mail of naar Drive</string>
-    <string name="import_hint">Uit een back-upbestand van Yummi</string>
     <string name="backup_share_subject">Back-up van Yummi</string>
-    <string name="backup_share_body">Een back-up van %1$d recepten, met foto’s. Terugzetten: open de app, Instellingen, Recepten importeren, en kies dit bestand.</string>
+    <string name="backup_share_body">Een back-up van %1$d recepten, met foto’s. Terugzetten: open de app, Instellingen, Back-up terugzetten, en kies dit bestand.</string>
     <string name="share_chooser_backup">Back-up sturen via</string>
     <string name="app_version">Yummi · versie %1$s</string>
 
@@ -207,9 +196,7 @@
     <string name="discard">Weggooien</string>
     <string name="keep_editing">Verder bewerken</string>
     <!-- Vrienden en account -->
-    <string name="settings_friends">Vrienden</string>
     <string name="friends_row">Account en vrienden</string>
-    <string name="friends_row_hint">Je account, vrienden en vriendschapsverzoeken</string>
     <string name="friends_title">Vrienden</string>
     <string name="friends_requests_badge">Vrienden (nieuwe verzoeken)</string>
     <string name="account_signed_out_hint">Maak een account om recepten met vrienden te delen. Je eigen kookboek blijft op deze telefoon.</string>
@@ -400,12 +387,11 @@
     <string name="collections_all">Alle recepten</string>
     <string name="continue_with">Verder met</string>
     <string name="filter_button">Filter</string>
-    <string name="filter_title">Recepten filteren</string>
+    <string name="filter_title">Filteren en sorteren</string>
     <string name="filter_rating">Mijn score</string>
     <string name="filter_rating_min">%1$d★ en meer</string>
     <string name="filter_tags">Tags</string>
     <string name="filter_tags_search">Zoek een tag</string>
-    <string name="filter_show">Toon recepten (%1$d)</string>
     <string name="clear_filters">Filters wissen</string>
     <string name="sort_best_rated">Beste score</string>
     <string name="plan_button">Plannen</string>
@@ -443,7 +429,6 @@
     <string name="wheel_start_day">Welke dag eerst?</string>
     <string name="wheel_next_monday">Volgende maandag</string>
     <string name="wheel_pick_date">Kies een datum</string>
-    <string name="plan_spin_card">Geen idee wat te koken? Draai aan het rad</string>
     <string name="plan_moving">Tik op een dag om %1$s te verplaatsen, of op een ander recept om ze te wisselen.</string>
     <string name="notifications_title">Meldingen</string>
     <string name="notifications_empty">Nog niets. Likes, reacties, vriendschapsverzoeken en gedeelde recepten verschijnen hier.</string>
@@ -482,7 +467,7 @@
     <string name="filter_time_30">Tot 30 min</string>
     <string name="filter_time_60">Tot 1 uur</string>
     <string name="filter_time_long">Meer dan 1 uur</string>
-    <string name="sort_quickest">Snelste eerst</string>
+    <string name="sort_quickest">Snelste</string>
     <string name="metric_toggle">Metrisch</string>
     <string name="converter_title">Eenheden omzetten</string>
     <string name="converter_hint">Cups, ounces, pounds en °F naar metrisch</string>
@@ -544,7 +529,6 @@
     <string name="update_available_body">Build %1$d is klaar (jij hebt build %2$d). Download hem en open het bestand om de update te installeren. Je recepten blijven bewaard.</string>
     <string name="update_download">Downloaden</string>
     <string name="update_later">Later</string>
-    <string name="text_size_hint">Tekstgrootte op de receptpagina en in kookmodus</string>
     <string name="text_size_small">Kleiner</string>
     <string name="text_size_normal">Normaal</string>
     <string name="text_size_large">Groter</string>
@@ -562,7 +546,6 @@
     <string name="welcome_next">Volgende</string>
     <string name="welcome_done">Aan de slag</string>
     <string name="welcome_row">Welkomstrondleiding</string>
-    <string name="welcome_row_hint">De korte uitleg over wat de app kan</string>
     <!-- Push notifications -->
     <string name="push_title">Meldingen op dit toestel</string>
     <string name="push_hint">Likes, reacties, vriendschapsverzoeken en berichten, ook als de app dicht is</string>
@@ -611,7 +594,6 @@
     <string name="report_mark_done">Opgelost</string>
     <string name="report_mark_open">Weer openen</string>
     <string name="report_delete">Verwijderen</string>
-    <string name="settings_help">Hulp</string>
     <string name="photo_close">Foto sluiten</string>
     <string name="whats_new_title">Nieuw in Yummi</string>
     <string name="whats_new_ok">Begrepen</string>
@@ -745,4 +727,60 @@
     <string name="scan_use_photo">Pagina als foto gebruiken</string>
     <string name="scan_use_photo_hint">De eerste pagina wordt de foto van het recept</string>
     <string name="scan_fill_in">Recept invullen</string>
+
+    <!-- Ease of use: number of people, cooking mode, filter, settings -->
+    <plurals name="servings_for">
+        <item quantity="one">Voor %1$s persoon</item>
+        <item quantity="other">Voor %1$s personen</item>
+    </plurals>
+    <string name="servings_written">Het recept is geschreven voor %1$d.</string>
+    <string name="servings_back">Terug naar %1$d</string>
+    <string name="servings_fewer">Minder personen</string>
+    <string name="servings_more">Meer personen</string>
+    <string name="shopping_add_recipe_for">Op boodschappenlijst, voor %1$d</string>
+    <string name="cook_next_step">Volgende stap</string>
+    <string name="cook_last_step">Dit is de laatste stap</string>
+    <string name="cook_timer_hint">Loopt door als je verdergaat</string>
+    <string name="cook_timer_started">Gestart</string>
+    <string name="filter_time_longer">Langer</string>
+    <plurals name="filter_show_count">
+        <item quantity="one">Toon %1$d recept</item>
+        <item quantity="other">Toon %1$d recepten</item>
+    </plurals>
+    <string name="plan_tap_to_add">Tik om iets te plannen</string>
+    <string name="plan_add_another">Nog een recept toevoegen</string>
+    <plurals name="backup_recipes_here">
+        <item quantity="one">%1$d recept, alleen op dit toestel</item>
+        <item quantity="other">%1$d recepten, alleen op dit toestel</item>
+    </plurals>
+    <string name="backup_none_yet">Maak een back-up, dan zijn ze veilig</string>
+    <string name="backup_last_today">Laatste back-up: vandaag</string>
+    <plurals name="backup_last_days">
+        <item quantity="one">Laatste back-up: gisteren</item>
+        <item quantity="other">Laatste back-up: %1$d dagen geleden</item>
+    </plurals>
+    <plurals name="backup_last_weeks">
+        <item quantity="one">Laatste back-up: %1$d week geleden</item>
+        <item quantity="other">Laatste back-up: %1$d weken geleden</item>
+    </plurals>
+    <string name="backup_make">Nu back-uppen</string>
+    <string name="backup_restore">Back-up terugzetten</string>
+    <string name="backup_send">Stuur een back-up per mail of naar Drive</string>
+    <string name="settings_you">Jij en de app</string>
+    <string name="settings_look">Uiterlijk</string>
+    <string name="settings_text_size">Tekstgrootte</string>
+    <string name="settings_notifications">Meldingen</string>
+    <string name="settings_cook_recipes">Koken en recepten</string>
+    <string name="settings_timer_screen">Timer en scherm</string>
+    <string name="settings_timer_screen_hint">Geluid, trillen, scherm aan laten</string>
+    <string name="settings_units">Eenheden</string>
+    <string name="settings_units_hint">Boodschappenlijst in metrisch, omzetten</string>
+    <string name="settings_bring_in">Recepten binnenhalen</string>
+    <string name="settings_bring_in_hint">Uit een andere app of van een webpagina</string>
+    <string name="rating_tap">Tik voor je score</string>
+    <string name="rating_of">%1$d van 5</string>
+    <string name="shopping_to_list">Op lijst</string>
+    <string name="shopping_added_for">Op je boodschappenlijst, voor %1$d</string>
+    <string name="collection_one">Collectie</string>
+    <string name="photo_view">Foto bekijken</string>
 </resources>

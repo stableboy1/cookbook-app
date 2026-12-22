@@ -31,8 +31,6 @@
     <string name="home_no_results">No recipes match.</string>
     <string name="clear_filter">Clear search and filter</string>
     <string name="menu_manage_tags">Manage tags</string>
-    <string name="menu_export">Export recipes</string>
-    <string name="menu_import">Import recipes</string>
     <plurals name="export_done">
         <item quantity="one">Exported %1$d recipe</item>
         <item quantity="other">Exported %1$d recipes</item>
@@ -45,33 +43,24 @@
     <string name="import_done_skipped">Imported %1$d recipes, skipped %2$d already in your cookbook</string>
     <string name="import_failed">Couldn’t import that file. Choose a cookbook .zip or .json file.</string>
     <string name="clear_tags">Clear tags</string>
-    <string name="menu_sort">Sort recipes</string>
-    <string name="sort_favorites_first">Favorites first</string>
-    <string name="sort_newest_first">Newest first</string>
+    <string name="menu_sort">Show first</string>
+    <string name="sort_favorites_first">Favorites</string>
+    <string name="sort_newest_first">Newest</string>
     <string name="sort_a_to_z">A to Z</string>
 
     <!-- Settings -->
     <string name="settings_title">Settings</string>
-    <string name="settings_appearance">Appearance</string>
-    <string name="settings_appearance_hint">How the app looks.</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
-    <string name="theme_system">Like my phone</string>
-    <string name="settings_cooking">While cooking</string>
+    <string name="theme_system">Phone</string>
     <string name="keep_screen_on">Keep screen on</string>
     <string name="keep_screen_on_hint">Only while a recipe page is open</string>
     <string name="settings_language">Language</string>
     <!-- Each language in its own words: not translated. -->
     <string name="language_english">English</string>
     <string name="language_dutch">Nederlands</string>
-    <string name="settings_recipes">Recipes &amp; tags</string>
-    <string name="manage_tags_hint">Rename, merge or delete</string>
-    <string name="export_hint">Save a backup file with photos</string>
-    <string name="share_backup">Share backup</string>
-    <string name="share_backup_hint">Send a backup by mail or to Drive</string>
-    <string name="import_hint">From a Yummi backup file</string>
     <string name="backup_share_subject">Backup of Yummi</string>
-    <string name="backup_share_body">A backup of %1$d recipes, with photos. To restore it: open the app, Settings, Import recipes, and choose this file.</string>
+    <string name="backup_share_body">A backup of %1$d recipes, with photos. To restore it: open the app, Settings, Put back a backup, and choose this file.</string>
     <string name="share_chooser_backup">Send backup via</string>
     <string name="app_version">Yummi · version %1$s</string>
 
@@ -209,9 +198,7 @@
     <string name="discard">Discard</string>
     <string name="keep_editing">Keep editing</string>
     <!-- Friends and account -->
-    <string name="settings_friends">Friends</string>
     <string name="friends_row">Account and friends</string>
-    <string name="friends_row_hint">Your account, friends and friend requests</string>
     <string name="friends_title">Friends</string>
     <string name="friends_requests_badge">Friends (new requests)</string>
     <string name="account_signed_out_hint">Create an account to share recipes with friends. Your own cookbook stays on this phone.</string>
@@ -402,12 +389,11 @@
     <string name="collections_all">All recipes</string>
     <string name="continue_with">Continue with</string>
     <string name="filter_button">Filter</string>
-    <string name="filter_title">Filter recipes</string>
+    <string name="filter_title">Filter and sort</string>
     <string name="filter_rating">My rating</string>
     <string name="filter_rating_min">%1$d★ and up</string>
     <string name="filter_tags">Tags</string>
     <string name="filter_tags_search">Find a tag</string>
-    <string name="filter_show">Show recipes (%1$d)</string>
     <string name="clear_filters">Clear filters</string>
     <string name="sort_best_rated">Best rated</string>
     <string name="plan_button">Plan</string>
@@ -445,7 +431,6 @@
     <string name="wheel_start_day">Which day comes first?</string>
     <string name="wheel_next_monday">Next Monday</string>
     <string name="wheel_pick_date">Pick a date</string>
-    <string name="plan_spin_card">Not sure what to cook? Spin the wheel</string>
     <string name="plan_moving">Tap a day to move %1$s there, or another recipe to swap them.</string>
     <string name="notifications_title">Notifications</string>
     <string name="notifications_empty">Nothing yet. Likes, comments, friend requests and shared recipes show up here.</string>
@@ -484,7 +469,7 @@
     <string name="filter_time_30">Up to 30 min</string>
     <string name="filter_time_60">Up to 1 hour</string>
     <string name="filter_time_long">Over 1 hour</string>
-    <string name="sort_quickest">Quickest first</string>
+    <string name="sort_quickest">Quickest</string>
     <string name="metric_toggle">Metric</string>
     <string name="converter_title">Unit converter</string>
     <string name="converter_hint">Cups, ounces, pounds and °F to metric</string>
@@ -546,7 +531,6 @@
     <string name="update_available_body">Build %1$d is ready (you have build %2$d). Download it, then open the file to install the update. Your recipes stay.</string>
     <string name="update_download">Download</string>
     <string name="update_later">Later</string>
-    <string name="text_size_hint">Text size on the recipe page and in cooking mode</string>
     <string name="text_size_small">Smaller</string>
     <string name="text_size_normal">Normal</string>
     <string name="text_size_large">Larger</string>
@@ -564,7 +548,6 @@
     <string name="welcome_next">Next</string>
     <string name="welcome_done">Let’s cook</string>
     <string name="welcome_row">Welcome tour</string>
-    <string name="welcome_row_hint">The short intro to what the app can do</string>
     <!-- Push notifications -->
     <string name="push_title">Notifications on this device</string>
     <string name="push_hint">Likes, comments, friend requests and messages, also when the app is closed</string>
@@ -613,7 +596,6 @@
     <string name="report_mark_done">Done</string>
     <string name="report_mark_open">Open again</string>
     <string name="report_delete">Delete</string>
-    <string name="settings_help">Help</string>
     <string name="photo_close">Close photo</string>
     <string name="whats_new_title">What’s new in Yummi</string>
     <string name="whats_new_ok">Got it</string>
@@ -747,4 +729,60 @@
     <string name="scan_use_photo">Use page as photo</string>
     <string name="scan_use_photo_hint">The first page becomes the recipe photo</string>
     <string name="scan_fill_in">Fill in recipe</string>
+
+    <!-- Ease of use: number of people, cooking mode, filter, settings -->
+    <plurals name="servings_for">
+        <item quantity="one">For %1$s person</item>
+        <item quantity="other">For %1$s people</item>
+    </plurals>
+    <string name="servings_written">The recipe is written for %1$d.</string>
+    <string name="servings_back">Back to %1$d</string>
+    <string name="servings_fewer">Fewer people</string>
+    <string name="servings_more">More people</string>
+    <string name="shopping_add_recipe_for">Add to shopping list, for %1$d</string>
+    <string name="cook_next_step">Next step</string>
+    <string name="cook_last_step">This is the last step</string>
+    <string name="cook_timer_hint">Keeps going if you go on</string>
+    <string name="cook_timer_started">Started</string>
+    <string name="filter_time_longer">Longer</string>
+    <plurals name="filter_show_count">
+        <item quantity="one">Show %1$d recipe</item>
+        <item quantity="other">Show %1$d recipes</item>
+    </plurals>
+    <string name="plan_tap_to_add">Tap to plan something</string>
+    <string name="plan_add_another">Add another recipe</string>
+    <plurals name="backup_recipes_here">
+        <item quantity="one">%1$d recipe, only on this device</item>
+        <item quantity="other">%1$d recipes, only on this device</item>
+    </plurals>
+    <string name="backup_none_yet">Make a backup, then they’re safe</string>
+    <string name="backup_last_today">Last backup: today</string>
+    <plurals name="backup_last_days">
+        <item quantity="one">Last backup: yesterday</item>
+        <item quantity="other">Last backup: %1$d days ago</item>
+    </plurals>
+    <plurals name="backup_last_weeks">
+        <item quantity="one">Last backup: %1$d week ago</item>
+        <item quantity="other">Last backup: %1$d weeks ago</item>
+    </plurals>
+    <string name="backup_make">Back up now</string>
+    <string name="backup_restore">Put back a backup</string>
+    <string name="backup_send">Send a backup by mail or to Drive</string>
+    <string name="settings_you">You and the app</string>
+    <string name="settings_look">Look</string>
+    <string name="settings_text_size">Text size</string>
+    <string name="settings_notifications">Notifications</string>
+    <string name="settings_cook_recipes">Cooking and recipes</string>
+    <string name="settings_timer_screen">Timer and screen</string>
+    <string name="settings_timer_screen_hint">Sound, vibrate, keep the screen on</string>
+    <string name="settings_units">Units</string>
+    <string name="settings_units_hint">Shopping list in metric, converter</string>
+    <string name="settings_bring_in">Bring in recipes</string>
+    <string name="settings_bring_in_hint">From another app or a web page</string>
+    <string name="rating_tap">Tap to rate</string>
+    <string name="rating_of">%1$d out of 5</string>
+    <string name="shopping_to_list">To list</string>
+    <string name="shopping_added_for">On your shopping list, for %1$d</string>
+    <string name="collection_one">Collection</string>
+    <string name="photo_view">View photo</string>
 </resources>

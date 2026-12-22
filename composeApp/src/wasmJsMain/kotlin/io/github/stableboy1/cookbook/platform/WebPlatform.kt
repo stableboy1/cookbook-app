@@ -117,7 +117,8 @@ actual fun rememberBackupLauncher(service: BackupService, onResult: (BackupResul
                     val result = try {
                         val data = service.export()
                         val outcome = saveBackupJs(backupFileName(), data.json, photosJson(data), preferShare).text()
-                        if (outcome == null) BackupResult.ExportFailed else BackupResult.Exported(data.recipeCount)
+                        if (outcome == "cancelled") return@launch
+                        if (outcome == null) BackupResult.ExportFailed else BackupResult.Exported(data.recipeCount).also { service.backedUp() }
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {

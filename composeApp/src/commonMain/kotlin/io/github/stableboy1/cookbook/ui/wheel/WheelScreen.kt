@@ -1,5 +1,8 @@
 package io.github.stableboy1.cookbook.ui.wheel
 
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.StarOutline
+import androidx.compose.material.icons.outlined.Eco
 import androidx.compose.animation.AnimatedVisibility
 import io.github.stableboy1.cookbook.ui.components.readableWidth
 import androidx.compose.animation.core.Animatable
@@ -10,7 +13,6 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -30,16 +32,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.filled.Eco
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Remove
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -76,12 +76,10 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.stableboy1.cookbook.data.RecipeSummary
 import io.github.stableboy1.cookbook.platform.todayEpochDay
@@ -120,7 +118,7 @@ import io.github.stableboy1.cookbook.ui.plan.PlanDayDialog
 import io.github.stableboy1.cookbook.ui.theme.LocalAccent
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import androidx.compose.material.icons.filled.FastForward
+import androidx.compose.material.icons.outlined.FastForward
 import io.github.stableboy1.cookbook.resources.wheel_skip
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.min
@@ -213,7 +211,7 @@ fun WheelScreen(
                 title = { Text(stringResource(Res.string.wheel_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))
+                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(Res.string.back))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
@@ -233,16 +231,16 @@ fun WheelScreen(
         ) {
             Text(stringResource(Res.string.wheel_only), color = MaterialTheme.colorScheme.onSurfaceVariant)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                ChoiceChip(choices.vegetarian, stringResource(Res.string.vegetarian), Icons.Filled.Eco, !busy) {
+                ChoiceChip(choices.vegetarian, stringResource(Res.string.vegetarian), Icons.Outlined.Eco, !busy) {
                     viewModel.update(choices.copy(vegetarian = !choices.vegetarian))
                 }
-                ChoiceChip(choices.quick, stringResource(Res.string.wheel_quick), Icons.Filled.Schedule, !busy) {
+                ChoiceChip(choices.quick, stringResource(Res.string.wheel_quick), Icons.Outlined.Schedule, !busy) {
                     viewModel.update(choices.copy(quick = !choices.quick))
                 }
-                ChoiceChip(choices.topRated, stringResource(Res.string.filter_rating_min, 4), Icons.Filled.Star, !busy) {
+                ChoiceChip(choices.topRated, stringResource(Res.string.filter_rating_min, 4), Icons.Outlined.StarOutline, !busy) {
                     viewModel.update(choices.copy(topRated = !choices.topRated))
                 }
-                ChoiceChip(choices.favorites, stringResource(Res.string.filter_favorites), Icons.Filled.Favorite, !busy) {
+                ChoiceChip(choices.favorites, stringResource(Res.string.filter_favorites), Icons.Outlined.FavoriteBorder, !busy) {
                     viewModel.update(choices.copy(favorites = !choices.favorites))
                 }
             }
@@ -254,11 +252,11 @@ fun WheelScreen(
                 ChoiceChip(viewModel.count == 7, stringResource(Res.string.wheel_count_days, 7), null, !busy) { viewModel.chooseCount(7) }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = { viewModel.chooseCount(viewModel.count - 1) }, enabled = !busy && viewModel.count > 1) {
-                        Icon(Icons.Filled.Remove, contentDescription = stringResource(Res.string.wheel_less))
+                        Icon(Icons.Outlined.Remove, contentDescription = stringResource(Res.string.wheel_less))
                     }
                     Text("${viewModel.count}", style = MaterialTheme.typography.titleMedium, modifier = Modifier.widthIn(min = 24.dp))
                     IconButton(onClick = { viewModel.chooseCount(viewModel.count + 1) }, enabled = !busy && viewModel.count < 14) {
-                        Icon(Icons.Filled.Add, contentDescription = stringResource(Res.string.wheel_more))
+                        Icon(Icons.Outlined.Add, contentDescription = stringResource(Res.string.wheel_more))
                     }
                 }
             }
@@ -282,7 +280,7 @@ fun WheelScreen(
                     shape = CircleShape,
                     modifier = Modifier.align(Alignment.CenterHorizontally).heightIn(min = 56.dp).widthIn(min = 180.dp),
                 ) {
-                    Icon(Icons.Filled.FastForward, contentDescription = null)
+                    Icon(Icons.Outlined.FastForward, contentDescription = null)
                     Text(stringResource(Res.string.wheel_skip), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 8.dp))
                 }
             } else {
@@ -325,7 +323,7 @@ fun WheelScreen(
                         shape = MaterialTheme.shapes.large,
                         modifier = Modifier.fillMaxWidth().height(56.dp),
                     ) {
-                        Icon(Icons.Filled.CalendarMonth, contentDescription = null)
+                        Icon(Icons.Outlined.CalendarMonth, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
                         Text(stringResource(Res.string.wheel_add_to_plan))
                     }
@@ -493,10 +491,10 @@ private fun ResultRow(
                 )
                 if (recipe.vegetarian) VegetarianMark(Modifier.padding(horizontal = 6.dp), size = 18.dp)
                 IconButton(onClick = onReroll, enabled = enabled) {
-                    Icon(Icons.Filled.Refresh, contentDescription = stringResource(Res.string.wheel_reroll))
+                    Icon(Icons.Outlined.Refresh, contentDescription = stringResource(Res.string.wheel_reroll))
                 }
                 IconButton(onClick = onRemove, enabled = enabled) {
-                    Icon(Icons.Filled.Close, contentDescription = stringResource(Res.string.plan_remove, recipe.title))
+                    Icon(Icons.Outlined.Close, contentDescription = stringResource(Res.string.plan_remove, recipe.title))
                 }
             }
         }
@@ -523,7 +521,7 @@ private fun StartDayDialog(onPick: (Int) -> Unit, onPickDate: () -> Unit, onDism
                     }
                 }
                 TextButton(onClick = onPickDate, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                    Icon(Icons.Filled.CalendarMonth, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Outlined.CalendarMonth, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(Res.string.wheel_pick_date), modifier = Modifier.fillMaxWidth())
                 }

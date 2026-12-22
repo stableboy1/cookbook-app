@@ -11,9 +11,9 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.ui.draw.clip
@@ -39,8 +39,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DynamicFeed
-import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.outlined.DynamicFeed
+import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -146,7 +146,7 @@ fun ShareToFriendsSheet(
                         Box(
                             Modifier.size(60.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer),
                             contentAlignment = Alignment.Center,
-                        ) { Icon(Icons.Filled.DynamicFeed, contentDescription = null, tint = LocalAccent.current, modifier = Modifier.size(28.dp)) }
+                        ) { Icon(Icons.Outlined.DynamicFeed, contentDescription = null, tint = LocalAccent.current, modifier = Modifier.size(28.dp)) }
                     }
                 }
                 items(friends.friends, key = { it.id }) { friend ->
@@ -169,7 +169,7 @@ fun ShareToFriendsSheet(
                     subtitle = null,
                     checked = includePhoto,
                     onCheckedChange = { includePhoto = it },
-                    icon = Icons.Filled.Image,
+                    icon = Icons.Outlined.Image,
                 )
             }
             val receivers = friends.friends.filter { it.id in chosen }
@@ -241,7 +241,7 @@ private fun Receiver(name: String, chosen: Boolean, onClick: () -> Unit, picture
                 Box(
                     Modifier.align(Alignment.BottomEnd).size(26.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary),
                     contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Filled.Check, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(18.dp)) }
+                ) { Icon(Icons.Outlined.Check, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(18.dp)) }
             }
         }
         Text(
@@ -264,11 +264,11 @@ private fun OtherAppRow(onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 64.dp).padding(horizontal = 20.dp, vertical = 10.dp),
     ) {
-        Icon(Icons.Filled.Share, contentDescription = null, tint = LocalAccent.current)
+        Icon(Icons.Outlined.Share, contentDescription = null, tint = LocalAccent.current)
         Column(Modifier.weight(1f)) {
             Text(stringResource(Res.string.share_other_app), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(Res.string.share_other_app_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

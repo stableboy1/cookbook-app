@@ -2,8 +2,8 @@ package io.github.stableboy1.cookbook.ui.shopping
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.border
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
 import io.github.stableboy1.cookbook.resources.plan_add
 import io.github.stableboy1.cookbook.resources.shopping_for_recipes
 import io.github.stableboy1.cookbook.resources.shopping_progress
@@ -13,7 +13,7 @@ import io.github.stableboy1.cookbook.resources.shopping_options
 import io.github.stableboy1.cookbook.resources.edit
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -30,8 +30,8 @@ import io.github.stableboy1.cookbook.resources.aisle_other
 import io.github.stableboy1.cookbook.resources.aisle_pantry
 import io.github.stableboy1.cookbook.resources.aisle_produce
 import io.github.stableboy1.cookbook.data.Aisle
-import androidx.compose.material.icons.filled.SwapVert
-import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.outlined.SwapVert
+import androidx.compose.material.icons.outlined.Check
 import io.github.stableboy1.cookbook.resources.aisle_move
 import io.github.stableboy1.cookbook.resources.aisle_move_title
 import io.github.stableboy1.cookbook.resources.aisle_move_hint
@@ -41,7 +41,7 @@ import io.github.stableboy1.cookbook.resources.shopping_clear_all_body
 import io.github.stableboy1.cookbook.resources.shopping_clear_all_title
 import io.github.stableboy1.cookbook.resources.shopping_clear_list
 import org.jetbrains.compose.resources.pluralStringResource
-import androidx.compose.material.icons.filled.DeleteSweep
+import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material3.AlertDialog
 import io.github.stableboy1.cookbook.ui.components.Motion
 import androidx.compose.ui.text.TextLayoutResult
@@ -76,12 +76,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.MenuBook
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.MenuBook
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Circle
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -181,7 +181,7 @@ fun ShoppingTab(
                 placeholder = { Text(stringResource(Res.string.shopping_add_item)) },
                 trailingIcon = {
                     IconButton(onClick = { viewModel.addText(newItem); newItem = "" }, enabled = newItem.isNotBlank()) {
-                        Icon(Icons.Filled.Add, contentDescription = stringResource(Res.string.plan_add), tint = LocalAccent.current)
+                        Icon(Icons.Outlined.Add, contentDescription = stringResource(Res.string.plan_add), tint = LocalAccent.current)
                     }
                 },
                 singleLine = true,
@@ -202,7 +202,7 @@ fun ShoppingTab(
                     contentPadding = PaddingValues(horizontal = 14.dp),
                     modifier = Modifier.heightIn(min = 48.dp),
                 ) {
-                    Icon(Icons.Filled.MenuBook, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Outlined.MenuBook, contentDescription = null, modifier = Modifier.size(18.dp))
                     Text(stringResource(Res.string.shopping_add_recipes), maxLines = 1, modifier = Modifier.padding(start = 8.dp))
                 }
                 if (lines.isNotEmpty()) {
@@ -211,7 +211,7 @@ fun ShoppingTab(
                         contentPadding = PaddingValues(horizontal = 4.dp),
                         modifier = Modifier.heightIn(min = 48.dp),
                     ) {
-                        Icon(Icons.Filled.DeleteSweep, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Outlined.DeleteSweep, contentDescription = null, modifier = Modifier.size(18.dp))
                         Text(stringResource(Res.string.shopping_clear_list), maxLines = 1, modifier = Modifier.padding(start = 6.dp))
                     }
                 }
@@ -341,7 +341,7 @@ private fun RecipesOnList(recipes: List<Pair<Long, String>>, photos: Map<Long, S
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Icon(
-                if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
                 contentDescription = stringResource(Res.string.shopping_recipes),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 4.dp),
@@ -353,7 +353,7 @@ private fun RecipesOnList(recipes: List<Pair<Long, String>>, photos: Map<Long, S
                 Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 12.dp))
                 IconButton(onClick = { onRemove(id) }) {
                     Icon(
-                        Icons.Filled.Close,
+                        Icons.Outlined.Close,
                         contentDescription = stringResource(Res.string.shopping_remove_recipe, title),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -418,7 +418,7 @@ private fun LineRow(
             var menu by remember { mutableStateOf(false) }
             IconButton(onClick = { menu = true }) {
                 Icon(
-                    Icons.Filled.MoreVert,
+                    Icons.Outlined.MoreVert,
                     contentDescription = stringResource(Res.string.shopping_options, line.name),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                 )
@@ -442,13 +442,13 @@ private fun LineRow(
                 if (onMoveAisle != null) {
                     DropdownMenuItem(
                         text = { Text(stringResource(Res.string.aisle_move)) },
-                        leadingIcon = { Icon(Icons.Filled.SwapVert, contentDescription = null) },
+                        leadingIcon = { Icon(Icons.Outlined.SwapVert, contentDescription = null) },
                         onClick = { menu = false; onMoveAisle() },
                     )
                 }
                 DropdownMenuItem(
                     text = { Text(stringResource(Res.string.shopping_remove_item)) },
-                    leadingIcon = { Icon(Icons.Filled.Close, contentDescription = null) },
+                    leadingIcon = { Icon(Icons.Outlined.Close, contentDescription = null) },
                     onClick = { menu = false; onDelete() },
                 )
             }
@@ -480,7 +480,7 @@ private fun RecipesPicker(
                     shape = MaterialTheme.shapes.large,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                 ) {
-                    Icon(Icons.Filled.CalendarMonth, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Outlined.CalendarMonth, contentDescription = null, modifier = Modifier.size(18.dp))
                     Text(stringResource(Res.string.shopping_add_week, weekRecipeIds.size), modifier = Modifier.padding(start = 8.dp))
                 }
             }
@@ -488,7 +488,7 @@ private fun RecipesPicker(
                 value = filter.query,
                 onValueChange = { viewModel.pickerFilter = filter.copy(query = it) },
                 placeholder = { Text(stringResource(Res.string.search_placeholder), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
                 singleLine = true,
                 shape = CircleShape,
                 modifier = Modifier.fillMaxWidth(),
@@ -579,7 +579,7 @@ private fun PenStrikeText(text: String, progress: Float, color: Color, modifier:
 internal fun ClearListDialog(count: Int, onClear: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        icon = { Icon(Icons.Filled.DeleteSweep, contentDescription = null) },
+        icon = { Icon(Icons.Outlined.DeleteSweep, contentDescription = null) },
         title = { Text(stringResource(Res.string.shopping_clear_all_title)) },
         text = { Text(pluralStringResource(Res.plurals.shopping_clear_all_body, count, count)) },
         confirmButton = {
@@ -648,7 +648,7 @@ private fun AislePicker(line: ShoppingLine, onPick: (Aisle) -> Unit, onDismiss: 
                             .clickable { onPick(aisle) }.padding(horizontal = 8.dp),
                     ) {
                         Text(stringResource(aisleLabel(aisle)), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                        if (aisle == line.aisle) Icon(Icons.Filled.Check, contentDescription = null, tint = LocalAccent.current)
+                        if (aisle == line.aisle) Icon(Icons.Outlined.Check, contentDescription = null, tint = LocalAccent.current)
                     }
                 }
             }

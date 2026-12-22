@@ -21,11 +21,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.PhotoCamera
-import androidx.compose.material.icons.filled.PhotoLibrary
-import androidx.compose.material.icons.filled.Restaurant
+import androidx.compose.material.icons.automirrored.outlined.Send
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.compose.material.icons.outlined.PhotoLibrary
+import androidx.compose.material.icons.outlined.Restaurant
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -48,7 +48,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -75,7 +74,6 @@ import io.github.stableboy1.cookbook.social.Comment
 import io.github.stableboy1.cookbook.social.FeedPost
 import io.github.stableboy1.cookbook.social.Profile
 import io.github.stableboy1.cookbook.ui.components.Avatar
-import io.github.stableboy1.cookbook.ui.components.ShimmerImage
 import io.github.stableboy1.cookbook.ui.components.YumButton
 import org.jetbrains.compose.resources.stringResource
 
@@ -150,11 +148,11 @@ internal fun CommentsSheet(post: FeedPost, viewModel: FeedViewModel, onDismiss: 
                 Text(stringResource(Res.string.made_it_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = picker::takePicture, enabled = !viewModel.sending, shape = MaterialTheme.shapes.large, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) {
-                        Icon(Icons.Filled.PhotoCamera, contentDescription = null)
+                        Icon(Icons.Outlined.PhotoCamera, contentDescription = null)
                         Text(stringResource(Res.string.photo_take), modifier = Modifier.padding(start = 6.dp))
                     }
                     OutlinedButton(onClick = picker::pickFromGallery, enabled = !viewModel.sending, shape = MaterialTheme.shapes.large, modifier = Modifier.weight(1f).heightIn(min = 52.dp)) {
-                        Icon(Icons.Filled.PhotoLibrary, contentDescription = null)
+                        Icon(Icons.Outlined.PhotoLibrary, contentDescription = null)
                         Text(stringResource(Res.string.photo_from_gallery), modifier = Modifier.padding(start = 6.dp))
                     }
                 }
@@ -165,12 +163,12 @@ internal fun CommentsSheet(post: FeedPost, viewModel: FeedViewModel, onDismiss: 
                     shape = MaterialTheme.shapes.large,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                 ) {
-                    Icon(Icons.Filled.Restaurant, contentDescription = null)
+                    Icon(Icons.Outlined.Restaurant, contentDescription = null)
                     Text(stringResource(Res.string.made_it_without_photo), modifier = Modifier.padding(start = 8.dp))
                 }
             } else {
                 OutlinedButton(onClick = { madeIt = true }, shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                    Icon(Icons.Filled.Restaurant, contentDescription = null)
+                    Icon(Icons.Outlined.Restaurant, contentDescription = null)
                     Text(stringResource(Res.string.post_made_it), modifier = Modifier.padding(start = 8.dp))
                 }
             }
@@ -179,7 +177,7 @@ internal fun CommentsSheet(post: FeedPost, viewModel: FeedViewModel, onDismiss: 
                     selected = true,
                     onClick = { replyToId = null },
                     label = { Text(stringResource(Res.string.comment_replying_to, replyTo?.author?.name.orEmpty())) },
-                    trailingIcon = { Icon(Icons.Filled.Close, contentDescription = stringResource(Res.string.comment_reply_cancel), modifier = Modifier.size(18.dp)) },
+                    trailingIcon = { Icon(Icons.Outlined.Close, contentDescription = stringResource(Res.string.comment_reply_cancel), modifier = Modifier.size(18.dp)) },
                 )
             }
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 16.dp)) {
@@ -204,7 +202,7 @@ internal fun CommentsSheet(post: FeedPost, viewModel: FeedViewModel, onDismiss: 
                         },
                         enabled = text.isNotBlank(),
                     ) {
-                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(Res.string.comment_send), tint = LocalAccent.current)
+                        Icon(Icons.AutoMirrored.Outlined.Send, contentDescription = stringResource(Res.string.comment_send), tint = LocalAccent.current)
                     }
                 }
             }
@@ -276,7 +274,7 @@ private fun CommentRow(
         }
         if (comment.canDelete) {
             IconButton(onClick = onDelete, modifier = Modifier.size(36.dp)) {
-                Icon(Icons.Filled.Close, contentDescription = stringResource(Res.string.comment_delete), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(Icons.Outlined.Close, contentDescription = stringResource(Res.string.comment_delete), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

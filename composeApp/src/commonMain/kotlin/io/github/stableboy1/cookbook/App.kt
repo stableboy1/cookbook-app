@@ -1,5 +1,7 @@
 package io.github.stableboy1.cookbook
 
+import io.github.stableboy1.cookbook.ui.settings.SettingsPageScreen
+import io.github.stableboy1.cookbook.ui.settings.SettingsPage
 import io.github.stableboy1.cookbook.ui.components.JustSaved
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
@@ -106,6 +108,10 @@ data class EditRoute(val id: Long = 0L, val step: Int = 0)
 
 @Serializable
 object SettingsRoute
+
+/** One of the settings with a page of its own. */
+@Serializable
+data class SettingsPageRoute(val page: String)
 
 @Serializable
 object ScanRoute
@@ -370,6 +376,15 @@ private fun AppContent(
                     push = container.pushNotifications,
                     social = container.social,
                     onReports = { if (entry.isActive()) nav.navigate(ReportsRoute) },
+                    onPage = { if (entry.isActive()) nav.navigate(SettingsPageRoute(it.name)) },
+                )
+            }
+            composable<SettingsPageRoute> { entry ->
+                SettingsPageScreen(
+                    page = SettingsPage.valueOf(entry.toRoute<SettingsPageRoute>().page),
+                    viewModel = viewModel { SettingsViewModel(container.repository) },
+                    backup = container.backup,
+                    onBack = { nav.popIfActive(entry) },
                     onVideo = { if (entry.isActive()) startVideoRecipe(it, "") },
                 )
             }

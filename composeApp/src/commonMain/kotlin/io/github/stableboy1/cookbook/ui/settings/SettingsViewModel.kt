@@ -20,6 +20,12 @@ class SettingsViewModel(private val repository: RecipeRepository) : ViewModel() 
     val language: StateFlow<AppLanguage?> =
         repository.observeLanguage().stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
+    val recipeCount: StateFlow<Int?> =
+        repository.observeRecipeCount().stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    val lastBackup: StateFlow<Long?> =
+        repository.observeLastBackup().stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
     fun setThemeMode(mode: ThemeMode) {
         viewModelScope.launch { repository.setThemeMode(mode) }
     }

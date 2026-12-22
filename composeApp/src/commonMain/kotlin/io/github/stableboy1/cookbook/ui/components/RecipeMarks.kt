@@ -20,8 +20,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.filled.Eco
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.StarOutline
@@ -34,7 +34,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.outlined.Schedule
 import io.github.stableboy1.cookbook.resources.time_hours
 import io.github.stableboy1.cookbook.resources.time_minutes
 import androidx.compose.ui.geometry.Offset
@@ -154,8 +154,8 @@ fun SaveToCookbookButton(saving: Boolean, saved: Boolean, onSave: () -> Unit, mo
             Row(verticalAlignment = Alignment.CenterVertically) {
                 when (state) {
                     1 -> CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                    2 -> Icon(Icons.Filled.Check, contentDescription = null, tint = LocalAccent.current, modifier = Modifier.size(18.dp))
-                    else -> Icon(Icons.Filled.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                    2 -> Icon(Icons.Outlined.Check, contentDescription = null, tint = LocalAccent.current, modifier = Modifier.size(18.dp))
+                    else -> Icon(Icons.Outlined.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                 }
                 Text(
                     stringResource(if (state == 2) Res.string.feed_in_cookbook else Res.string.feed_save),
@@ -226,7 +226,7 @@ fun TimePill(minutes: Int, modifier: Modifier = Modifier) {
         modifier = modifier,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)) {
-            Icon(androidx.compose.material.icons.Icons.Filled.Schedule, contentDescription = null, modifier = Modifier.size(13.dp))
+            Icon(androidx.compose.material.icons.Icons.Outlined.Schedule, contentDescription = null, modifier = Modifier.size(13.dp))
             Text(
                 formatMinutes(minutes),
                 style = MaterialTheme.typography.labelSmall,
