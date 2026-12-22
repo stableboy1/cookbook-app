@@ -11,9 +11,9 @@ import io.github.stableboy1.cookbook.ui.components.LocalNavAnimation
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.togetherWith
-import androidx.compose.animation.fadeOut
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
-import androidx.compose.animation.scaleIn
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -337,24 +337,24 @@ fun HomeScreen(
                     viewModel.clearChips()
                     viewModel.selectCollection(null)
                 })
-                // Switching layout: the old one makes way for the new one, and nothing moves over the bars.
+                // Switching layout: the new one blends in on top of the old one, which stays until it is covered.
+                // Nothing moves, and the screen never turns pale in between.
                 else -> AnimatedContent(
                     targetState = viewMode,
                     transitionSpec = {
-                        (fadeIn(tween(Motion.SHORT, delayMillis = LAYOUT_ARRIVES)) +
-                            scaleIn(tween(Motion.SHORT, delayMillis = LAYOUT_ARRIVES, easing = Motion.Soft), initialScale = 0.97f))
-                            .togetherWith(fadeOut(tween(LAYOUT_LEAVES)))
-                            .using(null)
+                        fadeIn(tween(Motion.SHORT)).togetherWith(ExitTransition.KeepUntilTransitionsFinished).using(null)
                     },
                     modifier = Modifier.fillMaxSize(),
                 ) { mode ->
                     val navAnimation = LocalNavAnimation.current
                     // Both layouts hold the same photos for a moment: they must not fly to each other.
                     CompositionLocalProvider(LocalNavAnimation provides navAnimation.takeUnless { transition.isRunning }) {
-                        when (mode) {
-                            ViewMode.GRID -> RecipeGrid(list, gridState, arrival, bottom, viewModel::readAhead, onOpenRecipe)
-                            ViewMode.GRID3 -> CompactGrid(list, compactState, arrival, bottom, viewModel::readAhead, onOpenRecipe)
-                            else -> RecipeList(list, listState, arrival, bottom, viewModel::readAhead, onOpenRecipe)
+                        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                            when (mode) {
+                                ViewMode.GRID -> RecipeGrid(list, gridState, arrival, bottom, viewModel::readAhead, onOpenRecipe)
+                                ViewMode.GRID3 -> CompactGrid(list, compactState, arrival, bottom, viewModel::readAhead, onOpenRecipe)
+                                else -> RecipeList(list, listState, arrival, bottom, viewModel::readAhead, onOpenRecipe)
+                            }
                         }
                     }
                 }
@@ -482,10 +482,6 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit, viewMode
         }
     }
 }
-
-/** The old layout fades away quickly; the new one starts just before it is gone, so the list never looks empty. */
-private const val LAYOUT_LEAVES = 100
-private const val LAYOUT_ARRIVES = 50
 
 /** The recipes in the top row (the row below it when that one is mostly scrolled away). */
 private fun LazyGridState.topRow(): IntRange {
